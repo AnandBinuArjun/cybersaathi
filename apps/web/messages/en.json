@@ -1,0 +1,114 @@
+{
+  "brand": {
+    "name": "CyberSaathi",
+    "primaryTagline": "Your personal cybersecurity expert.",
+    "secondaryTagline": "Think before you click. Verify before you trust."
+  },
+  "nav": {
+    "home": "Home",
+    "check": "Check for Scam",
+    "emergency": "I Need Help",
+    "privacy": "Privacy & Trust",
+    "languageLabel": "Language"
+  },
+  "hero": {
+    "headline": "Not sure if it's a scam?",
+    "supporting": "Check suspicious messages, links, screenshots and QR codes. Get clear answers and practical next steps in your language.",
+    "primaryCta": "Check for Scam",
+    "secondaryCta": "I Need Help",
+    "privacyBadge": "No sign-up required. Anonymous checks are not stored."
+  },
+  "checker": {
+    "tabs": {
+      "message": "Message",
+      "url": "Website",
+      "qr": "QR Code",
+      "screenshot": "Screenshot",
+      "document": "Document"
+    },
+    "regionLabel": "Region for official helplines",
+    "regions": {
+      "IN": "India",
+      "GB": "United Kingdom",
+      "AE": "United Arab Emirates"
+    },
+    "messagePlaceholder": "Paste a suspicious SMS, WhatsApp, email, or job offer message here...",
+    "urlPlaceholder": "Paste a suspicious website link (e.g. https://example-verify.xyz)",
+    "qrPlaceholder": "Paste decoded QR text or UPI link (e.g. upi://pay?pa=...)",
+    "qrUploadLabel": "Or upload a QR code image to decode locally",
+    "qrDecodedNotice": "Decoded locally in your browser. Nothing was opened or paid.",
+    "qrDecodeError": "Could not find a readable QR code in that image.",
+    "stagedNotice": "Screenshot OCR and Document PDF analysis are scheduled for Phase 2. Use Message, Website, or QR Code for live deterministic analysis now.",
+    "analyzeButton": "Analyze Now",
+    "analyzing": "Analyzing...",
+    "clearButton": "Clear",
+    "sampleScamButton": "Try sample scam",
+    "sampleSafeButton": "Try ordinary message"
+  },
+  "results": {
+    "title": "Safety Assessment",
+    "riskLevels": {
+      "LOW_OBSERVED_RISK": "Low observed risk",
+      "CAUTION": "Caution",
+      "SUSPICIOUS": "Suspicious",
+      "HIGH": "High risk",
+      "CRITICAL": "Critical warning",
+      "INSUFFICIENT_INFO": "Insufficient information"
+    },
+    "confidenceLabel": "Confidence",
+    "confidenceLevels": {
+      "LOW": "Low",
+      "MODERATE": "Moderate",
+      "HIGH": "High"
+    },
+    "explainInMalayalam": "Explain in Malayalam",
+    "explainInEnglish": "View in English",
+    "clearSubmittedData": "Clear submitted data",
+    "clearedNotice": "Your submitted content and temporary assessment have been cleared.",
+    "indicatorsHeading": "Supporting Indicators",
+    "noIndicators": "No common scam patterns matched by deterministic rules.",
+    "recommendedHeading": "Recommended Actions",
+    "avoidHeading": "Actions to Avoid",
+    "officialHeading": "Official Reporting Resources",
+    "limitationsHeading": "Important Limitations & Coverage",
+    "piiRedactedNotice": "Sensitive details were automatically masked in the preview for your privacy.",
+    "qrPreviewHeading": "Decoded QR Preview (Not Executed)",
+    "urlDetailsHeading": "URL Structure Inspection",
+    "emergencyCta": "Already clicked or sent money? Open Emergency Help"
+  },
+  "sections": {
+    "howTitle": "How CyberSaathi works",
+    "howStep1Title": "1. Submit safely",
+    "howStep1Desc": "Paste a message, website link, or QR code without registering.",
+    "howStep2Title": "2. Transparent checks",
+    "howStep2Desc": "Deterministic rules and URL structure checks inspect urgency, impersonation, and payment traps.",
+    "howStep3Title": "3. Clear next steps",
+    "howStep3Desc": "Get plain-language guidance in English or Malayalam plus official regional helplines.",
+    "privacyTitle": "Privacy-first by design",
+    "privacyDesc": "Anonymous checks are never retained by default. Sensitive OTPs, phone numbers, and card digits are masked before preview, and you can delete your temporary result anytime."
+  },
+  "emergency": {
+    "title": "Digital Emergency Centre",
+    "subtitle": "Calm, step-by-step recovery checklists and verified official reporting contacts. Always free, no account required.",
+    "selectRegion": "Country / Region",
+    "backToAll": "All emergency situations",
+    "lastVerified": "Last verified",
+    "sections": {
+      "immediate_actions": "Immediate Actions",
+      "account_protection": "Account Protection",
+      "evidence_preservation": "Evidence Preservation",
+      "official_reporting": "Official Reporting",
+      "follow_up": "Follow-up Actions",
+      "prevention": "Prevention Advice"
+    },
+    "officialContacts": "Verified Official Contacts"
+  },
+  "footer": {
+    "disclaimer": "CyberSaathi provides evidence-based risk indicators and educational guidance. It never guarantees that a message, website, or sender is safe.",
+    "copyright": "CyberSaathi — Consumer Digital Safety Platform"
+  },
+  "errors": {
+    "generic": "Unable to complete the check right now. Please ensure the CyberSaathi API is running.",
+    "emptyInput": "Please enter content to check."
+  }
+}

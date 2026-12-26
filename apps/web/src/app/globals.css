@@ -1,0 +1,37 @@
+@import "tailwindcss";
+
+:root {
+  --cs-navy: #0B1220;
+  --cs-blue: #2563EB;
+  --cs-deep-blue: #1D4ED8;
+  --cs-teal: #0D9488;
+  --cs-success: #15803D;
+  --cs-warning: #B45309;
+  --cs-danger: #DC2626;
+  --cs-bg: #F7F9FC;
+  --cs-surface: #FFFFFF;
+  --cs-text: #111827;
+  --cs-text-secondary: #475569;
+  --cs-border: #E2E8F0;
+}
+
+html,
+body {
+  background-color: var(--cs-bg);
+  color: var(--cs-text);
+  font-family: "Inter", "Noto Sans Malayalam", system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4, .font-heading {
+  font-family: "Manrope", "Noto Sans Malayalam", system-ui, sans-serif;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
