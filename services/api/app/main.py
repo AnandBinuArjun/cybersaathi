@@ -5,6 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api.v1.assistant_routes import assistant_router
 from app.api.v1.routes import router as v1_router
 from app.api.v1.user_routes import user_router
+from app.api.v1.zk_routes import zk_router
 from app.core.config import get_settings
 
 settings = get_settings()
@@ -41,3 +42,4 @@ async def security_and_request_id_middleware(request: Request, call_next):
 app.include_router(v1_router)
 app.include_router(user_router)
 app.include_router(assistant_router)
+app.include_router(zk_router)

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { ArrowRight, ChevronDown, LifeBuoy, Lock } from "lucide-react";
+import { ArrowRight, CheckCircle2, ChevronDown, LifeBuoy, Lock } from "lucide-react";
 
 const COMMON_SCAM_EXAMPLES = [
   {
@@ -247,6 +247,25 @@ export function HomepageSections() {
             <p className="mt-2 max-w-3xl text-sm leading-relaxed text-[var(--text-secondary)]">
               {t("privacyDesc")}
             </p>
+            <ul className="mt-5 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+              {[
+                t("privacyHighlight1"),
+                t("privacyHighlight2"),
+                t("privacyHighlight3"),
+                t("privacyHighlight4"),
+                t("privacyHighlight5"),
+                t("privacyHighlight6"),
+                t("privacyHighlight7"),
+              ].map((item) => (
+                <li
+                  key={item}
+                  className="inline-flex items-center gap-2 text-xs font-semibold text-[var(--text-primary)]"
+                >
+                  <CheckCircle2 className="h-4 w-4 shrink-0 text-[var(--brand-mint)]" aria-hidden="true" />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
           </div>
         </div>
       </section>

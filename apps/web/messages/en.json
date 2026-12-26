@@ -1,8 +1,8 @@
 {
   "brand": {
     "name": "CyberSaathi",
-    "primaryTagline": "Always alert. Always beside you.",
-    "secondaryTagline": "Think before you click. Verify before you trust."
+    "primaryTagline": "Check the scam. Keep your privacy.",
+    "secondaryTagline": "Your messages are yours. Even we can't read your encrypted data."
   },
   "nav": {
     "home": "Home",
@@ -117,7 +117,14 @@
     "emergencyDesc": "Find practical steps to protect yourself.",
     "emergencyCta": "Get Help Now",
     "privacyTitle": "Built around your privacy",
-    "privacyDesc": "Anonymous checks are processed transiently and never retained as raw messages. Sensitive OTPs, phone numbers, and card digits are masked, and you can delete your temporary result anytime.",
+    "privacyDesc": "Your messages are yours. Even we can't read your encrypted data.",
+    "privacyHighlight1": "On-device scam detection",
+    "privacyHighlight2": "End-to-end encrypted storage",
+    "privacyHighlight3": "No account required for basic checks",
+    "privacyHighlight4": "User-controlled encryption keys",
+    "privacyHighlight5": "No selling personal information",
+    "privacyHighlight6": "Offline protection",
+    "privacyHighlight7": "No unauthorised AI training",
     "faqTitle": "Frequently asked questions"
   },
   "emergency": {

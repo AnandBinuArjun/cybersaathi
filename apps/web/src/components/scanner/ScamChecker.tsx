@@ -20,14 +20,11 @@ import {
   Upload,
 } from "lucide-react";
 import {
-  analyzeImageText,
-  analyzeMessage,
-  analyzeQr,
-  analyzeUrl,
-  deleteAssessment,
-  extractOcrText,
-  fetchAssessment,
-} from "@/lib/api";
+  evaluateMessageLocal,
+  evaluateQrLocal,
+  evaluateUrlLocal,
+  switchLocalAssessmentLanguage,
+} from "@/lib/localEngine/riskEngine";
 import type { AssessmentResponse, LanguageCode, RegionCode } from "@/lib/types";
 import { KingfisherMark, type KingfisherState } from "@/components/brand/KingfisherMark";
 import { AnalysisProgress } from "./AnalysisProgress";
@@ -151,13 +148,8 @@ export function ScamChecker() {
     setScreenshotNotice(null);
     setScreenshotPreview(URL.createObjectURL(file));
     setScreenshotRotation(0);
-    try {
-      const ocr = await extractOcrText(file);
-      if (ocr.extracted_text) setScreenshotText(ocr.extracted_text);
-      if (ocr.limitations.length > 0) setScreenshotNotice(ocr.limitations[0]);
-    } catch {
-      setScreenshotNotice(t("screenshotManualHint"));
-    }
+    // Keep screenshots 100% local on-device by default; never silently upload
+    setScreenshotNotice(t("screenshotManualHint"));
   };
 
   const handleMaskScreenshotPii = () => {
@@ -184,25 +176,25 @@ export function ScamChecker() {
           setError(tErr("emptyInput"));
           return;
         }
-        data = await analyzeMessage(messageInput, currentLang, region);
+        data = evaluateMessageLocal(messageInput, currentLang, region);
       } else if (activeTab === "url") {
         if (!urlInput.trim()) {
           setError(tErr("emptyInput"));
           return;
         }
-        data = await analyzeUrl(urlInput, currentLang, region);
+        data = evaluateUrlLocal(urlInput, currentLang, region);
       } else if (activeTab === "screenshot") {
         if (!screenshotText.trim()) {
           setError(tErr("emptyInput"));
           return;
         }
-        data = await analyzeImageText(screenshotText, currentLang, region);
+        data = evaluateMessageLocal(screenshotText, currentLang, region);
       } else {
         if (!qrInput.trim()) {
           setError(tErr("emptyInput"));
           return;
         }
-        data = await analyzeQr(qrInput, currentLang, region);
+        data = evaluateQrLocal(qrInput, currentLang, region);
       }
       setResult(data);
     } catch (err) {
@@ -227,10 +219,7 @@ export function ScamChecker() {
     if (!result) return;
     setSwitchingLang(true);
     try {
-      const updated = await fetchAssessment(result.assessment_id, result.access_token, targetLang);
-      setResult(updated);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : tErr("generic"));
+      setResult(switchLocalAssessmentLanguage(result, targetLang));
     } finally {
       setSwitchingLang(false);
     }
@@ -240,12 +229,9 @@ export function ScamChecker() {
     if (!result) return;
     setDeleting(true);
     try {
-      await deleteAssessment(result.assessment_id, result.access_token);
       setResult(null);
       handleClearInput();
       setClearedBanner(true);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : tErr("generic"));
     } finally {
       setDeleting(false);
     }

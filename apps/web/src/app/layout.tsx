@@ -7,7 +7,7 @@ import { ThemeProvider } from "@/components/layout/ThemeProvider";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "CyberSaathi — Always alert. Always beside you.",
+  title: "CyberSaathi — Check the scam. Keep your privacy.",
   description:
     "Check suspicious messages, links, screenshots and QR codes before you act. Get clear answers in your own language.",
   icons: {
