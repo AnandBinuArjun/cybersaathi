@@ -30,6 +30,7 @@ class EncryptedAssessment(Base):
     __tablename__ = "encrypted_assessments"
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
     owner_id: Mapped[str] = mapped_column(String(128), index=True)
+    client_object_id: Mapped[str | None] = mapped_column(String(64), index=True)
     encrypted_payload: Mapped[str] = mapped_column(Text)
     iv_b64: Mapped[str] = mapped_column(String(64))
     aad_b64: Mapped[str] = mapped_column(String(128))

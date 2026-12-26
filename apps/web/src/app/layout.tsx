@@ -4,12 +4,15 @@ import { getLocale, getMessages } from "next-intl/server";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import { ThemeProvider } from "@/components/layout/ThemeProvider";
+import { PrivacyProvider } from "@/lib/privacy/PrivacyProvider";
+import { VaultProvider } from "@/lib/vault/VaultProvider";
 import "./globals.css";
 
 export const metadata: Metadata = {
   title: "CyberSaathi — Check the scam. Keep your privacy.",
   description:
     "Check suspicious messages, links, screenshots and QR codes before you act. Get clear answers in your own language.",
+  manifest: "/manifest.webmanifest",
   icons: {
     icon: "/brand/favicon.png",
     apple: "/brand/apple-touch-icon.png",
@@ -49,11 +52,15 @@ export default async function RootLayout({
       </head>
       <body className="min-h-screen flex flex-col bg-[var(--background)] text-[var(--text-primary)]">
         <ThemeProvider>
-          <NextIntlClientProvider locale={locale} messages={messages}>
-            <Navbar />
-            <main className="flex-1">{children}</main>
-            <Footer />
-          </NextIntlClientProvider>
+          <PrivacyProvider>
+            <VaultProvider>
+              <NextIntlClientProvider locale={locale} messages={messages}>
+                <Navbar />
+                <main className="flex-1">{children}</main>
+                <Footer />
+              </NextIntlClientProvider>
+            </VaultProvider>
+          </PrivacyProvider>
         </ThemeProvider>
       </body>
     </html>

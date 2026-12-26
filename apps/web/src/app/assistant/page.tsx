@@ -2,70 +2,106 @@
 
 import { useState } from "react";
 import { useLocale } from "next-intl";
-import { Bot, ExternalLink, Send } from "lucide-react";
+import { Bot, ExternalLink, Lock, Send } from "lucide-react";
+import {
+  generateLocalAssistantReply,
+  type AssistantMode,
+  type LocalCitation,
+} from "@/lib/assistant/localAssistant";
 import { sendAssistantMessage } from "@/lib/api";
+import { usePrivacy } from "@/lib/privacy/PrivacyProvider";
 import type { LanguageCode, RegionCode } from "@/lib/types";
-
-type Mode = "quick_answer" | "explain_simply" | "step_by_step" | "technical";
 
 interface ChatMsg {
   role: "user" | "assistant";
   content: string;
   provider?: string;
-  citations?: { id: string; title: string; organisation: string; official_url: string; verified_at: string }[];
+  citations?: LocalCitation[];
 }
+
+const QUICK_PROMPTS_EN = [
+  "What should I do now?",
+  "I already shared an OTP",
+  "I already sent money",
+  "How can I verify the sender?",
+];
+
+const QUICK_PROMPTS_ML = [
+  "ഞാൻ ഇപ്പോൾ എന്ത് ചെയ്യണം?",
+  "ഞാൻ ഇതിനകം OTP പങ്കുവെച്ചു",
+  "ഞാൻ ഇതിനകം പണം അയച്ചു",
+];
 
 export default function AssistantPage() {
   const locale = (useLocale() === "ml" ? "ml" : "en") as LanguageCode;
-  const [mode, setMode] = useState<Mode>("explain_simply");
+  const { mode: privacyMode, capabilities } = usePrivacy();
+
+  const [assistantMode, setAssistantMode] = useState<AssistantMode>("explain_simply");
   const [region, setRegion] = useState<RegionCode>("IN");
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
-  const [conversationId, setConversationId] = useState<string | undefined>(undefined);
+  const [useCloudAi, setUseCloudAi] = useState(false);
   const [messages, setMessages] = useState<ChatMsg[]>([]);
   const [error, setError] = useState<string | null>(null);
 
-  const handleSend = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!input.trim()) return;
-    const text = input.trim();
-    setInput("");
+  const submitQuery = async (text: string) => {
+    if (!text.trim()) return;
     setError(null);
     setMessages((prev) => [...prev, { role: "user", content: text }]);
     setLoading(true);
     try {
-      const res = await sendAssistantMessage(text, mode, locale, region, conversationId);
-      setConversationId(res.conversation_id);
-      setMessages((prev) => [
-        ...prev,
-        {
-          role: "assistant",
-          content: res.reply,
-          provider: res.provider,
-          citations: res.citations,
-        },
-      ]);
+      if (useCloudAi && capabilities.cloudAiAssistance) {
+        const res = await sendAssistantMessage(text, assistantMode, locale, region);
+        setMessages((prev) => [
+          ...prev,
+          { role: "assistant", content: res.reply, provider: res.provider, citations: res.citations },
+        ]);
+      } else {
+        const localRes = generateLocalAssistantReply(text, assistantMode, locale, region);
+        setMessages((prev) => [
+          ...prev,
+          {
+            role: "assistant",
+            content: localRes.reply,
+            provider: localRes.provider,
+            citations: localRes.citations,
+          },
+        ]);
+      }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Unable to reach Saathi AI.");
+      setError(err instanceof Error ? err.message : "Unable to reach assistant.");
     } finally {
       setLoading(false);
     }
   };
 
+  const handleSend = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const t = input.trim();
+    if (!t) return;
+    setInput("");
+    await submitQuery(t);
+  };
+
+  const quickPrompts = locale === "ml" ? QUICK_PROMPTS_ML : QUICK_PROMPTS_EN;
+
   return (
-    <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6">
-      <div className="rounded-2xl border border-[#E2E8F0] bg-white p-6">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-[#E2E8F0] pb-4">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#0B1220] text-white">
+    <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6">
+      <div className="rounded-[24px] border border-[var(--border)] bg-[var(--surface)] p-6 sm:p-8">
+        <div className="flex flex-col gap-3 border-b border-[var(--border)] pb-5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-3">
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[var(--surface-interactive)] text-[var(--brand-mint)]">
               <Bot className="h-5 w-5" aria-hidden="true" />
             </div>
             <div>
-              <h1 className="font-heading text-xl font-bold text-[#0B1220]">Saathi AI</h1>
-              <p className="text-xs text-[#475569]">
-                {locale === "ml"
-                  ? "സൈബർ സുരക്ഷാ ചോദ്യങ്ങൾക്ക് ലളിതമായ മറുപടികൾ (OTP/പാസ്‌വേഡ് നൽകരുത്)"
-                  : "Calm cybersecurity guidance. Never share passwords, OTPs, or PINs."}
+              <h1 className="font-heading text-xl font-bold text-[var(--text-primary)]">Saathi AI</h1>
+              <p className="inline-flex items-center gap-1.5 text-xs text-[var(--brand-mint)]">
+                <Lock className="h-3 w-3" aria-hidden="true" />
+                {privacyMode === "PRIVATE"
+                  ? "Private Mode: 100% Local Knowledge Assistant (zero network calls)"
+                  : capabilities.cloudAiAssistance && useCloudAi
+                  ? "Cloud Assisted Mode (external LLM)"
+                  : "Local Knowledge Assistant"}
               </p>
             </div>
           </div>
@@ -73,20 +109,20 @@ export default function AssistantPage() {
           <div className="flex flex-wrap gap-2">
             <select
               aria-label="Response mode"
-              value={mode}
-              onChange={(e) => setMode(e.target.value as Mode)}
-              className="rounded-xl border border-[#E2E8F0] bg-[#F7F9FC] px-3 py-1.5 text-xs font-semibold text-[#0B1220]"
+              value={assistantMode}
+              onChange={(e) => setAssistantMode(e.target.value as AssistantMode)}
+              className="rounded-xl border border-[var(--border)] bg-[var(--background-secondary)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)]"
             >
               <option value="quick_answer">Quick Answer</option>
               <option value="explain_simply">Explain Simply</option>
               <option value="step_by_step">Step-by-Step Help</option>
-              <option value="technical">Technical Explanation</option>
+              <option value="technical">Technical</option>
             </select>
             <select
               aria-label="Region"
               value={region}
               onChange={(e) => setRegion(e.target.value as RegionCode)}
-              className="rounded-xl border border-[#E2E8F0] bg-[#F7F9FC] px-3 py-1.5 text-xs font-semibold text-[#0B1220]"
+              className="rounded-xl border border-[var(--border)] bg-[var(--background-secondary)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)]"
             >
               <option value="IN">India</option>
               <option value="GB">UK</option>
@@ -95,27 +131,43 @@ export default function AssistantPage() {
           </div>
         </div>
 
-        <div className="mt-4 min-h-[260px] space-y-3">
-          {messages.length === 0 && (
-            <div className="rounded-xl border border-[#E2E8F0] bg-[#F7F9FC] p-4 text-sm text-[#475569]">
-              {locale === "ml"
-                ? "ഉദാഹരണം: 'പണം ലഭിക്കാൻ QR കോഡ് സ്കാൻ ചെയ്യേണ്ടതുണ്ടോ?' അല്ലെങ്കിൽ 'ഡിജിറ്റൽ അറസ്റ്റ് തട്ടിപ്പ് എന്താണ്?'"
-                : "Try asking: 'Do I ever need to scan a QR code to receive money?' or 'What is a digital arrest scam?'"}
-            </div>
-          )}
+        {capabilities.cloudAiAssistance && (
+          <label className="mt-3 inline-flex items-center gap-2 text-xs text-[var(--text-secondary)]">
+            <input
+              type="checkbox"
+              checked={useCloudAi}
+              onChange={(e) => setUseCloudAi(e.target.checked)}
+            />
+            Allow optional Cloud AI for this chat (outside E2EE boundary)
+          </label>
+        )}
 
+        <div className="mt-4 flex flex-wrap gap-2">
+          {quickPrompts.map((qp) => (
+            <button
+              key={qp}
+              type="button"
+              onClick={() => submitQuery(qp)}
+              className="rounded-full border border-[var(--border)] bg-[var(--background-secondary)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--brand-blue)]"
+            >
+              {qp}
+            </button>
+          ))}
+        </div>
+
+        <div className="mt-4 min-h-[240px] space-y-3">
           {messages.map((m, idx) => (
             <div
               key={idx}
-              className={`rounded-xl p-4 text-sm ${
+              className={`rounded-2xl p-4 text-sm ${
                 m.role === "user"
-                  ? "ml-8 bg-[#0B1220] text-white"
-                  : "mr-8 border border-[#E2E8F0] bg-[#F7F9FC] text-[#111827]"
+                  ? "ml-8 bg-[var(--brand-blue)] text-white"
+                  : "mr-8 border border-[var(--border)] bg-[var(--background-secondary)] text-[var(--text-primary)]"
               }`}
             >
               <p className="whitespace-pre-line leading-relaxed">{m.content}</p>
               {m.citations && m.citations.length > 0 && (
-                <div className="mt-3 border-t border-[#E2E8F0] pt-2 text-xs text-[#475569]">
+                <div className="mt-3 border-t border-[var(--border)] pt-2 text-xs text-[var(--text-secondary)]">
                   <span className="font-semibold">Verified sources:</span>
                   <ul className="mt-1 space-y-1">
                     {m.citations.map((c) => (
@@ -124,7 +176,7 @@ export default function AssistantPage() {
                           href={c.official_url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 text-[#2563EB] hover:underline"
+                          className="inline-flex items-center gap-1 text-[var(--brand-mint)] hover:underline"
                         >
                           {c.title} ({c.organisation})
                           <ExternalLink className="h-3 w-3" aria-hidden="true" />
@@ -139,7 +191,7 @@ export default function AssistantPage() {
         </div>
 
         {error && (
-          <p className="mt-3 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-[#DC2626]">
+          <p className="mt-3 rounded-xl border border-[var(--risk-critical)]/40 bg-[var(--risk-critical-bg)] px-3 py-2 text-xs text-[var(--risk-critical)]">
             {error}
           </p>
         )}
@@ -152,14 +204,14 @@ export default function AssistantPage() {
             placeholder={
               locale === "ml"
                 ? "നിങ്ങളുടെ സംശയം ഇവിടെ ടൈപ്പ് ചെയ്യുക..."
-                : "Ask a cybersecurity question..."
+                : "Ask a cybersecurity question (never share OTPs or passwords)..."
             }
-            className="flex-1 rounded-xl border border-[#E2E8F0] bg-[#F7F9FC] px-4 py-2.5 text-sm text-[#111827] focus:border-[#2563EB] focus:bg-white focus:outline-none min-h-[44px]"
+            className="flex-1 rounded-xl border border-[var(--border)] bg-[var(--background-secondary)] px-4 py-2.5 text-sm text-[var(--text-primary)] min-h-[44px]"
           />
           <button
             type="submit"
             disabled={loading}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[#2563EB] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#1D4ED8] disabled:opacity-60 min-h-[44px]"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--brand-blue)] px-5 py-2.5 text-sm font-bold text-white hover:bg-[var(--brand-blue-hover)] disabled:opacity-60 min-h-[44px]"
           >
             <Send className="h-4 w-4" aria-hidden="true" />
             {loading ? "..." : "Send"}

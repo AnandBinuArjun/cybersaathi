@@ -1,0 +1,58 @@
+"use client";
+
+import { createContext, useContext, useEffect, useState } from "react";
+import {
+  DEFAULT_PROCESSING_MODE,
+  MODE_CAPABILITIES,
+  type ModeCapabilities,
+  type ProcessingMode,
+} from "./processingModes";
+import { readProcessingMode, writeProcessingMode } from "./privacyPolicy";
+
+interface PrivacyContextValue {
+  mode: ProcessingMode;
+  capabilities: ModeCapabilities;
+  setMode: (next: ProcessingMode) => void;
+}
+
+const PrivacyContext = createContext<PrivacyContextValue>({
+  mode: DEFAULT_PROCESSING_MODE,
+  capabilities: MODE_CAPABILITIES.PRIVATE,
+  setMode: () => {},
+});
+
+export function PrivacyProvider({ children }: { children: React.ReactNode }) {
+  const [mode, setModeState] = useState<ProcessingMode>(DEFAULT_PROCESSING_MODE);
+
+  useEffect(() => {
+    setModeState(readProcessingMode());
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === "cs_processing_mode") {
+        setModeState(readProcessingMode());
+      }
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
+
+  const setMode = (next: ProcessingMode) => {
+    setModeState(next);
+    writeProcessingMode(next);
+  };
+
+  return (
+    <PrivacyContext.Provider
+      value={{
+        mode,
+        capabilities: MODE_CAPABILITIES[mode],
+        setMode,
+      }}
+    >
+      {children}
+    </PrivacyContext.Provider>
+  );
+}
+
+export function usePrivacy() {
+  return useContext(PrivacyContext);
+}

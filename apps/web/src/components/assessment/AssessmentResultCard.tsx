@@ -17,11 +17,13 @@ import {
   LifeBuoy,
   Lock,
   RotateCcw,
+  Save,
   Trash2,
   XCircle,
 } from "lucide-react";
 import type { AssessmentResponse, LanguageCode, RiskLevel } from "@/lib/types";
 import { KingfisherMark } from "@/components/brand/KingfisherMark";
+import { useVault } from "@/lib/vault/VaultProvider";
 
 interface Props {
   result: AssessmentResponse;
@@ -50,9 +52,29 @@ export function AssessmentResultCard({
   onReset,
 }: Props) {
   const t = useTranslations("results");
+  const { status: vaultStatus, saveAssessment } = useVault();
   const [showTech, setShowTech] = useState(false);
+  const [savedBanner, setSavedBanner] = useState<string | null>(null);
   const style = RISK_STYLE[result.risk_level];
   const nextLang: LanguageCode = result.language === "en" ? "ml" : "en";
+
+  const handleSaveToVault = async () => {
+    setSavedBanner(null);
+    if (vaultStatus !== "UNLOCKED") {
+      setSavedBanner(
+        vaultStatus === "NOT_INITIALISED"
+          ? "Create an encrypted vault at /vault/setup to save assessments."
+          : "Unlock your encrypted vault at /vault/unlock to save assessments."
+      );
+      return;
+    }
+    try {
+      await saveAssessment(result);
+      setSavedBanner("Encrypted locally with AES-256-GCM and saved to your vault.");
+    } catch {
+      setSavedBanner("Could not encrypt or save assessment.");
+    }
+  };
 
   const headlineText =
     result.risk_level === "LOW_OBSERVED_RISK"
@@ -293,6 +315,15 @@ export function AssessmentResultCard({
 
           <button
             type="button"
+            onClick={handleSaveToVault}
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[var(--brand-mint)]/50 bg-[var(--surface)] px-4 py-2 text-xs font-semibold text-[var(--brand-mint)] hover:bg-[var(--surface-interactive)]"
+          >
+            <Save className="h-4 w-4" aria-hidden="true" />
+            {vaultStatus === "UNLOCKED" ? "Save to Vault" : vaultStatus === "NOT_INITIALISED" ? "Create Vault to Save" : "Unlock Vault to Save"}
+          </button>
+
+          <button
+            type="button"
             disabled={isDeleting}
             onClick={onDelete}
             className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[var(--risk-critical)]/40 bg-[var(--risk-critical-bg)] px-4 py-2 text-xs font-semibold text-[var(--risk-critical)] hover:opacity-90 disabled:opacity-50"
@@ -310,6 +341,18 @@ export function AssessmentResultCard({
           {t("emergencyCta")}
         </Link>
       </div>
+
+      {savedBanner && (
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--brand-mint)]/40 bg-[var(--surface)] px-4 py-2.5 text-xs text-[var(--text-primary)]">
+          <span>{savedBanner}</span>
+          <Link
+            href={vaultStatus === "UNLOCKED" ? "/history" : vaultStatus === "NOT_INITIALISED" ? "/vault/setup" : "/vault/unlock"}
+            className="font-bold text-[var(--brand-mint)] hover:underline"
+          >
+            {vaultStatus === "UNLOCKED" ? "View Encrypted History →" : "Open Vault →"}
+          </Link>
+        </div>
+      )}
     </section>
   );
 }

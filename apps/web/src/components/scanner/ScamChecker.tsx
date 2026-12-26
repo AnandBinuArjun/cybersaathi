@@ -146,11 +146,20 @@ export function ScamChecker() {
   const handleScreenshotFile = async (file: File) => {
     setError(null);
     setScreenshotNotice(null);
+    if (screenshotPreview) {
+      URL.revokeObjectURL(screenshotPreview);
+    }
     setScreenshotPreview(URL.createObjectURL(file));
     setScreenshotRotation(0);
     // Keep screenshots 100% local on-device by default; never silently upload
     setScreenshotNotice(t("screenshotManualHint"));
   };
+
+  useEffect(() => {
+    return () => {
+      if (screenshotPreview) URL.revokeObjectURL(screenshotPreview);
+    };
+  }, [screenshotPreview]);
 
   const handleMaskScreenshotPii = () => {
     const masked = screenshotText
