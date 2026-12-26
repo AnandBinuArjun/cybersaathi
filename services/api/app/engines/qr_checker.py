@@ -85,10 +85,11 @@ def analyze_qr_payload(payload: str, language: LanguageCode) -> tuple[QrDetails,
                 fields[k.upper()] = v
         ssid = fields.get("S", "Unknown")
         sec = fields.get("T", "Unknown")
+        has_password = bool(fields.get("P"))
         details = QrDetails(
             payload_type="WIFI",
             preview_summary=f"Wi-Fi Network: {ssid} ({sec})",
-            parsed_fields={"ssid": ssid, "security": sec},
+            parsed_fields={"ssid": ssid, "security": sec, "password_present": has_password},
             action_explanation=(
                 "Proceeding would ask your device to join this Wi-Fi network. Only join trusted networks."
                 if language == "en"

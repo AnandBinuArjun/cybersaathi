@@ -2,7 +2,9 @@ import uuid
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.api.v1.assistant_routes import assistant_router
 from app.api.v1.routes import router as v1_router
+from app.api.v1.user_routes import user_router
 from app.core.config import get_settings
 
 settings = get_settings()
@@ -30,7 +32,12 @@ async def security_and_request_id_middleware(request: Request, call_next):
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    if request.url.path.startswith("/api/v1/analyses"):
+        response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate"
+        response.headers["Pragma"] = "no-cache"
     return response
 
 
 app.include_router(v1_router)
+app.include_router(user_router)
+app.include_router(assistant_router)

@@ -66,6 +66,9 @@ export interface AssessmentResponse {
   qr_details?: QrDetails | null;
   analyzed_at: string;
   engine_version: string;
+  rule_version?: string;
+  detected_language?: string;
+  secondary_categories?: string[];
   source_availability: {
     deterministic_rules: boolean;
     url_reputation_providers: string;

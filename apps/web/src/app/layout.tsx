@@ -1,15 +1,32 @@
 import type { Metadata } from "next";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getMessages } from "next-intl/server";
-import { Navbar } from "@/components/Navbar";
-import { Footer } from "@/components/Footer";
+import { Navbar } from "@/components/layout/Navbar";
+import { Footer } from "@/components/layout/Footer";
+import { ThemeProvider } from "@/components/layout/ThemeProvider";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "CyberSaathi — Your personal cybersecurity expert",
+  title: "CyberSaathi — Always alert. Always beside you.",
   description:
-    "Check suspicious messages, links, and QR codes. Get clear answers and practical next steps in English and Malayalam.",
+    "Check suspicious messages, links, screenshots and QR codes before you act. Get clear answers in your own language.",
+  icons: {
+    icon: "/brand/favicon.png",
+    apple: "/brand/apple-touch-icon.png",
+  },
 };
+
+const themeInitScript = `
+(function() {
+  try {
+    var pref = localStorage.getItem('cs_theme') || 'dark';
+    var resolved = pref === 'system'
+      ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+      : pref;
+    document.documentElement.setAttribute('data-theme', resolved);
+  } catch (e) {}
+})();
+`;
 
 export default async function RootLayout({
   children,
@@ -20,21 +37,24 @@ export default async function RootLayout({
   const messages = await getMessages();
 
   return (
-    <html lang={locale}>
+    <html lang={locale} data-theme="dark" suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link
           rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&family=Noto+Sans+Malayalam:wght@400;500;600;700&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Manrope:wght@600;700;800&family=Noto+Sans+Malayalam:wght@400;500;600;700&display=swap"
         />
       </head>
-      <body className="min-h-screen flex flex-col bg-[#F7F9FC] text-[#111827]">
-        <NextIntlClientProvider locale={locale} messages={messages}>
-          <Navbar />
-          <main className="flex-1">{children}</main>
-          <Footer />
-        </NextIntlClientProvider>
+      <body className="min-h-screen flex flex-col bg-[var(--background)] text-[var(--text-primary)]">
+        <ThemeProvider>
+          <NextIntlClientProvider locale={locale} messages={messages}>
+            <Navbar />
+            <main className="flex-1">{children}</main>
+            <Footer />
+          </NextIntlClientProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

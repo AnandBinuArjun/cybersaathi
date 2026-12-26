@@ -6,6 +6,9 @@ __pycache__/
 venv/
 .pytest_cache/
 .ruff_cache/
+htmlcov/
+.coverage
+coverage.xml
 *.db
 *.sqlite3
 
@@ -16,6 +19,7 @@ out/
 dist/
 build/
 .turbo/
+*.tsbuildinfo
 npm-debug.log*
 yarn-debug.log*
 pnpm-debug.log*
@@ -26,6 +30,10 @@ pnpm-debug.log*
 .env.*.local
 *.pem
 *.key
+
+# Temporary OCR / uploads
+tmp_ocr/
+uploads_tmp/
 
 # IDE & OS
 .vscode/

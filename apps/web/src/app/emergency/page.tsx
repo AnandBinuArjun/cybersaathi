@@ -20,23 +20,23 @@ export default async function EmergencyPage() {
   }
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
-      <div className="flex items-start gap-3">
-        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-red-100 text-[#DC2626]">
+    <div className="mx-auto max-w-[1200px] px-4 py-12 sm:px-6">
+      <div className="flex items-start gap-4">
+        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[var(--brand-orange)]/15 text-[var(--brand-orange)]">
           <LifeBuoy className="h-6 w-6" aria-hidden="true" />
         </div>
         <div>
-          <h1 className="font-heading text-2xl font-bold text-[#0B1220] sm:text-3xl">
+          <h1 className="font-heading text-3xl font-bold tracking-tight text-[var(--text-primary)] sm:text-4xl">
             {t("title")}
           </h1>
-          <p className="mt-1.5 text-sm leading-relaxed text-[#475569] sm:text-base">
+          <p className="mt-2 max-w-2xl text-base leading-relaxed text-[var(--text-secondary)]">
             {t("subtitle")}
           </p>
         </div>
       </div>
 
       {loadError ? (
-        <div className="mt-8 rounded-2xl border border-red-200 bg-red-50 p-5 text-sm text-[#DC2626]">
+        <div className="mt-8 rounded-2xl border border-[var(--risk-critical)]/40 bg-[var(--risk-critical-bg)] p-5 text-sm text-[var(--risk-critical)]">
           Unable to load emergency categories from the API. Please ensure the CyberSaathi API server is running.
         </div>
       ) : (
@@ -45,29 +45,37 @@ export default async function EmergencyPage() {
             <Link
               key={cat.slug}
               href={`/emergency/${cat.slug}`}
-              className="group flex flex-col justify-between rounded-2xl border border-[#E2E8F0] bg-white p-5 hover:border-[#2563EB] transition-colors"
+              className="group flex flex-col justify-between rounded-[18px] border border-[var(--border)] bg-[var(--surface)] p-6 hover:border-[var(--brand-orange)] transition-colors duration-150"
             >
               <div>
                 <span
-                  className={`inline-block rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase ${
-                    cat.urgency === "CRITICAL"
-                      ? "bg-red-100 text-[#DC2626]"
-                      : cat.urgency === "HIGH"
-                      ? "bg-amber-100 text-[#B45309]"
-                      : "bg-slate-100 text-[#475569]"
-                  }`}
+                  className="inline-block rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase"
+                  style={{
+                    backgroundColor:
+                      cat.urgency === "CRITICAL"
+                        ? "var(--risk-critical-bg)"
+                        : cat.urgency === "HIGH"
+                        ? "var(--risk-suspicious-bg)"
+                        : "var(--surface-interactive)",
+                    color:
+                      cat.urgency === "CRITICAL"
+                        ? "var(--risk-critical)"
+                        : cat.urgency === "HIGH"
+                        ? "var(--risk-suspicious)"
+                        : "var(--text-secondary)",
+                  }}
                 >
                   {cat.urgency}
                 </span>
-                <h2 className="mt-3 font-heading text-base font-bold text-[#0B1220] group-hover:text-[#2563EB]">
+                <h2 className="mt-3 font-heading text-lg font-bold text-[var(--text-primary)] group-hover:text-[var(--brand-orange)]">
                   {cat.title}
                 </h2>
-                <p className="mt-1.5 text-xs leading-relaxed text-[#475569]">
+                <p className="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">
                   {cat.summary}
                 </p>
               </div>
-              <span className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-[#2563EB]">
-                Open checklist
+              <span className="mt-5 inline-flex items-center gap-1.5 text-xs font-bold text-[var(--brand-mint)] [data-theme='light']_&:text-[var(--brand-blue)]">
+                {t("openChecklist")}
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </span>
             </Link>

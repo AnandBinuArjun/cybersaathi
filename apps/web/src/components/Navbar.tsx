@@ -22,12 +22,19 @@ export function Navbar() {
     <header className="sticky top-0 z-40 border-b border-[#E2E8F0] bg-white/95 backdrop-blur-sm">
       <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
         <Link href="/" className="flex items-center gap-2.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] rounded-lg">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#0B1220] text-sm font-bold text-white">
-            CS
-          </span>
-          <span className="font-heading text-lg font-bold tracking-tight text-[#0B1220]">
-            {tBrand("name")}
-          </span>
+          <img
+            src="/images/logo-dark-bg.jpg"
+            alt="CyberSaathi logo"
+            className="h-9 w-9 rounded-xl object-cover"
+          />
+          <div className="flex flex-col">
+            <span className="font-heading text-lg font-bold leading-none tracking-tight text-[#0B1220]">
+              Cyber<span className="text-[#0D9488]">Saathi</span>
+            </span>
+            <span className="hidden sm:inline text-[11px] font-medium text-[#475569] mt-0.5">
+              {tBrand("primaryTagline")}
+            </span>
+          </div>
         </Link>
 
         <nav aria-label="Primary" className="hidden items-center gap-6 md:flex">
@@ -36,6 +43,12 @@ export function Navbar() {
           </Link>
           <Link href="/#scam-checker" className="text-sm font-medium text-[#475569] hover:text-[#111827] transition-colors">
             {t("check")}
+          </Link>
+          <Link href="/assistant" className="text-sm font-medium text-[#475569] hover:text-[#111827] transition-colors">
+            {t("assistant")}
+          </Link>
+          <Link href="/dashboard" className="text-sm font-medium text-[#475569] hover:text-[#111827] transition-colors">
+            {t("dashboard")}
           </Link>
           <Link href="/privacy" className="text-sm font-medium text-[#475569] hover:text-[#111827] transition-colors">
             {t("privacy")}

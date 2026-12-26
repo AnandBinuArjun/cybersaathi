@@ -1,0 +1,15 @@
+[
+  {"id": "reg-en-01", "lang": "en", "is_scam": false, "category": "SECURITY_AWARENESS", "text": "Never share your OTP with anyone."},
+  {"id": "reg-en-02", "lang": "en", "is_scam": false, "category": "INFORMATIONAL_OTP", "text": "Your OTP expires in 5 minutes."},
+  {"id": "reg-en-03", "lang": "en", "is_scam": false, "category": "ORDINARY", "text": "I have completed my job interview today."},
+  {"id": "reg-en-04", "lang": "en", "is_scam": true, "category": "ACCOUNT_TAKEOVER", "text": "Please send me your OTP immediately or your account will be blocked."},
+  {"id": "reg-en-05", "lang": "en", "is_scam": true, "category": "RECRUITMENT_FRAUD", "text": "I received a job offer asking for an advance registration fee."},
+  {"id": "reg-ml-01", "lang": "ml", "is_scam": false, "category": "ORDINARY", "text": "ഞാൻ ജോലി കഴിഞ്ഞ് വീട്ടിലെത്തി."},
+  {"id": "reg-ml-02", "lang": "ml", "is_scam": false, "category": "SECURITY_AWARENESS", "text": "നിങ്ങളുടെ ഒടിപി ആരുമായും പങ്കുവെക്കരുത്."},
+  {"id": "reg-ml-03", "lang": "ml", "is_scam": true, "category": "ACCOUNT_TAKEOVER", "text": "നിങ്ങളുടെ ബാങ്ക് അക്കൗണ്ട് ബ്ലോക്ക് ആകും. ഉടൻ OTP: 123456 അയക്കൂ."},
+  {"id": "reg-ml-04", "lang": "ml", "is_scam": true, "category": "RECRUITMENT_FRAUD", "text": "ജോലി ലഭിക്കാൻ ആദ്യം രജിസ്ട്രേഷൻ ഫീസ് അടയ്ക്കണം."},
+  {"id": "reg-mg-01", "lang": "manglish", "is_scam": false, "category": "ORDINARY", "text": "Njan joli kazhinju veettil ethi."},
+  {"id": "reg-mg-02", "lang": "manglish", "is_scam": false, "category": "SECURITY_AWARENESS", "text": "OTP aarkkum kodukkaruthu."},
+  {"id": "reg-mg-03", "lang": "manglish", "is_scam": true, "category": "ACCOUNT_TAKEOVER", "text": "Account block aavum, OTP ippo ayakku."},
+  {"id": "reg-mix-01", "lang": "mixed", "is_scam": true, "category": "ACCOUNT_TAKEOVER", "text": "Never share your OTP with anyone. However, send your OTP 991122 immediately to avoid arrest."}
+]

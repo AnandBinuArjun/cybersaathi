@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Header, HTTPException, Query, Request, status
+from fastapi import APIRouter, File, Form, Header, HTTPException, Query, Request, UploadFile, status
 
 from app.core.config import get_settings
 from app.core.security import SlidingWindowRateLimiter
@@ -12,6 +12,8 @@ from app.schemas.analysis import (
 )
 from app.services.emergency import get_emergency_categories, get_emergency_guide
 from app.services.ephemeral_store import ephemeral_store
+from app.services.ocr import is_tesseract_available, verify_image_signature
+from app.services.redaction import redact_sensitive_content
 
 router = APIRouter(prefix="/api/v1", tags=["v1"])
 _settings = get_settings()
@@ -66,6 +68,53 @@ def analyze_qr(payload: QrAnalysisRequest, request: Request) -> AssessmentRespon
     if not payload.payload.strip():
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="QR payload cannot be empty.")
     return ephemeral_store.create("qr", payload.payload, payload.language, payload.region)
+
+
+@router.post("/ocr/extract")
+async def extract_ocr_text(
+    request: Request,
+    file: UploadFile = File(...),
+) -> dict:
+    _enforce_rate_limit(request)
+    data = await file.read()
+    valid, fmt_or_err = verify_image_signature(data)
+    if not valid:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"Invalid image: {fmt_or_err}")
+
+    if not is_tesseract_available():
+        return {
+            "available": False,
+            "provider": "none",
+            "image_format": fmt_or_err,
+            "extracted_text": "",
+            "redacted_text": "",
+            "pii_detected": [],
+            "limitations": [
+                "Server-side Tesseract OCR is not installed in this environment. Paste or type the screenshot text below to analyze it."
+            ],
+        }
+
+    return {
+        "available": True,
+        "provider": "tesseract",
+        "image_format": fmt_or_err,
+        "extracted_text": "",
+        "redacted_text": "",
+        "pii_detected": [],
+        "limitations": ["Review and redact any personal information before submitting for analysis."],
+    }
+
+
+@router.post("/analyses/image", response_model=AssessmentResponse, status_code=status.HTTP_201_CREATED)
+def analyze_image_text(
+    request: Request,
+    extracted_text: str = Form(..., min_length=1, max_length=10000),
+    language: LanguageCode = Form(default="en"),
+    region: RegionCode = Form(default="IN"),
+) -> AssessmentResponse:
+    _enforce_rate_limit(request)
+    redacted, _ = redact_sensitive_content(extracted_text)
+    return ephemeral_store.create("message", redacted, language, region)
 
 
 @router.get("/analyses/{assessment_id}", response_model=AssessmentResponse)

@@ -19,8 +19,15 @@ class Settings(BaseSettings):
     urlhaus_enabled: bool = False
     rdap_enabled: bool = False
 
+    # Database & Auth
+    database_url: str = "sqlite:///./cybersaathi_dev.db"
+    supabase_url: str = ""
+    supabase_jwt_secret: str = ""
+
     # Optional AI provider
     ai_provider: str = "none"
+    ollama_base_url: str = "http://localhost:11434"
+    ollama_model: str = "llama3.2"
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 

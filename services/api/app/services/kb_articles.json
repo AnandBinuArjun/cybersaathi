@@ -1,0 +1,54 @@
+[
+  {
+    "id": "kb-in-upi-01",
+    "title": "UPI Collect & QR Code Payment Scams",
+    "country": "IN",
+    "language": "en",
+    "organisation": "Reserve Bank of India / NPCI",
+    "official_url": "https://www.npci.org.in/what-we-do/upi/product-overview",
+    "verified_at": "2026-12-22",
+    "review_status": "VERIFIED",
+    "version": 1,
+    "keywords": ["upi", "qr", "collect", "refund", "gpay", "phonepe", "paytm", "pin"],
+    "content": "You never need to enter a UPI PIN or scan a QR code to receive money. Entering your UPI PIN always authorizes an outgoing payment from your account."
+  },
+  {
+    "id": "kb-in-digital-arrest-01",
+    "title": "Digital Arrest & Police Impersonation Scams",
+    "country": "IN",
+    "language": "en",
+    "organisation": "Indian Cyber Crime Coordination Centre (I4C)",
+    "official_url": "https://cybercrime.gov.in",
+    "verified_at": "2026-12-22",
+    "review_status": "VERIFIED",
+    "version": 1,
+    "keywords": ["digital arrest", "police", "cbi", "customs", "trai", "warrant", "video call"],
+    "content": "Indian law enforcement agencies do not conduct 'digital arrests' over WhatsApp or Skype video calls, and never demand money to settle a case. Report immediately on 1930 or cybercrime.gov.in."
+  },
+  {
+    "id": "kb-gb-phishing-01",
+    "title": "Phishing & Suspicious Messages (UK)",
+    "country": "GB",
+    "language": "en",
+    "organisation": "National Cyber Security Centre (NCSC UK)",
+    "official_url": "https://www.ncsc.gov.uk/collection/phishing-scams",
+    "verified_at": "2026-12-22",
+    "review_status": "VERIFIED",
+    "version": 1,
+    "keywords": ["phishing", "hmrc", "royal mail", "sms", "link", "uk", "159"],
+    "content": "Forward suspicious text messages to 7726 (free in the UK) and suspicious emails to report@phishing.gov.uk. If you suspect bank fraud, call 159."
+  },
+  {
+    "id": "kb-ae-fraud-01",
+    "title": "Reporting Online Fraud in the UAE",
+    "country": "AE",
+    "language": "en",
+    "organisation": "Dubai Police eCrime / UAE TDRA",
+    "official_url": "https://www.ecrime.ae",
+    "verified_at": "2026-12-22",
+    "review_status": "VERIFIED",
+    "version": 1,
+    "keywords": ["uae", "dubai", "ecrime", "emirates post", "visa", "police"],
+    "content": "Report cybercrime in Dubai via eCrime (ecrime.ae) or 901, and in Abu Dhabi via Aman (800 2626). Official agencies never ask for your Emirates ID OTP or bank PIN over chat."
+  }
+]

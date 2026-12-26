@@ -1,30 +1,102 @@
 @import "tailwindcss";
 
-:root {
-  --cs-navy: #0B1220;
-  --cs-blue: #2563EB;
-  --cs-deep-blue: #1D4ED8;
-  --cs-teal: #0D9488;
-  --cs-success: #15803D;
-  --cs-warning: #B45309;
-  --cs-danger: #DC2626;
-  --cs-bg: #F7F9FC;
-  --cs-surface: #FFFFFF;
-  --cs-text: #111827;
-  --cs-text-secondary: #475569;
-  --cs-border: #E2E8F0;
+:root,
+[data-theme="dark"] {
+  --brand-blue: #0757FF;
+  --brand-blue-hover: #0648DB;
+  --brand-blue-light: #558CFF;
+  --brand-mint: #24EACB;
+  --brand-mint-hover: #16D4B7;
+  --brand-orange: #FF8800;
+  --brand-orange-light: #FFAB48;
+
+  --background: #050D20;
+  --background-secondary: #081329;
+  --surface: #0C1830;
+  --surface-elevated: #101F3B;
+  --surface-interactive: #142442;
+  --surface-hover: #192C4E;
+  --border: #223454;
+  --border-subtle: #182945;
+  --text-primary: #F8FAFF;
+  --text-secondary: #A5B4CC;
+  --text-muted: #8597B5;
+
+  --risk-low: #24D6A1;
+  --risk-low-bg: rgba(36, 214, 161, 0.12);
+  --risk-caution: #F5C451;
+  --risk-caution-bg: rgba(245, 196, 81, 0.12);
+  --risk-suspicious: #FF9F43;
+  --risk-suspicious-bg: rgba(255, 159, 67, 0.12);
+  --risk-high: #FF6575;
+  --risk-high-bg: rgba(255, 101, 117, 0.12);
+  --risk-critical: #FF385C;
+  --risk-critical-bg: rgba(255, 56, 92, 0.14);
+  --risk-unknown: #94A3B8;
+  --risk-unknown-bg: rgba(148, 163, 184, 0.12);
+}
+
+[data-theme="light"] {
+  --background: #F7F9FE;
+  --background-secondary: #EFF4FC;
+  --surface: #FFFFFF;
+  --surface-elevated: #FFFFFF;
+  --surface-interactive: #EDF3FF;
+  --surface-hover: #E3ECFF;
+  --border: #DCE5F3;
+  --border-subtle: #E8EFFA;
+  --text-primary: #08152D;
+  --text-secondary: #485C78;
+  --text-muted: #60738F;
+
+  --risk-low: #0E8A65;
+  --risk-low-bg: #E8FBF4;
+  --risk-caution: #9A6700;
+  --risk-caution-bg: #FEF6E0;
+  --risk-suspicious: #B85600;
+  --risk-suspicious-bg: #FFF1E3;
+  --risk-high: #C81E3A;
+  --risk-high-bg: #FFEBEF;
+  --risk-critical: #B91C3B;
+  --risk-critical-bg: #FFE5EA;
+  --risk-unknown: #475569;
+  --risk-unknown-bg: #F1F5F9;
 }
 
 html,
 body {
-  background-color: var(--cs-bg);
-  color: var(--cs-text);
+  background-color: var(--background);
+  color: var(--text-primary);
   font-family: "Inter", "Noto Sans Malayalam", system-ui, -apple-system, sans-serif;
+  line-height: 1.6;
   -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
 }
 
 h1, h2, h3, h4, .font-heading {
   font-family: "Manrope", "Noto Sans Malayalam", system-ui, sans-serif;
+}
+
+.font-mono-tech {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+/* Restrained Kingfisher Midnight Hero Atmosphere */
+.cs-hero-atmosphere {
+  background-color: #050D20;
+  background-image:
+    radial-gradient(60% 55% at 22% 18%, rgba(7, 87, 255, 0.22) 0%, rgba(7, 87, 255, 0) 70%),
+    radial-gradient(45% 45% at 82% 20%, rgba(36, 234, 203, 0.12) 0%, rgba(36, 234, 203, 0) 70%);
+}
+
+@keyframes cs-spin-arc {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.cs-arc-spin {
+  animation: cs-spin-arc 1.4s linear infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {

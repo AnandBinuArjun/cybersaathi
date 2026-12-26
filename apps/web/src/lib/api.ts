@@ -98,3 +98,49 @@ export async function fetchEmergencyGuide(
   );
   return handleJson<EmergencyGuide>(res);
 }
+
+export async function extractOcrText(file: File): Promise<{
+  available: boolean;
+  provider: string;
+  extracted_text: string;
+  limitations: string[];
+}> {
+  const form = new FormData();
+  form.append("file", file);
+  const res = await fetch(`${API_BASE}/ocr/extract`, { method: "POST", body: form });
+  return handleJson(res);
+}
+
+export async function analyzeImageText(
+  extractedText: string,
+  language: LanguageCode,
+  region: RegionCode
+): Promise<AssessmentResponse> {
+  const form = new FormData();
+  form.append("extracted_text", extractedText);
+  form.append("language", language);
+  form.append("region", region);
+  const res = await fetch(`${API_BASE}/analyses/image`, { method: "POST", body: form });
+  return handleJson<AssessmentResponse>(res);
+}
+
+export async function sendAssistantMessage(
+  message: string,
+  mode: "quick_answer" | "explain_simply" | "step_by_step" | "technical",
+  language: LanguageCode,
+  region: RegionCode,
+  conversationId?: string
+): Promise<{
+  conversation_id: string;
+  reply: string;
+  provider: string;
+  pii_redacted: boolean;
+  citations: { id: string; title: string; organisation: string; official_url: string; verified_at: string }[];
+}> {
+  const res = await fetch(`${API_BASE}/assistant/messages`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ message, mode, language, region, conversation_id: conversationId }),
+  });
+  return handleJson(res);
+}

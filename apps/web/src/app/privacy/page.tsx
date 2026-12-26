@@ -1,40 +1,51 @@
 import { getTranslations } from "next-intl/server";
+import { Lock } from "lucide-react";
 
 export default async function PrivacyPage() {
-  const t = await getTranslations("sections");
+  const t = await getTranslations("privacyPage");
   const tFooter = await getTranslations("footer");
 
+  const cards = [
+    { title: t("card1Title"), desc: t("card1Desc") },
+    { title: t("card2Title"), desc: t("card2Desc") },
+    { title: t("card3Title"), desc: t("card3Desc") },
+    { title: t("card4Title"), desc: t("card4Desc") },
+  ];
+
   return (
-    <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6">
-      <div className="rounded-2xl border border-[#E2E8F0] bg-white p-6 sm:p-8">
-        <h1 className="font-heading text-2xl font-bold text-[#0B1220]">
-          {t("privacyTitle")}
+    <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6">
+      <div className="rounded-[24px] border border-[var(--border)] bg-[var(--surface)] p-6 sm:p-10">
+        <div className="inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface-interactive)] px-3.5 py-1 text-xs font-semibold text-[var(--brand-mint)] [data-theme='light']_&:text-[var(--brand-blue)]">
+          <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>CyberSaathi Trust Centre</span>
+        </div>
+
+        <h1 className="mt-4 font-heading text-3xl font-bold text-[var(--text-primary)] sm:text-4xl">
+          {t("title")}
         </h1>
-        <p className="mt-3 text-sm leading-relaxed text-[#475569]">
-          {t("privacyDesc")}
+        <p className="mt-3 text-base leading-relaxed text-[var(--text-secondary)]">
+          {t("subtitle")}
         </p>
 
-        <div className="mt-6 space-y-4 text-sm leading-relaxed text-[#111827]">
-          <div className="rounded-xl border border-[#E2E8F0] bg-[#F7F9FC] p-4">
-            <h2 className="font-heading font-bold text-[#0B1220]">Anonymous Checks</h2>
-            <p className="mt-1 text-[#475569]">
-              You do not need an account to check a message, website link, or QR code.
-              Anonymous assessments are held temporarily in memory with a cryptographic
-              access token so you can switch languages or delete your result immediately.
-            </p>
-          </div>
-          <div className="rounded-xl border border-[#E2E8F0] bg-[#F7F9FC] p-4">
-            <h2 className="font-heading font-bold text-[#0B1220]">Automatic PII Redaction</h2>
-            <p className="mt-1 text-[#475569]">
-              OTPs, card numbers, phone numbers, and email addresses are masked in
-              previews and never logged.
-            </p>
-          </div>
-          <div className="rounded-xl border border-[#E2E8F0] bg-[#F7F9FC] p-4">
-            <h2 className="font-heading font-bold text-[#0B1220]">Honest Risk Communication</h2>
-            <p className="mt-1 text-[#475569]">{tFooter("disclaimer")}</p>
-          </div>
+        <div className="mt-8 space-y-4">
+          {cards.map((c) => (
+            <div
+              key={c.title}
+              className="rounded-[18px] border border-[var(--border)] bg-[var(--background-secondary)] p-5"
+            >
+              <h2 className="font-heading text-base font-bold text-[var(--text-primary)]">
+                {c.title}
+              </h2>
+              <p className="mt-1.5 text-sm leading-relaxed text-[var(--text-secondary)]">
+                {c.desc}
+              </p>
+            </div>
+          ))}
         </div>
+
+        <p className="mt-8 border-t border-[var(--border)] pt-5 text-xs leading-relaxed text-[var(--text-muted)]">
+          {tFooter("disclaimer")}
+        </p>
       </div>
     </div>
   );

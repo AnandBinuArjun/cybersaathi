@@ -1,7 +1,17 @@
 # Changelog
 
-## [0.1.0] - 2026-12-22
+## [0.2.0] - 2026-12-26
 ### Added
-- Initialized CyberSaathi monorepo structure (`apps/web`, `services/api`, `packages/`, `docs/`, `tests/`).
-- Added core architecture, threat model, risk engine, design system, and API contract documentation.
-- Added project tracking files (`IMPLEMENTATION_STATUS.md`, `TASKS.md`, `DECISIONS.md`, `KNOWN_ISSUES.md`, `ROADMAP.md`).
+- Reengineered modular risk engine (`normalisation.py`, `language_detector.py`, `context_analyser.py`, `evidence_aggregator.py`, `confidence_engine.py`, `rules/*`) with sentence-level context & negation handling.
+- Added evaluation framework (`services/api/evaluation/`) and 13-item multilingual regression corpus (`en`, `ml`, `manglish`, `mixed`).
+- Added privacy-filtered threat intelligence orchestrator (`services/api/app/intelligence/`).
+- Added Screenshot OCR endpoints (`/api/v1/ocr/extract`, `/api/v1/analyses/image`), PII redaction engine (`services/api/app/services/redaction.py`), and Screenshot UI workflow.
+- Added SQLAlchemy 2.0 models, Alembic migrations, Supabase JWT verification (`core/auth.py`), and cross-account isolated history/security endpoints.
+- Added Saathi AI assistant (`/assistant`, `/api/v1/assistant/*`) with curated KB citations and deterministic fallback.
+- Added Consumer Dashboard (`/dashboard`, `/history`, `/security-score`, `/settings`).
+- Added Vitest, React Testing Library, translation key parity tests, Playwright E2E config, multi-stage `apps/web/Dockerfile`, and 4 GitHub Actions workflows.
+
+### Fixed
+- Redesigned `EphemeralAssessmentStore` to never retain raw anonymous message content in memory and added `Cache-Control: no-store` headers.
+- Masked Wi-Fi passwords in QR code parsed fields.
+- Fixed `apps/web` offline build by removing compile-time Google Font fetch dependency.

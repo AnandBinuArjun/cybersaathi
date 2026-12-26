@@ -85,10 +85,12 @@ class AssessmentResponse(BaseModel):
     access_token: str
     input_type: Literal["message", "url", "qr"]
     language: LanguageCode
+    detected_language: str = "en"
     region: RegionCode
     risk_level: RiskLevel
     confidence: ConfidenceLevel
     category: str
+    secondary_categories: list[str] = Field(default_factory=list)
     summary: str
     indicators: list[Indicator] = Field(default_factory=list)
     conflicting_evidence: list[str] = Field(default_factory=list)
@@ -103,4 +105,5 @@ class AssessmentResponse(BaseModel):
     qr_details: QrDetails | None = None
     analyzed_at: datetime
     engine_version: str
+    rule_version: str = "2.0.0"
     source_availability: SourceAvailability

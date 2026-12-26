@@ -1,14 +1,20 @@
 import re
 from datetime import datetime, timezone
-from typing import Any
 
 from app.core.config import get_settings
 from app.core.security import redact_pii
+from app.engines.confidence_engine import assess_confidence
+from app.engines.context_analyser import analyse_sentence_context
+from app.engines.evidence_aggregator import EvidenceFinding, deduplicate_evidence
+from app.engines.language_detector import detect_language
+from app.engines.normalisation import normalize_text, split_sentences
 from app.engines.qr_checker import analyze_qr_payload
+from app.engines.rules.credential_rules import evaluate_credential_rules
+from app.engines.rules.other_rules import evaluate_other_rules
+from app.engines.rules.recruitment_rules import evaluate_recruitment_rules
 from app.engines.url_checker import analyze_url_structure
 from app.schemas.analysis import (
     AssessmentResponse,
-    ConfidenceLevel,
     Indicator,
     LanguageCode,
     RegionCode,
@@ -19,134 +25,63 @@ from app.services.emergency import get_official_resources
 
 _URL_IN_TEXT_RE = re.compile(r"(https?://[^\s<>\"']+|www\.[^\s<>\"']+)", re.IGNORECASE)
 
-# Deterministic rule definitions with bilingual explanations
-MESSAGE_RULES: list[dict[str, Any]] = [
-    {
-        "id": "CREDENTIAL_HARVESTING",
-        "category": "ACCOUNT_TAKEOVER",
-        "severity": "critical",
-        "weight": 40,
-        "patterns": [
-            r"\b(share|send|verify|confirm|enter|update)\b.{0,30}\b(otp|pin|cvv|password|passcode|mpin)\b",
-            r"\b(otp|pin|cvv|mpin)\b.{0,30}\b(share|send|required|expires)\b",
-            r"(ഒടിപി|പിൻ|പാസ്‌വേഡ്|otp)\s*(അയക്കൂ|നൽകൂ|പറയൂ|ഷെയർ)",
-        ],
-        "en": "The message asks for an OTP, PIN, password, or card security code. Legitimate banks and services never ask you to share these.",
-        "ml": "സന്ദേശത്തിൽ OTP, PIN, പാസ്‌വേഡ് അല്ലെങ്കിൽ CVV ആവശ്യപ്പെടുന്നു. യഥാർത്ഥ ബാങ്കുകളോ സേവനങ്ങളോ ഇവ ഒരിക്കലും ചോദിക്കില്ല.",
+RULE_TRANSLATIONS: dict[str, dict[str, str]] = {
+    "CREDENTIAL_HARVESTING": {
+        "en": "The message asks you to send or share an OTP, PIN, password, or card code. Legitimate banks and services never ask you to share these.",
+        "ml": "സന്ദേശത്തിൽ OTP, PIN, പാസ്‌വേഡ് അല്ലെങ്കിൽ CVV അയക്കാൻ ആവശ്യപ്പെടുന്നു. യഥാർത്ഥ ബാങ്കുകളോ സേവനങ്ങളോ ഇവ ഒരിക്കലും ചോദിക്കില്ല.",
     },
-    {
-        "id": "REMOTE_ACCESS_APP",
-        "category": "ACCOUNT_TAKEOVER",
-        "severity": "critical",
-        "weight": 40,
-        "patterns": [
-            r"\b(anydesk|teamviewer|quicksupport|rustdesk|screen\s*share|remote\s*access)\b",
-        ],
-        "en": "The message mentions remote screen-sharing software (e.g., AnyDesk or TeamViewer), which scammers use to take control of phones and banking apps.",
+    "REMOTE_ACCESS_APP": {
+        "en": "The message instructs you to install or use remote screen-sharing software (such as AnyDesk or TeamViewer), which scammers use to take over banking apps.",
         "ml": "AnyDesk അല്ലെങ്കിൽ TeamViewer പോലുള്ള റിമോട്ട് സ്ക്രീൻ-ഷെയറിംഗ് ആപ്പുകൾ ഇൻസ്റ്റാൾ ചെയ്യാൻ ആവശ്യപ്പെടുന്നു. തട്ടിപ്പുകാർ ഫോൺ നിയന്ത്രിക്കാൻ ഇത് ഉപയോഗിക്കാറുണ്ട്.",
     },
-    {
-        "id": "DIGITAL_ARREST_OR_GOVT_COERCION",
-        "category": "GOVERNMENT_IMPERSONATION",
-        "severity": "critical",
-        "weight": 40,
-        "patterns": [
-            r"\b(digital\s*arrest|cbi|ncb|ed\s*notice|customs\s*seized|trai|cyber\s*cell|arrest\s*warrant|money\s*laundering|aadhaar\s*blocked)\b",
-            r"\b(hmrc|home\s*office|visa\s*cancelled|deportation\s*notice|dubai\s*police\s*fine|cid\s*uae)\b",
-            r"(ഡിജിറ്റൽ അറസ്റ്റ്|കസ്റ്റംസ്|അറസ്റ്റ് വാറണ്ട്|കേസ് രജിസ്റ്റർ)",
-        ],
-        "en": "The message uses government, police, or legal threats (such as 'digital arrest' or seized parcels). Law enforcement never demands money or video verification over chat.",
-        "ml": "പോലീസ്, കസ്റ്റംസ്, 'ഡിജിറ്റൽ അറസ്റ്റ്' തുടങ്ങിയ സർക്കാർ ഭീഷണികൾ ഈ സന്ദേശത്തിൽ ഉണ്ട്. പോലീസ് ഒരിക്കലും ചാറ്റിലൂടെയോ വീഡിയോ കോളിലൂടെയോ പണം ആവശ്യപ്പെടില്ല.",
+    "RECRUITMENT_FEE_REPORTED": {
+        "en": "You described a job offer requesting an advance or registration fee. Legitimate employers do not charge candidates fees to get hired.",
+        "ml": "ജോലി വാഗ്ദാനത്തിനായി മുൻകൂർ രജിസ്ട്രേഷൻ ഫീസ് ആവശ്യപ്പെട്ടതായി നിങ്ങൾ സൂചിപ്പിച്ചു. നിയമാനുസൃതമായ സ്ഥാപനങ്ങൾ ജോലിക്കായി ഫീസ് ഈടാക്കാറില്ല.",
     },
-    {
-        "id": "RECRUITMENT_FEE_OR_JOB_SCAM",
-        "category": "RECRUITMENT_FRAUD",
-        "severity": "high",
-        "weight": 30,
-        "patterns": [
-            r"\b(registration\s*fee|training\s*fee|security\s*deposit|processing\s*fee|laptop\s*deposit|visa\s*fee)\b",
-            r"\b(part[\s-]*time\s*job|work\s*from\s*home|earn\s*(rs\.?|inr|aed|£|\$)?\s*\d{3,6}\s*(daily|per\s*day)|like\s*videos|telegram\s*task)\b",
-            r"(ജോലി|രജിസ്ട്രേഷൻ ഫീസ്|വർക്ക് ഫ്രം ഹോം|ദിവസവും വരുമാനം)",
-        ],
-        "en": "The message shows job scam indicators such as upfront registration/visa fees or unrealistic daily-income promises.",
-        "ml": "ജോലി നൽകുന്നതിന് മുമ്പ് രജിസ്ട്രേഷൻ ഫീസ് ചോദിക്കുകയോ അമിതമായ ദിവസവരുമാനം വാഗ്ദാനം ചെയ്യുകയോ ചെയ്യുന്ന തൊഴിൽ തട്ടിപ്പ് ലക്ഷണങ്ങൾ ഇതിലുണ്ട്.",
+    "RECRUITMENT_FEE_REQUEST": {
+        "en": "The message asks for a registration, training, or visa fee before hiring — a classic recruitment scam indicator.",
+        "ml": "ജോലി നൽകുന്നതിന് മുമ്പ് രജിസ്ട്രേഷൻ അല്ലെങ്കിൽ വിസ ഫീസ് ആവശ്യപ്പെടുന്നത് തൊഴിൽ തട്ടിപ്പിന്റെ പ്രധാന ലക്ഷണമാണ്.",
     },
-    {
-        "id": "BANKING_KYC_IMPERSONATION",
-        "category": "BANKING_IMPERSONATION",
-        "severity": "high",
-        "weight": 30,
-        "patterns": [
-            r"\b(kyc\s*(update|expired|pending|suspended)|pan\s*card\s*update|account\s*(will\s*be\s*)?(blocked|suspended|frozen|deactivated))\b",
-            r"\b(electricity\s*(bill|connection)\s*(disconnected|cut)|sim\s*(card\s*)?blocked)\b",
-            r"(കെവൈസി|kyc|അക്കൗണ്ട് ബ്ലോക്ക്|കറന്റ് കട്ട്)",
-        ],
-        "en": "The message claims your bank KYC, SIM, or utility service will be blocked unless you act immediately.",
-        "ml": "നിങ്ങളുടെ ബാങ്ക് KYC, സിം കാർഡ് അല്ലെങ്കിൽ വൈദ്യുതി ബന്ധം ഉടൻ വിച്ഛേദിക്കപ്പെടുമെന്ന് ഭീഷണിപ്പെടുത്തുന്ന സന്ദേശമാണിത്.",
+    "TASK_OR_DAILY_INCOME_BAIT": {
+        "en": "The message promotes unrealistic daily income for simple online tasks, which is commonly used in task-based advance-fee scams.",
+        "ml": "ലളിതമായ ഓൺലൈൻ ജോലികൾക്ക് അമിതമായ ദിവസവരുമാനം വാഗ്ദാനം ചെയ്യുന്നത് ടാസ്ക് തട്ടിപ്പുകളുടെ ലക്ഷണമാണ്.",
     },
-    {
-        "id": "DELIVERY_IMPERSONATION",
-        "category": "DELIVERY_IMPERSONATION",
-        "severity": "high",
-        "weight": 25,
-        "patterns": [
-            r"\b(parcel|package|delivery|courier|india\s*post|royal\s*mail|evri|dhl|aramex|emirates\s*post)\b.{0,50}\b(address|customs|redelivery|fee|failed|held|link)\b",
-        ],
-        "en": "The message claims a parcel or courier delivery is held up and asks you to pay a small fee or update your address via a link.",
-        "ml": "ഒരു കൊറിയർ അല്ലെങ്കിൽ പാഴ്സൽ തടഞ്ഞുവെച്ചിരിക്കുകയാണെന്നും ലിങ്ക് വഴി ചെറിയൊരു ഫീസ് അടക്കണമെന്നും ആവശ്യപ്പെടുന്നു.",
+    "GOVERNMENT_COERCION": {
+        "en": "The message uses government, police, or legal threats (such as 'digital arrest' or seized parcels). Authorities never demand money over chat or video calls.",
+        "ml": "പോലീസ്, കസ്റ്റംസ്, 'ഡിജിറ്റൽ അറസ്റ്റ്' തുടങ്ങിയ ഭീഷണികൾ ഇതിൽ ഉണ്ട്. അധികാരികൾ ഒരിക്കലും ചാറ്റിലൂടെയോ വീഡിയോ കോളിലൂടെയോ പണം ആവശ്യപ്പെടില്ല.",
     },
-    {
-        "id": "LOTTERY_OR_REFUND_BAIT",
-        "category": "LOTTERY_OR_REFUND_SCAM",
-        "severity": "high",
-        "weight": 25,
-        "patterns": [
-            r"\b(won|winner|lottery|lucky\s*draw|prize\s*money|cashback|tax\s*refund|claim\s*your\s*reward|unclaimed\s*funds)\b",
-            r"(ലോട്ടറി|സമ്മാനം|ക്യാഷ്ബാക്ക്|റീഫണ്ട്)",
-        ],
-        "en": "The message promises an unexpected prize, lottery win, cashback, or refund.",
-        "ml": "പ്രതീക്ഷിക്കാത്ത സമ്മാനം, ലോട്ടറി, ക്യാഷ്ബാക്ക് അല്ലെങ്കിൽ റീഫണ്ട് ലഭിച്ചതായി സന്ദേശം അവകാശപ്പെടുന്നു.",
+    "ACCOUNT_OR_KYC_THREAT": {
+        "en": "The message threatens that your bank account, KYC, SIM, or utility service will be blocked.",
+        "ml": "നിങ്ങളുടെ ബാങ്ക് അക്കൗണ്ട്, KYC, സിം അല്ലെങ്കിൽ സേവനം ബ്ലോക്ക് ആകുമെന്ന് ഭീഷണിപ്പെടുത്തുന്നു.",
     },
-    {
-        "id": "CRYPTO_OR_INVESTMENT_GUARANTEE",
-        "category": "INVESTMENT_SCAM",
-        "severity": "high",
-        "weight": 25,
-        "patterns": [
-            r"\b(guaranteed\s*(profit|return)|double\s*your\s*money|risk[\s-]*free\s*investment|vip\s*trading\s*group|crypto\s*signal)\b",
-        ],
-        "en": "The message promotes guaranteed or risk-free investment returns, which is a common investment scam tactic.",
-        "ml": "നഷ്ടമില്ലാത്ത ലാഭം അല്ലെങ്കിൽ പണം ഇരട്ടിയാക്കൽ പോലുള്ള വ്യാജ നിക്ഷേപ വാഗ്ദാനങ്ങൾ ഇതിലുണ്ട്.",
+    "DELIVERY_IMPERSONATION": {
+        "en": "The message claims a parcel delivery is held up and asks for a fee or address update via a link.",
+        "ml": "പാഴ്സൽ തടഞ്ഞുവെച്ചിരിക്കുകയാണെന്നും ലിങ്ക് വഴി ഫീസോ വിലാസമോ നൽകണമെന്നും ആവശ്യപ്പെടുന്നു.",
     },
-    {
-        "id": "URGENCY_AND_COERCION",
-        "category": "URGENCY",
-        "severity": "medium",
-        "weight": 15,
-        "patterns": [
-            r"\b(act\s*now|immediately|within\s*\d+\s*(hours?|mins?|minutes?)|urgent|last\s*warning|final\s*notice|today\s*only)\b",
-            r"(ഉടൻ|അവസാന മുന്നറിയിപ്പ്|ഇപ്പോൾ തന്നെ)",
-        ],
+    "URGENCY_PRESSURE": {
         "en": "The message creates artificial urgency to pressure you into acting before verifying.",
-        "ml": "ചിന്തിക്കാനോ പരിശോധിക്കാനോ സമയം നൽകാതെ ഉടൻ തീരുമാനമെടുക്കാൻ സമ്മർദ്ദം ചെലുത്തുന്നു.",
+        "ml": "പരിശോധിക്കാൻ സമയം നൽകാതെ ഉടൻ നടപടിയെടുക്കാൻ സമ്മർദ്ദം ചെലുത്തുന്നു.",
     },
-    {
-        "id": "PAYMENT_REQUEST_LANGUAGE",
-        "category": "FINANCIAL_SCAM",
-        "severity": "medium",
-        "weight": 15,
-        "patterns": [
-            r"\b(pay\s*now|upi|gpay|phonepe|paytm|send\s*money|bank\s*transfer|gift\s*card|steam\s*card|apple\s*card)\b",
-            r"(പണം അയക്കുക|യുപിഐ|upi)",
-        ],
-        "en": "The message asks for a payment, UPI transfer, or gift card.",
-        "ml": "പണം അയക്കാനോ UPI ഇടപാട് നടത്താനോ ഗിഫ്റ്റ് കാർഡ് നൽകാനോ ആവശ്യപ്പെടുന്നു.",
+    "FINANCIAL_BAIT_OR_PAYMENT": {
+        "en": "The message contains payment demands, unexpected prize/refund claims, or guaranteed investment return promises.",
+        "ml": "പണം ആവശ്യപ്പെടുകയോ സമ്മാനം/റീഫണ്ട് അല്ലെങ്കിൽ ഉറപ്പായ ലാഭം വാഗ്ദാനം ചെയ്യുകയോ ചെയ്യുന്നു.",
     },
-]
+}
+
+COUNTER_EVIDENCE_TRANSLATIONS: dict[str, dict[str, str]] = {
+    "PROTECTIVE_ADVICE": {
+        "en": "The message includes security-awareness advice warning against sharing OTPs or passwords.",
+        "ml": "OTP അല്ലെങ്കിൽ പാസ്‌വേഡ് പങ്കുവെക്കരുതെന്ന സുരക്ഷാ മുന്നറിയിപ്പ് സന്ദേശത്തിൽ ഉണ്ട്.",
+    },
+    "INFORMATIONAL_OTP": {
+        "en": "The text resembles an informational authentication notice (such as an expiry window) without a reply/link demand.",
+        "ml": "ഇതൊരു സാധാരണ OTP അറിയിപ്പ് പോലെയാണ് കാണപ്പെടുന്നത്; ലിങ്കോ മറുപടിയോ ആവശ്യപ്പെടുന്നില്ല.",
+    },
+}
 
 
 def _score_to_risk_level(score: int, has_critical: bool, input_len: int) -> RiskLevel:
-    if input_len < 8 and score == 0:
+    if input_len < 6 and score == 0:
         return RiskLevel.INSUFFICIENT_INFO
     if has_critical or score >= 65:
         return RiskLevel.CRITICAL
@@ -159,15 +94,7 @@ def _score_to_risk_level(score: int, has_critical: bool, input_len: int) -> Risk
     return RiskLevel.LOW_OBSERVED_RISK
 
 
-def _determine_confidence(indicators: list[Indicator], input_len: int) -> ConfidenceLevel:
-    if input_len < 12 and not indicators:
-        return ConfidenceLevel.LOW
-    if len(indicators) >= 2:
-        return ConfidenceLevel.MODERATE
-    return ConfidenceLevel.LOW
-
-
-def _build_summary(risk: RiskLevel, language: LanguageCode, input_type: str) -> str:
+def build_summary(risk: RiskLevel, language: LanguageCode) -> str:
     en_map = {
         RiskLevel.CRITICAL: "Critical warning: This submission contains strong indicators commonly seen in active scams or account-takeover attempts.",
         RiskLevel.HIGH: "High risk: Multiple scam indicators were detected. Do not click links, share codes, or send money.",
@@ -187,14 +114,14 @@ def _build_summary(risk: RiskLevel, language: LanguageCode, input_type: str) -> 
     return ml_map[risk] if language == "ml" else en_map[risk]
 
 
-def _build_actions(risk: RiskLevel, language: LanguageCode, input_type: str) -> tuple[list[str], list[str]]:
+def build_actions(risk: RiskLevel, language: LanguageCode) -> tuple[list[str], list[str]]:
     if language == "ml":
         if risk in {RiskLevel.CRITICAL, RiskLevel.HIGH, RiskLevel.SUSPICIOUS}:
             return (
                 [
                     "പരിചിതമായ ഔദ്യോഗിക ആപ്പ് അല്ലെങ്കിൽ വെബ്സൈറ്റ് വഴി മാത്രം വിവരങ്ങൾ പരിശോധിക്കുക.",
                     "സന്ദേശം അയച്ചയാളെ ബ്ലോക്ക് ചെയ്യുകയോ അവഗണിക്കുകയോ ചെയ്യുക.",
-                    "നിങ്ങൾ ഇതിനകം പണമോ OTP-യോ നൽകിയിട്ടുണ്ടെങ്കിൽ 'I Need Help' വിഭാഗം തുറക്കുക.",
+                    "നിങ്ങൾ ഇതിനകം പണമോ OTP-യോ നൽകിയിട്ടുണ്ടെങ്കിൽ 'സഹായം വേണം' വിഭാഗം തുറക്കുക.",
                 ],
                 [
                     "സന്ദേശത്തിലെ ലിങ്കുകളിൽ ക്ലിക്ക് ചെയ്യരുത്.",
@@ -207,9 +134,7 @@ def _build_actions(risk: RiskLevel, language: LanguageCode, input_type: str) -> 
                 "അയച്ചയാളുടെ ഐഡന്റിറ്റി സ്വതന്ത്രമായി ഉറപ്പുവരുത്തുക.",
                 "സംശയമുണ്ടെങ്കിൽ ഔദ്യോഗിക കസ്റ്റമർ കെയർ നമ്പറിൽ ബന്ധപ്പെടുക.",
             ],
-            [
-                "ഉറപ്പില്ലാതെ പണം അയക്കുകയോ വ്യക്തിഗത വിവരങ്ങൾ നൽകുകയോ ചെയ്യരുത്.",
-            ],
+            ["ഉറപ്പില്ലാതെ പണം അയക്കുകയോ വ്യക്തിഗത വിവരങ്ങൾ നൽകുകയോ ചെയ്യരുത്."],
         )
 
     if risk in {RiskLevel.CRITICAL, RiskLevel.HIGH, RiskLevel.SUSPICIOUS}:
@@ -230,13 +155,11 @@ def _build_actions(risk: RiskLevel, language: LanguageCode, input_type: str) -> 
             "Confirm the sender's identity through a trusted, independent channel before taking action.",
             "Double-check the website address carefully before entering any personal details.",
         ],
-        [
-            "Never share sensitive codes or send money based solely on an unsolicited message.",
-        ],
+        ["Never share sensitive codes or send money based solely on an unsolicited message."],
     )
 
 
-def _build_limitations(language: LanguageCode, source_availability: SourceAvailability) -> list[str]:
+def build_limitations(language: LanguageCode) -> list[str]:
     if language == "ml":
         return [
             "അയച്ചയാളുടെ യഥാർത്ഥ ഐഡന്റിറ്റി സ്വതന്ത്രമായി സ്ഥിരീകരിക്കാൻ കഴിഞ്ഞിട്ടില്ല.",
@@ -258,50 +181,66 @@ def evaluate_message(
     region: RegionCode,
 ) -> AssessmentResponse:
     settings = get_settings()
-    redacted_text, pii_detected = redact_pii(text)
+    normalized = normalize_text(text)
+    detected_lang = detect_language(normalized)
+    redacted_text, pii_detected = redact_pii(normalized)
+
+    sentences = split_sentences(normalized)
+    raw_findings: list[EvidenceFinding] = []
+    counter_codes: list[str] = []
+
+    for sentence in sentences:
+        ctx = analyse_sentence_context(sentence)
+        if ctx.is_protective_advice and "PROTECTIVE_ADVICE" not in counter_codes:
+            counter_codes.append("PROTECTIVE_ADVICE")
+        if ctx.is_informational_otp and "INFORMATIONAL_OTP" not in counter_codes:
+            counter_codes.append("INFORMATIONAL_OTP")
+
+        raw_findings.extend(evaluate_credential_rules(ctx))
+        raw_findings.extend(evaluate_recruitment_rules(ctx))
+        raw_findings.extend(evaluate_other_rules(ctx))
+
+    # Inspect embedded URLs
+    urls = _URL_IN_TEXT_RE.findall(normalized)
+    for raw_u in urls[:3]:
+        _, url_findings = analyze_url_structure(raw_u)
+        for uf in url_findings:
+            raw_findings.append(
+                EvidenceFinding(
+                    rule_id=uf["type"],
+                    evidence_group=f"URL_{uf['type']}",
+                    category="PHISHING_URL",
+                    severity=uf["severity"],
+                    weight=30 if uf["severity"] in {"high", "critical"} else 15,
+                    en=uf["en"],
+                    ml=uf["ml"],
+                )
+            )
+
+    deduped = deduplicate_evidence(raw_findings)
     indicators: list[Indicator] = []
     score = 0
     has_critical = False
-    top_category = "GENERAL_CHECK"
-    top_weight = 0
+    categories_ordered: list[str] = []
 
-    for rule in MESSAGE_RULES:
-        matched = any(re.search(pat, text, re.IGNORECASE) for pat in rule["patterns"])
-        if matched:
-            indicators.append(
-                Indicator(
-                    type=rule["id"],
-                    severity=rule["severity"],
-                    description=rule[language],
-                )
-            )
-            score += rule["weight"]
-            if rule["severity"] == "critical":
-                has_critical = True
-            if rule["weight"] > top_weight:
-                top_weight = rule["weight"]
-                top_category = rule["category"]
+    for f in deduped:
+        desc = f.ml if language == "ml" else f.en
+        indicators.append(Indicator(type=f.rule_id, severity=f.severity, description=desc))
+        score += f.weight
+        if f.severity == "critical":
+            has_critical = True
+        if f.category not in categories_ordered:
+            categories_ordered.append(f.category)
 
-    # Also inspect any embedded URLs inside the message
-    urls = _URL_IN_TEXT_RE.findall(text)
-    for raw_u in urls[:3]:
-        _, url_findings = analyze_url_structure(raw_u)
-        for f in url_findings:
-            indicators.append(
-                Indicator(
-                    type=f["type"],
-                    severity=f["severity"],
-                    description=f[language],
-                )
-            )
-            score += 25 if f["severity"] in {"high", "critical"} else 12
-            if f["severity"] == "critical":
-                has_critical = True
+    counter_evidence = [COUNTER_EVIDENCE_TRANSLATIONS[c][language] for c in counter_codes]
+    risk_level = _score_to_risk_level(score, has_critical, len(normalized))
+    confidence = assess_confidence(indicators, counter_evidence, len(normalized))
+    recommended, avoid = build_actions(risk_level, language)
 
-    risk_level = _score_to_risk_level(score, has_critical, len(text.strip()))
-    confidence = _determine_confidence(indicators, len(text.strip()))
-    recommended, avoid = _build_actions(risk_level, language, "message")
-    source_avail = SourceAvailability()
+    primary_category = categories_ordered[0] if categories_ordered else (
+        "SECURITY_AWARENESS" if "PROTECTIVE_ADVICE" in counter_codes else "NO_SPECIFIC_SCAM_PATTERN"
+    )
+    secondary_categories = categories_ordered[1:]
 
     missing = (
         ["അയച്ചയാളുടെ ഔദ്യോഗിക വിവരങ്ങൾ", "തത്സമയ URL റെപ്യൂട്ടേഷൻ പരിശോധന"]
@@ -314,23 +253,26 @@ def evaluate_message(
         access_token=access_token,
         input_type="message",
         language=language,
+        detected_language=detected_lang,
         region=region,
         risk_level=risk_level,
         confidence=confidence,
-        category=top_category if indicators else "NO_SPECIFIC_SCAM_PATTERN",
-        summary=_build_summary(risk_level, language, "message"),
+        category=primary_category,
+        secondary_categories=secondary_categories,
+        summary=build_summary(risk_level, language),
         indicators=indicators,
-        conflicting_evidence=[],
+        conflicting_evidence=counter_evidence,
         missing_information=missing,
         recommended_actions=recommended,
         actions_to_avoid=avoid,
         official_resources=get_official_resources(region),
-        limitations=_build_limitations(language, source_avail),
+        limitations=build_limitations(language),
         redacted_preview=redacted_text[:400],
         pii_detected=pii_detected,
         analyzed_at=datetime.now(timezone.utc),
         engine_version=settings.engine_version,
-        source_availability=source_avail,
+        rule_version="2.0.0",
+        source_availability=SourceAvailability(),
     )
 
 
@@ -358,20 +300,21 @@ def evaluate_url(
             score += 15
 
     risk_level = _score_to_risk_level(score, has_critical, len(raw_url.strip()))
-    confidence = _determine_confidence(indicators, len(raw_url.strip()))
-    recommended, avoid = _build_actions(risk_level, language, "url")
-    source_avail = SourceAvailability()
+    confidence = assess_confidence(indicators, [], len(raw_url.strip()))
+    recommended, avoid = build_actions(risk_level, language)
 
     return AssessmentResponse(
         assessment_id=assessment_id,
         access_token=access_token,
         input_type="url",
         language=language,
+        detected_language="en",
         region=region,
         risk_level=risk_level,
         confidence=confidence,
         category="BRAND_IMPERSONATION" if details.lookalike_brand else "URL_SAFETY_CHECK",
-        summary=_build_summary(risk_level, language, "url"),
+        secondary_categories=[],
+        summary=build_summary(risk_level, language),
         indicators=indicators,
         conflicting_evidence=[],
         missing_information=(
@@ -382,11 +325,12 @@ def evaluate_url(
         recommended_actions=recommended,
         actions_to_avoid=avoid,
         official_resources=get_official_resources(region),
-        limitations=_build_limitations(language, source_avail),
+        limitations=build_limitations(language),
         url_details=details,
         analyzed_at=datetime.now(timezone.utc),
         engine_version=settings.engine_version,
-        source_availability=source_avail,
+        rule_version="2.0.0",
+        source_availability=SourceAvailability(),
     )
 
 
@@ -414,20 +358,21 @@ def evaluate_qr(
             score += 15
 
     risk_level = _score_to_risk_level(score, has_critical, len(payload.strip()))
-    confidence = _determine_confidence(indicators, len(payload.strip()))
-    recommended, avoid = _build_actions(risk_level, language, "qr")
-    source_avail = SourceAvailability()
+    confidence = assess_confidence(indicators, [], len(payload.strip()))
+    recommended, avoid = build_actions(risk_level, language)
 
     return AssessmentResponse(
         assessment_id=assessment_id,
         access_token=access_token,
         input_type="qr",
         language=language,
+        detected_language="en",
         region=region,
         risk_level=risk_level,
         confidence=confidence,
         category=f"QR_{qr_details.payload_type}",
-        summary=_build_summary(risk_level, language, "qr"),
+        secondary_categories=[],
+        summary=build_summary(risk_level, language),
         indicators=indicators,
         conflicting_evidence=[],
         missing_information=(
@@ -438,9 +383,10 @@ def evaluate_qr(
         recommended_actions=recommended,
         actions_to_avoid=avoid,
         official_resources=get_official_resources(region),
-        limitations=_build_limitations(language, source_avail),
+        limitations=build_limitations(language),
         qr_details=qr_details,
         analyzed_at=datetime.now(timezone.utc),
         engine_version=settings.engine_version,
-        source_availability=source_avail,
+        rule_version="2.0.0",
+        source_availability=SourceAvailability(),
     )

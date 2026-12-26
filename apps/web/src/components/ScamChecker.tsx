@@ -13,10 +13,12 @@ import {
   Upload,
 } from "lucide-react";
 import {
+  analyzeImageText,
   analyzeMessage,
   analyzeQr,
   analyzeUrl,
   deleteAssessment,
+  extractOcrText,
   fetchAssessment,
 } from "@/lib/api";
 import type { AssessmentResponse, LanguageCode, RegionCode } from "@/lib/types";
@@ -36,6 +38,10 @@ export function ScamChecker() {
   const [urlInput, setUrlInput] = useState("");
   const [qrInput, setQrInput] = useState("");
   const [qrDecodeMessage, setQrDecodeMessage] = useState<string | null>(null);
+  const [screenshotPreview, setScreenshotPreview] = useState<string | null>(null);
+  const [screenshotRotation, setScreenshotRotation] = useState(0);
+  const [screenshotText, setScreenshotText] = useState("");
+  const [screenshotNotice, setScreenshotNotice] = useState<string | null>(null);
 
   const [loading, setLoading] = useState(false);
   const [switchingLang, setSwitchingLang] = useState(false);
@@ -87,12 +93,40 @@ export function ScamChecker() {
     img.src = objectUrl;
   };
 
+  const handleScreenshotFile = async (file: File) => {
+    setError(null);
+    setScreenshotNotice(null);
+    const url = URL.createObjectURL(file);
+    setScreenshotPreview(url);
+    setScreenshotRotation(0);
+    try {
+      const ocr = await extractOcrText(file);
+      if (ocr.extracted_text) {
+        setScreenshotText(ocr.extracted_text);
+      }
+      if (ocr.limitations.length > 0) {
+        setScreenshotNotice(ocr.limitations[0]);
+      }
+    } catch {
+      setScreenshotNotice("Enter or paste the text visible in your screenshot below, mask any OTPs/phone numbers, and confirm analysis.");
+    }
+  };
+
+  const handleMaskScreenshotPii = () => {
+    const masked = screenshotText
+      .replace(/\b(otp|pin|code|cvv)\s*[:\-]?\s*\d{4,8}\b/gi, "$1 [OTP]")
+      .replace(/\b\d{4}\s?\d{4}\s?\d{4}\b/g, "[AADHAAR]")
+      .replace(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g, "[EMAIL]")
+      .replace(/(?<!\d)(?:\+?\d{1,3}[-.\s]?)?\d{3,5}[-.\s]?\d{4}(?!\d)/g, "[PHONE]");
+    setScreenshotText(masked);
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
     setClearedBanner(false);
 
-    if (activeTab === "screenshot" || activeTab === "document") {
+    if (activeTab === "document") {
       return;
     }
 
@@ -112,6 +146,12 @@ export function ScamChecker() {
           return;
         }
         data = await analyzeUrl(urlInput, currentLang, region);
+      } else if (activeTab === "screenshot") {
+        if (!screenshotText.trim()) {
+          setError(tErr("emptyInput"));
+          return;
+        }
+        data = await analyzeImageText(screenshotText, currentLang, region);
       } else {
         if (!qrInput.trim()) {
           setError(tErr("emptyInput"));
@@ -287,7 +327,65 @@ export function ScamChecker() {
             </div>
           )}
 
-          {(activeTab === "screenshot" || activeTab === "document") && (
+          {activeTab === "screenshot" && (
+            <div className="space-y-3">
+              <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-[#CBD5E1] bg-[#F7F9FC] p-5 text-center hover:border-[#2563EB]">
+                <Upload className="h-5 w-5 text-[#2563EB]" aria-hidden="true" />
+                <span className="mt-2 text-xs font-semibold text-[#0B1220]">
+                  Upload screenshot (PNG, JPEG, WEBP — max 5 MB)
+                </span>
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (f) handleScreenshotFile(f);
+                  }}
+                  className="sr-only"
+                />
+              </label>
+
+              {screenshotPreview && (
+                <div className="flex items-center justify-between rounded-xl border border-[#E2E8F0] bg-[#F7F9FC] p-3">
+                  <img
+                    src={screenshotPreview}
+                    alt="Uploaded screenshot preview"
+                    style={{ transform: `rotate(${screenshotRotation}deg)` }}
+                    className="max-h-40 rounded-lg object-contain"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setScreenshotRotation((r) => (r + 90) % 360)}
+                    className="rounded-xl border border-[#E2E8F0] bg-white px-3 py-1.5 text-xs font-semibold text-[#0B1220]"
+                  >
+                    Rotate 90°
+                  </button>
+                </div>
+              )}
+
+              {screenshotNotice && (
+                <p className="text-xs text-[#475569]">{screenshotNotice}</p>
+              )}
+
+              <textarea
+                rows={3}
+                value={screenshotText}
+                onChange={(e) => setScreenshotText(e.target.value)}
+                placeholder="Review or paste extracted screenshot text here before analysis..."
+                aria-label="Screenshot extracted text"
+                className="w-full rounded-xl border border-[#E2E8F0] bg-[#F7F9FC] p-3.5 text-sm text-[#111827] focus:border-[#2563EB] focus:bg-white focus:outline-none"
+              />
+              <button
+                type="button"
+                onClick={handleMaskScreenshotPii}
+                className="rounded-xl border border-[#E2E8F0] bg-[#F7F9FC] px-3 py-1.5 text-xs font-semibold text-[#0D9488] hover:bg-teal-50"
+              >
+                Mask sensitive info (OTP / Phone / Email)
+              </button>
+            </div>
+          )}
+
+          {activeTab === "document" && (
             <div className="rounded-xl border border-[#E2E8F0] bg-[#F7F9FC] p-5 text-sm text-[#475569]">
               {t("stagedNotice")}
             </div>
@@ -305,7 +403,7 @@ export function ScamChecker() {
             </p>
           )}
 
-          {activeTab !== "screenshot" && activeTab !== "document" && (
+          {activeTab !== "document" && (
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
               <button
                 type="button"
