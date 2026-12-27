@@ -45,7 +45,7 @@ jobs:
           api-level: 29
           target: default
           arch: x86_64
-          emulator-boot-timeout-seconds: 600
+          emulator-boot-timeout: 600
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
           disable-animations: true
           working-directory: apps/android
