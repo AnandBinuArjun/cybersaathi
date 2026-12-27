@@ -11,4 +11,16 @@
     <string name="nav_profile">പ്രൊഫൈൽ</string>
     <string name="private_mode_on">പ്രൈവറ്റ് മോഡ്: ഫോണിൽ തന്നെ</string>
     <string name="emergency_help">സഹായം വേണം</string>
+    <string name="widget_check_message">സന്ദേശം</string>
+    <string name="widget_scan_qr">QR സ്കാൻ</string>
+    <string name="widget_screenshot">സ്ക്രീൻഷോട്ട്</string>
+    <string name="widget_emergency">സഹായം</string>
+    <string name="shortcut_scan_short">തട്ടിപ്പ് പരിശോധന</string>
+    <string name="shortcut_scan_long">സംശയാസ്പദമായ സന്ദേശം പരിശോധിക്കുക</string>
+    <string name="shortcut_qr_short">QR സ്കാൻ</string>
+    <string name="shortcut_qr_long">QR കോഡോ ലിങ്കോ പരിശോധിക്കുക</string>
+    <string name="shortcut_privacy_short">പ്രൈവസി ചെക്ക്</string>
+    <string name="shortcut_privacy_long">സ്വകാര്യ വിവരങ്ങൾ മറയ്ക്കുക</string>
+    <string name="shortcut_emergency_short">അടിയന്തര സഹായം</string>
+    <string name="shortcut_emergency_long">സൈബർ അടിയന്തര സഹായം</string>
 </resources>

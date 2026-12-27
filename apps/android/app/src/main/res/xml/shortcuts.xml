@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="scan_message"
+        android:enabled="true"
+        android:icon="@drawable/ic_kingfisher_symbol"
+        android:shortcutShortLabel="@string/shortcut_scan_short"
+        android:shortcutLongLabel="@string/shortcut_scan_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.cybersaathi.app"
+            android:targetClass="com.cybersaathi.app.MainActivity">
+            <extra android:name="quick_action" android:value="scan" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="scan_qr"
+        android:enabled="true"
+        android:icon="@drawable/ic_kingfisher_symbol"
+        android:shortcutShortLabel="@string/shortcut_qr_short"
+        android:shortcutLongLabel="@string/shortcut_qr_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.cybersaathi.app"
+            android:targetClass="com.cybersaathi.app.MainActivity">
+            <extra android:name="quick_action" android:value="qr" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="privacy_check"
+        android:enabled="true"
+        android:icon="@drawable/ic_kingfisher_symbol"
+        android:shortcutShortLabel="@string/shortcut_privacy_short"
+        android:shortcutLongLabel="@string/shortcut_privacy_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.cybersaathi.app"
+            android:targetClass="com.cybersaathi.app.MainActivity">
+            <extra android:name="quick_action" android:value="privacy" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="emergency_help"
+        android:enabled="true"
+        android:icon="@drawable/ic_kingfisher_symbol"
+        android:shortcutShortLabel="@string/shortcut_emergency_short"
+        android:shortcutLongLabel="@string/shortcut_emergency_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.cybersaathi.app"
+            android:targetClass="com.cybersaathi.app.MainActivity">
+            <extra android:name="quick_action" android:value="emergency" />
+        </intent>
+    </shortcut>
+</shortcuts>

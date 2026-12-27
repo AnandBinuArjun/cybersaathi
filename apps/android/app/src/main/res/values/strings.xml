@@ -11,4 +11,16 @@
     <string name="nav_profile">Profile</string>
     <string name="private_mode_on">Private Mode: On-Device</string>
     <string name="emergency_help">I Need Help</string>
+    <string name="widget_check_message">Check Message</string>
+    <string name="widget_scan_qr">Scan QR</string>
+    <string name="widget_screenshot">Screenshot</string>
+    <string name="widget_emergency">Emergency</string>
+    <string name="shortcut_scan_short">Check Scam</string>
+    <string name="shortcut_scan_long">Check a suspicious message</string>
+    <string name="shortcut_qr_short">Scan QR</string>
+    <string name="shortcut_qr_long">Scan QR code or website</string>
+    <string name="shortcut_privacy_short">Privacy Check</string>
+    <string name="shortcut_privacy_long">Redact private information</string>
+    <string name="shortcut_emergency_short">Emergency</string>
+    <string name="shortcut_emergency_long">Cyber emergency helplines</string>
 </resources>

@@ -1,5 +1,6 @@
 package com.cybersaathi.app.features.privacycheck
 
+import android.graphics.Bitmap
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -46,6 +47,8 @@ import com.cybersaathi.app.core.designsystem.ElevatedSurface
 import com.cybersaathi.app.core.designsystem.KingfisherOrange
 import com.cybersaathi.app.core.designsystem.MidnightNavy
 import com.cybersaathi.app.data.ocr.AndroidOcrRepository
+import com.cybersaathi.app.data.ocr.ImagePreprocessor
+import com.cybersaathi.app.data.ocr.ImageValidator
 import com.cybersaathi.app.domain.models.LanguageCode
 import com.cybersaathi.app.domain.ocr.OcrLanguage
 import kotlinx.coroutines.Dispatchers
@@ -98,11 +101,14 @@ fun PrivacyCheckScreen(
 
     // Screenshot Privacy Check state
     var imageUri by remember(initialImageUri) { mutableStateOf(initialImageUri) }
+    var sourceBitmap by remember { mutableStateOf<Bitmap?>(null) }
     var isScanning by remember { mutableStateOf(false) }
+    var ocrCompleted by remember { mutableStateOf(false) }
+    val historyManager = remember { RedactionHistoryManager() }
     var regions by remember { mutableStateOf<List<SuggestedRedactionRegion>>(emptyList()) }
     var ocrWidth by remember { mutableIntStateOf(0) }
     var ocrHeight by remember { mutableIntStateOf(0) }
-    var exportStatus by remember { mutableStateOf<String?>(null) }
+    var pendingExport by remember { mutableStateOf<ExportedRedactionResult?>(null) }
     var errorMsg by remember { mutableStateOf<String?>(null) }
 
     val ocrRepo = remember { AndroidOcrRepository(context.applicationContext) }
@@ -112,8 +118,11 @@ fun PrivacyCheckScreen(
     ) { uri ->
         if (uri != null) {
             imageUri = uri
+            sourceBitmap = null
             regions = emptyList()
-            exportStatus = null
+            historyManager.reset(emptyList())
+            pendingExport = null
+            ocrCompleted = false
             errorMsg = null
         }
     }
@@ -121,7 +130,22 @@ fun PrivacyCheckScreen(
     LaunchedEffect(imageUri) {
         val uri = imageUri ?: return@LaunchedEffect
         isScanning = true
+        ocrCompleted = false
+        pendingExport = null
         errorMsg = null
+
+        val bmp = withContext(Dispatchers.IO) {
+            val meta = ImageValidator.validate(context, uri).getOrNull() ?: return@withContext null
+            ImagePreprocessor.decodeAndPrepare(
+                context = context,
+                uri = uri,
+                sampleSize = meta.sampleSize,
+                userRotationDegrees = 0,
+                enhanceContrast = false
+            )
+        }
+        sourceBitmap = bmp
+
         val ocr = ocrRepo.recognize(
             imageUriString = uri.toString(),
             rotationDegrees = 0,
@@ -133,12 +157,25 @@ fun PrivacyCheckScreen(
             onSuccess = { res ->
                 ocrWidth = res.imageWidth
                 ocrHeight = res.imageHeight
-                regions = SensitiveRegionMapper.detectRegions(res)
+                val detected = SensitiveRegionMapper.detectRegions(res)
+                historyManager.reset(detected)
+                regions = detected
+                ocrCompleted = true
             },
             onFailure = { err ->
+                ocrWidth = 0
+                ocrHeight = 0
+                historyManager.reset(emptyList())
+                regions = emptyList()
                 errorMsg = err.message ?: "Failed to scan screenshot."
             }
         )
+    }
+
+    fun updateRegions(next: List<SuggestedRedactionRegion>) {
+        historyManager.applyChange(next)
+        regions = next
+        pendingExport = null
     }
 
     Column(
@@ -256,13 +293,73 @@ fun PrivacyCheckScreen(
                 }
             }
 
+            sourceBitmap?.let { bmp ->
+                Text(
+                    text = if (isMl)
+                        "വിരൽ കൊണ്ട് വരച്ച് സ്വകാര്യ ഭാഗങ്ങൾ മറയ്ക്കാം. തിരഞ്ഞെടുത്തവ: ${regions.count { it.selected }}"
+                    else
+                        "Drag on the image to draw manual redaction boxes. Selected regions: ${regions.count { it.selected }}",
+                    color = AquaMint,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+                RedactionCanvas(
+                    bitmap = bmp,
+                    regions = regions,
+                    coordWidth = if (ocrWidth > 0) ocrWidth else bmp.width,
+                    coordHeight = if (ocrHeight > 0) ocrHeight else bmp.height,
+                    onAddManualRegion = { box ->
+                        val next = regions + SuggestedRedactionRegion(
+                            id = "manual_${System.currentTimeMillis()}",
+                            label = if (isMl) "സ്വയം മറച്ച ഭാഗം" else "Manual Box",
+                            box = box,
+                            selected = true,
+                            isManual = true
+                        )
+                        updateRegions(next)
+                    }
+                )
+            }
+
+            if (ocrCompleted && regions.isEmpty()) {
+                Surface(color = ElevatedSurface, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        text = if (isMl)
+                            "സ്വകാര്യ വിവരങ്ങൾ സ്വയമേവ കണ്ടെത്തിയില്ല. ചിത്രം പരിശോധിച്ച് സ്വകാര്യ ഭാഗങ്ങൾ സ്വയം മറയ്ക്കുക."
+                        else
+                            "No sensitive information was automatically identified. Review the image and manually cover anything private.",
+                        color = KingfisherOrange,
+                        fontSize = 12.sp,
+                        modifier = Modifier.padding(12.dp)
+                    )
+                }
+            }
+
             if (regions.isNotEmpty()) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = { regions = regions.map { it.copy(selected = true) } }) {
-                        Text(if (isMl) "എല്ലാം തിരഞ്ഞെടുക്കുക" else "Select All", fontSize = 12.sp)
+                    OutlinedButton(onClick = { updateRegions(regions.map { it.copy(selected = true) }) }) {
+                        Text(if (isMl) "എല്ലാം" else "Select All", fontSize = 11.sp)
                     }
-                    OutlinedButton(onClick = { regions = regions.map { it.copy(selected = false) } }) {
-                        Text(if (isMl) "എല്ലാം ഒഴിവാക്കുക" else "Deselect All", fontSize = 12.sp)
+                    OutlinedButton(onClick = { updateRegions(regions.map { it.copy(selected = false) }) }) {
+                        Text(if (isMl) "ഒഴിവാക്കുക" else "Deselect All", fontSize = 11.sp)
+                    }
+                    OutlinedButton(
+                        enabled = historyManager.canUndo,
+                        onClick = {
+                            regions = historyManager.undo()
+                            pendingExport = null
+                        }
+                    ) {
+                        Text("Undo", fontSize = 11.sp)
+                    }
+                    OutlinedButton(
+                        enabled = historyManager.canRedo,
+                        onClick = {
+                            regions = historyManager.redo()
+                            pendingExport = null
+                        }
+                    ) {
+                        Text("Redo", fontSize = 11.sp)
                     }
                 }
 
@@ -279,7 +376,7 @@ fun PrivacyCheckScreen(
                             Checkbox(
                                 checked = region.selected,
                                 onCheckedChange = { checked ->
-                                    regions = regions.map { if (it.id == region.id) it.copy(selected = checked) else it }
+                                    updateRegions(regions.map { if (it.id == region.id) it.copy(selected = checked) else it })
                                 }
                             )
                             Text(text = region.label, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
@@ -288,8 +385,18 @@ fun PrivacyCheckScreen(
                 }
             }
 
+            val validation = RedactionExportValidator.validate(
+                imageUri = imageUri,
+                isProcessing = isScanning,
+                hasProcessingError = errorMsg != null,
+                regions = regions,
+                imageWidth = if (ocrWidth > 0) ocrWidth else (sourceBitmap?.width ?: 0),
+                imageHeight = if (ocrHeight > 0) ocrHeight else (sourceBitmap?.height ?: 0)
+            )
+
             imageUri?.let { uri ->
                 Button(
+                    enabled = validation.isValid,
                     onClick = {
                         scope.launch {
                             val res = withContext(Dispatchers.IO) {
@@ -298,30 +405,43 @@ fun PrivacyCheckScreen(
                                     sourceUri = uri,
                                     rotationDegrees = 0,
                                     regions = regions,
-                                    ocrImageWidth = ocrWidth,
-                                    ocrImageHeight = ocrHeight
+                                    ocrImageWidth = if (ocrWidth > 0) ocrWidth else (sourceBitmap?.width ?: 0),
+                                    ocrImageHeight = if (ocrHeight > 0) ocrHeight else (sourceBitmap?.height ?: 0)
                                 )
                             }
                             res.fold(
-                                onSuccess = { outUri ->
-                                    exportStatus = if (isMl) "സുരക്ഷിത PNG തയ്യാറായി." else "Sanitised PNG exported without metadata."
-                                    RedactionExporter.shareSanitisedImage(context, outUri)
-                                },
-                                onFailure = { err ->
-                                    errorMsg = err.message ?: "Export failed."
-                                }
+                                onSuccess = { exported -> pendingExport = exported },
+                                onFailure = { err -> errorMsg = err.message ?: "Export failed." }
                             )
                         }
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = AquaMint, contentColor = MidnightNavy),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text(if (isMl) "മറച്ച ചിത്രം പങ്കിടുക" else "Export & Share Sanitised PNG", fontWeight = FontWeight.Bold)
+                    Text(
+                        if (isMl) "പ്രിവ്യൂ കണ്ട് പങ്കിടുക" else "Preview Flattened Image (${regions.count { it.selected }})",
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+
+                if (!validation.isValid && !isScanning) {
+                    val reason = if (isMl) validation.errorMessageMl else validation.errorMessageEn
+                    reason?.let {
+                        Text(text = it, color = KingfisherOrange, fontSize = 12.sp)
+                    }
                 }
             }
 
-            exportStatus?.let { status ->
-                Text(text = status, color = AquaMint, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            pendingExport?.let { exported ->
+                RedactionPreviewCard(
+                    flattenedBitmap = exported.previewBitmap,
+                    selectedCount = regions.count { it.selected },
+                    language = language,
+                    onConfirmShare = {
+                        RedactionExporter.shareSanitisedImage(context, exported.contentUri)
+                    },
+                    onCancel = { pendingExport = null }
+                )
             }
         }
     }

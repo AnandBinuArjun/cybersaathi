@@ -7,6 +7,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -18,12 +19,15 @@ import com.cybersaathi.app.data.preferences.ThemeMode
 import com.cybersaathi.app.features.home.CyberSaathiAppRoot
 import com.cybersaathi.app.features.onboarding.OnboardingViewModel
 import com.cybersaathi.app.features.settings.SettingsViewModel
+import kotlinx.coroutines.delay
 
 class MainActivity : FragmentActivity() {
     private var sharedTextState by mutableStateOf<String?>(null)
     private var sharedImageUriState by mutableStateOf<Uri?>(null)
     private var shareEventIdState by mutableLongStateOf(0L)
+    private var quickActionState by mutableStateOf<String?>(null)
     private var vaultUnlockedState by mutableStateOf(false)
+    private var lastInteractionEpochMs by mutableLongStateOf(System.currentTimeMillis())
     private val onboardingViewModel: OnboardingViewModel by viewModels()
     private val settingsViewModel: SettingsViewModel by viewModels()
 
@@ -34,6 +38,13 @@ class MainActivity : FragmentActivity() {
         setContent {
             val prefs by settingsViewModel.preferences.collectAsState()
             val onboardingState by onboardingViewModel.uiState.collectAsState()
+
+            LaunchedEffect(vaultUnlockedState, lastInteractionEpochMs, prefs.autoLockSeconds) {
+                if (vaultUnlockedState && prefs.autoLockSeconds > 0) {
+                    delay(prefs.autoLockSeconds * 1000L)
+                    vaultUnlockedState = false
+                }
+            }
             val darkTheme = when (prefs.themeMode) {
                 ThemeMode.DARK -> true
                 ThemeMode.LIGHT -> false
@@ -44,6 +55,8 @@ class MainActivity : FragmentActivity() {
                     sharedText = sharedTextState,
                     sharedImageUri = sharedImageUriState,
                     shareEventId = shareEventIdState,
+                    quickAction = quickActionState,
+                    onClearQuickAction = { quickActionState = null },
                     onClearShared = {
                         sharedTextState = null
                         sharedImageUriState = null
@@ -77,6 +90,11 @@ class MainActivity : FragmentActivity() {
         }
     }
 
+    override fun onUserInteraction() {
+        super.onUserInteraction()
+        lastInteractionEpochMs = System.currentTimeMillis()
+    }
+
     override fun onStop() {
         super.onStop()
         // Lock vault when app is backgrounded to protect decrypted state
@@ -90,6 +108,11 @@ class MainActivity : FragmentActivity() {
     }
 
     private fun handleIncomingIntent(intent: Intent?) {
+        val quick = intent?.getStringExtra("quick_action")
+        if (!quick.isNullOrBlank()) {
+            quickActionState = quick
+            intent.removeExtra("quick_action")
+        }
         if (intent?.action != Intent.ACTION_SEND) return
         val type = intent.type ?: return
         if (type == "text/plain") {

@@ -87,6 +87,8 @@ fun CyberSaathiAppRoot(
     sharedText: String?,
     sharedImageUri: Uri?,
     shareEventId: Long = 0L,
+    quickAction: String? = null,
+    onClearQuickAction: () -> Unit = {},
     onClearShared: () -> Unit,
     onboardingCompleted: Boolean = false,
     languageCode: String = "en",
@@ -129,6 +131,16 @@ fun CyberSaathiAppRoot(
         if (shareEventId > 0L && (!sharedText.isNullOrBlank() || sharedImageUri != null)) {
             onboardingDone = true
             destination = AppDestination.ShareReview
+        }
+    }
+
+    LaunchedEffect(quickAction) {
+        when (quickAction) {
+            "scan" -> { onboardingDone = true; destination = AppDestination.ScanMessage; onClearQuickAction() }
+            "qr" -> { onboardingDone = true; destination = AppDestination.ScanQr; onClearQuickAction() }
+            "screenshot" -> { onboardingDone = true; destination = AppDestination.ScanScreenshot; onClearQuickAction() }
+            "privacy" -> { onboardingDone = true; destination = AppDestination.PrivacyCheck; onClearQuickAction() }
+            "emergency" -> { onboardingDone = true; destination = AppDestination.Emergency; onClearQuickAction() }
         }
     }
 
@@ -425,6 +437,11 @@ fun CyberSaathiAppRoot(
                     onUnlockSuccess = { onVaultUnlockChanged(true) },
                     onLockNow = { onVaultUnlockChanged(false) }
                 )
+                AppDestination.PrivacyDashboard -> com.cybersaathi.app.features.privacy.PrivacyDashboardScreen(
+                    preferences = preferences,
+                    vaultUnlocked = vaultUnlocked,
+                    onOpenVault = { navigateTo(AppDestination.Vault) }
+                )
                 AppDestination.Settings -> SettingsScreen(
                     preferences = preferences,
                     onLanguageChange = { code ->
@@ -435,7 +452,8 @@ fun CyberSaathiAppRoot(
                     onPrivateModeChange = onPrivateModeChange,
                     onAutoLockChange = onAutoLockChange,
                     onSimpleModeChange = onSimpleModeChange,
-                    onOpenVault = { navigateTo(AppDestination.Vault) }
+                    onOpenVault = { navigateTo(AppDestination.Vault) },
+                    onOpenPrivacyDashboard = { navigateTo(AppDestination.PrivacyDashboard) }
                 )
             }
         }

@@ -13,6 +13,7 @@ import kotlinx.serialization.json.Json
 data class VaultEntryPayload(
     val assessment: AssessmentResult,
     val note: String = "",
+    val resolved: Boolean = false,
     val savedAtEpochMs: Long = System.currentTimeMillis()
 )
 
@@ -43,8 +44,8 @@ class AndroidVaultRepository(context: Context) {
             EncryptedAssessmentRecord(
                 id = assessment.id,
                 createdAtEpochMs = now,
-                riskLevel = assessment.riskLevel.name,
-                category = assessment.category,
+                riskLevel = "ENCRYPTED",
+                category = "ENCRYPTED",
                 resolved = false,
                 ciphertextB64 = ciphertext,
                 ivB64 = iv

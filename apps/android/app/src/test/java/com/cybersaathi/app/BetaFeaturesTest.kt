@@ -7,10 +7,14 @@ import com.cybersaathi.app.domain.ocr.OcrLanguage
 import com.cybersaathi.app.domain.ocr.OcrResult
 import com.cybersaathi.app.domain.ocr.OcrWord
 import com.cybersaathi.app.features.assistant.LocalResponseEngine
+import com.cybersaathi.app.features.privacycheck.RedactionExportValidator
+import com.cybersaathi.app.features.privacycheck.RedactionHistoryManager
 import com.cybersaathi.app.features.privacycheck.SensitiveRegionMapper
+import com.cybersaathi.app.features.privacycheck.SuggestedRedactionRegion
 import com.cybersaathi.app.features.sharesheet.IncomingContentParser
 import com.cybersaathi.app.features.sharesheet.IncomingContentType
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -59,5 +63,55 @@ class BetaFeaturesTest {
         assertTrue(en.contains("1930"))
         val ml = LocalResponseEngine.respond("OTP പങ്കിട്ടാൽ എന്ത് ചെയ്യണം?", LanguageCode.ML)
         assertTrue(ml.contains("1930"))
+    }
+
+    @Test
+    fun redactionExportValidatorRejectsEmptyOrFailedExports() {
+        val emptyRegions = RedactionExportValidator.validate(
+            imageUri = Uri.parse("content://test/img.png"),
+            isProcessing = false,
+            hasProcessingError = false,
+            regions = emptyList(),
+            imageWidth = 500,
+            imageHeight = 500
+        )
+        assertFalse(emptyRegions.isValid)
+
+        val deselected = RedactionExportValidator.validate(
+            imageUri = Uri.parse("content://test/img.png"),
+            isProcessing = false,
+            hasProcessingError = false,
+            regions = listOf(
+                SuggestedRedactionRegion("1", "OTP", OcrBoundingBox(0f, 0f, 10f, 10f), selected = false)
+            ),
+            imageWidth = 500,
+            imageHeight = 500
+        )
+        assertFalse(deselected.isValid)
+
+        val valid = RedactionExportValidator.validate(
+            imageUri = Uri.parse("content://test/img.png"),
+            isProcessing = false,
+            hasProcessingError = false,
+            regions = listOf(
+                SuggestedRedactionRegion("1", "OTP", OcrBoundingBox(0f, 0f, 10f, 10f), selected = true)
+            ),
+            imageWidth = 500,
+            imageHeight = 500
+        )
+        assertTrue(valid.isValid)
+    }
+
+    @Test
+    fun redactionHistoryManagerSupportsUndoAndRedo() {
+        val r1 = SuggestedRedactionRegion("1", "Manual", OcrBoundingBox(0f, 0f, 20f, 20f), selected = true)
+        val manager = RedactionHistoryManager(emptyList())
+        assertFalse(manager.canUndo)
+        manager.applyChange(listOf(r1))
+        assertTrue(manager.canUndo)
+        assertEquals(1, manager.current.size)
+        assertEquals(0, manager.undo().size)
+        assertTrue(manager.canRedo)
+        assertEquals(1, manager.redo().size)
     }
 }

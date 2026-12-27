@@ -38,6 +38,7 @@ fun SettingsScreen(
     onAutoLockChange: (Int) -> Unit,
     onSimpleModeChange: (Boolean) -> Unit = {},
     onOpenVault: () -> Unit = {},
+    onOpenPrivacyDashboard: () -> Unit = {},
 ) {
     val isMl = preferences.languageCode == LanguageCode.ML.code
 
@@ -185,7 +186,12 @@ fun SettingsScreen(
                     fontSize = 15.sp
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(60 to "1m", 300 to "5m", 900 to "15m").forEach { (sec, label) ->
+                    listOf(
+                        0 to (if (isMl) "ഉടൻ" else "Immediate"),
+                        60 to "1m",
+                        300 to "5m",
+                        900 to "15m"
+                    ).forEach { (sec, label) ->
                         val selected = preferences.autoLockSeconds == sec
                         OutlinedButton(
                             onClick = { onAutoLockChange(sec) },
@@ -225,6 +231,9 @@ fun SettingsScreen(
 
         OutlinedButton(onClick = onOpenVault, modifier = Modifier.fillMaxWidth()) {
             Text(if (isMl) "എൻക്രിപ്റ്റഡ് വോൾട്ട് തുറക്കുക" else "Open Encrypted Vault")
+        }
+        OutlinedButton(onClick = onOpenPrivacyDashboard, modifier = Modifier.fillMaxWidth()) {
+            Text(if (isMl) "പ്രൈവസി ഡാഷ്ബോർഡ്" else "Open Privacy Dashboard")
         }
     }
 }

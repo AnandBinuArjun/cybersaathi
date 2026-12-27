@@ -13,6 +13,11 @@ import com.cybersaathi.app.data.ocr.ImageValidator
 import java.io.File
 import java.io.FileOutputStream
 
+data class ExportedRedactionResult(
+    val contentUri: Uri,
+    val previewBitmap: Bitmap
+)
+
 /**
  * Renders permanent opaque black redactions onto a fresh flattened PNG with no EXIF or original layers.
  */
@@ -25,7 +30,11 @@ object RedactionExporter {
         regions: List<SuggestedRedactionRegion>,
         ocrImageWidth: Int,
         ocrImageHeight: Int
-    ): Result<Uri> {
+    ): Result<ExportedRedactionResult> {
+        val selected = regions.filter { it.selected }
+        if (selected.isEmpty()) {
+            return Result.failure(IllegalStateException("At least one redaction region must be selected before exporting."))
+        }
         val meta = ImageValidator.validate(context, sourceUri).getOrElse { return Result.failure(it) }
         val base = ImagePreprocessor.decodeAndPrepare(
             context = context,
@@ -49,7 +58,7 @@ object RedactionExporter {
                 isAntiAlias = false
             }
 
-            regions.filter { it.selected }.forEach { region ->
+            selected.forEach { region ->
                 val pad = 6f
                 canvas.drawRect(
                     (region.box.left * scaleX - pad).coerceAtLeast(0f),
@@ -61,7 +70,6 @@ object RedactionExporter {
             }
 
             val dir = File(context.cacheDir, "sanitised").apply { mkdirs() }
-            // Clean up older temporary exports
             dir.listFiles()?.forEach { old -> old.delete() }
             val outFile = File(dir, "cybersaathi_sanitised_${System.currentTimeMillis()}.png")
             FileOutputStream(outFile).use { fos ->
@@ -73,7 +81,9 @@ object RedactionExporter {
                 "${context.packageName}.fileprovider",
                 outFile
             )
-            return Result.success(contentUri)
+            // Return an independent preview copy so outBitmap is safely managed
+            val previewCopy = outBitmap.copy(Bitmap.Config.ARGB_8888, false)
+            return Result.success(ExportedRedactionResult(contentUri, previewCopy))
         } finally {
             if (!base.isRecycled) base.recycle()
             if (!outBitmap.isRecycled) outBitmap.recycle()

@@ -16,14 +16,14 @@ data class EncryptedAssessmentRecord(
 )
 
 /**
- * Local SQLite store containing ONLY AES-256-GCM encrypted assessment payloads and minimal non-sensitive metadata.
- * Plaintext messages, URLs, notes, and indicators are NEVER stored unencrypted.
+ * Local SQLite store containing ONLY AES-256-GCM encrypted assessment payloads and minimal operational metadata
+ * (id and created_at_ms). Sensitive risk_level, category, summaries, notes, and resolution status stay encrypted.
  */
 class CyberSaathiDatabase(context: Context) : SQLiteOpenHelper(
     context,
     "cybersaathi_encrypted_vault.db",
     null,
-    1
+    2
 ) {
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
@@ -31,8 +31,8 @@ class CyberSaathiDatabase(context: Context) : SQLiteOpenHelper(
             CREATE TABLE IF NOT EXISTS encrypted_assessments (
                 id TEXT PRIMARY KEY,
                 created_at_ms INTEGER NOT NULL,
-                risk_level TEXT NOT NULL,
-                category TEXT NOT NULL,
+                risk_level TEXT NOT NULL DEFAULT 'ENCRYPTED',
+                category TEXT NOT NULL DEFAULT 'ENCRYPTED',
                 resolved INTEGER NOT NULL DEFAULT 0,
                 ciphertext_b64 TEXT NOT NULL,
                 iv_b64 TEXT NOT NULL
@@ -41,7 +41,18 @@ class CyberSaathiDatabase(context: Context) : SQLiteOpenHelper(
         )
     }
 
-    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        if (oldVersion < 2) {
+            // Safely scrub legacy plaintext metadata columns while preserving encrypted ciphertext/iv rows
+            db.beginTransaction()
+            try {
+                db.execSQL("UPDATE encrypted_assessments SET risk_level = 'ENCRYPTED', category = 'ENCRYPTED'")
+                db.setTransactionSuccessful()
+            } finally {
+                db.endTransaction()
+            }
+        }
+    }
 
     fun insertOrReplace(record: EncryptedAssessmentRecord) {
         val values = ContentValues().apply {
