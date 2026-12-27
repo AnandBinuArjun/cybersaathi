@@ -29,7 +29,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
@@ -82,13 +84,10 @@ fun ScreenshotScreen(
         }
     }
 
-    val previewBitmap by produceState<android.graphics.Bitmap?>(
-        initialValue = null,
-        state.selectedUri,
-        state.rotationDegrees,
-        state.enhanceContrast
-    ) {
-        value = withContext(Dispatchers.IO) {
+    var previewBitmap by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
+
+    LaunchedEffect(state.selectedUri, state.rotationDegrees, state.enhanceContrast) {
+        val nextBitmap = withContext(Dispatchers.IO) {
             val uri = state.selectedUri ?: return@withContext null
             val meta = ImageValidator.validate(context, uri).getOrNull() ?: return@withContext null
             ImagePreprocessor.decodeAndPrepare(
@@ -99,6 +98,7 @@ fun ScreenshotScreen(
                 enhanceContrast = state.enhanceContrast
             )
         }
+        previewBitmap = nextBitmap
     }
 
     Column(
