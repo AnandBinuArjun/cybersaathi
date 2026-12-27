@@ -16,6 +16,7 @@ from app.services.assistant import generate_assistant_reply
 
 def test_auth_fails_honestly_when_unconfigured(monkeypatch):
     monkeypatch.setenv("SUPABASE_JWT_SECRET", "")
+    monkeypatch.setenv("SUPABASE_JWKS_URL", "")
     get_settings.cache_clear()
     with pytest.raises(HTTPException) as exc:
         get_authenticated_user_id("Bearer fake")

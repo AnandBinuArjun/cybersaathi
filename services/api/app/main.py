@@ -1,3 +1,4 @@
+from contextlib import asynccontextmanager
 import uuid
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -7,13 +8,24 @@ from app.api.v1.routes import router as v1_router
 from app.api.v1.user_routes import user_router
 from app.api.v1.zk_routes import zk_router
 from app.core.config import get_settings
+from app.db import models, zk_models  # noqa: F401
+from app.db.session import Base, engine
 
 settings = get_settings()
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    # Ensure all SQLAlchemy tables are initialized automatically on startup
+    Base.metadata.create_all(bind=engine)
+    yield
+
 
 app = FastAPI(
     title=settings.app_name,
     version=settings.engine_version,
     description="Consumer cybersecurity and digital safety REST API.",
+    lifespan=lifespan,
 )
 
 app.add_middleware(

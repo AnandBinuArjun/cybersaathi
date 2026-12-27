@@ -22,6 +22,7 @@ class Settings(BaseSettings):
     # Database & Auth
     database_url: str = "sqlite:///./cybersaathi_dev.db"
     supabase_url: str = ""
+    supabase_jwks_url: str = ""
     supabase_jwt_secret: str = ""
 
     # Optional AI provider

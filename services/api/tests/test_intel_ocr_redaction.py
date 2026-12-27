@@ -26,7 +26,13 @@ def test_image_signature_validation():
     assert verify_image_signature(b"\x89PNG\r\n\x1a\n" + b"0" * MAX_IMAGE_BYTES) == (False, "FILE_TOO_LARGE")
 
 
-def test_threat_intel_privacy_filter_and_not_configured():
+def test_threat_intel_privacy_filter_and_not_configured(monkeypatch):
+    from app.core.config import get_settings
+    monkeypatch.setenv("GOOGLE_WEB_RISK_API_KEY", "")
+    monkeypatch.setenv("VIRUSTOTAL_API_KEY", "")
+    monkeypatch.setenv("URLHAUS_ENABLED", "false")
+    get_settings.cache_clear()
+
     safe, reason = is_url_safe_for_external_lookup("https://example.com/reset-password?token=abc")
     assert safe is False
     assert reason == "SENSITIVE_AUTH_OR_RESET_URL"

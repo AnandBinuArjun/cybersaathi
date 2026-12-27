@@ -1,3 +1,4 @@
+import base64
 import httpx
 from app.core.config import get_settings
 from app.intelligence.base import ProviderResult, ProviderState
@@ -39,7 +40,34 @@ def check_virustotal(url: str) -> ProviderResult:
     settings = get_settings()
     if not settings.virustotal_api_key:
         return ProviderResult("virustotal", ProviderState.NOT_CONFIGURED, "API key not configured.")
-    return ProviderResult("virustotal", ProviderState.NOT_CONFIGURED, "On-demand VT lookup requires explicit submission enablement.")
+    try:
+        url_id = base64.urlsafe_b64encode(url.encode("utf-8")).decode("ascii").rstrip("=")
+        resp = httpx.get(
+            f"https://www.virustotal.com/api/v3/urls/{url_id}",
+            headers={"x-apikey": settings.virustotal_api_key},
+            timeout=3.5,
+        )
+        if resp.status_code == 404:
+            return ProviderResult("virustotal", ProviderState.NO_MATCH, "No existing report in VirusTotal.")
+        if resp.status_code == 429:
+            return ProviderResult("virustotal", ProviderState.RATE_LIMITED, "VirusTotal quota exceeded.")
+        if resp.status_code >= 400:
+            return ProviderResult("virustotal", ProviderState.ERROR, f"HTTP {resp.status_code}")
+        stats = resp.json().get("data", {}).get("attributes", {}).get("last_analysis_stats", {})
+        malicious = int(stats.get("malicious", 0))
+        suspicious = int(stats.get("suspicious", 0))
+        if malicious > 0 or suspicious > 0:
+            return ProviderResult(
+                "virustotal",
+                ProviderState.MATCH,
+                f"Flagged by {malicious} malicious / {suspicious} suspicious engines.",
+                threat_type="MALICIOUS_URL",
+            )
+        return ProviderResult("virustotal", ProviderState.NO_MATCH, "No malicious detections in VirusTotal.")
+    except httpx.TimeoutException:
+        return ProviderResult("virustotal", ProviderState.TIMEOUT, "Request timed out.")
+    except Exception as exc:
+        return ProviderResult("virustotal", ProviderState.ERROR, str(type(exc).__name__))
 
 
 def check_urlhaus(url: str) -> ProviderResult:
