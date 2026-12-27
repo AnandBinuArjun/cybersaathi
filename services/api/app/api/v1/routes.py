@@ -1,7 +1,8 @@
 from fastapi import APIRouter, File, Form, Header, HTTPException, Query, Request, UploadFile, status
 
 from app.core.config import get_settings
-from app.core.security import SlidingWindowRateLimiter
+from app.core.security import SlidingWindowRateLimiter, strip_sensitive_url_params
+from app.intelligence.orchestrator import run_threat_intelligence
 from app.schemas.analysis import (
     AssessmentResponse,
     LanguageCode,
@@ -115,6 +116,28 @@ def analyze_image_text(
     _enforce_rate_limit(request)
     redacted, _ = redact_sensitive_content(extracted_text)
     return ephemeral_store.create("message", redacted, language, region)
+
+
+@router.post("/reputation/url")
+def check_external_url_reputation(payload: UrlAnalysisRequest, request: Request) -> dict:
+    """Opt-in external URL reputation check. Keys remain strictly server-side."""
+    _enforce_rate_limit(request)
+    sanitized = strip_sensitive_url_params(payload.url.strip())
+    results = run_threat_intelligence(sanitized)
+    return {
+        "queried_url": sanitized,
+        "providers": [
+            {
+                "provider": r.provider,
+                "state": r.state.value,
+                "detail": r.detail,
+                "threat_type": r.threat_type,
+                "checked_at": r.checked_at.isoformat(),
+            }
+            for r in results
+        ],
+        "disclaimer": "No existing report or unavailable provider does not guarantee that a website is safe.",
+    }
 
 
 @router.get("/analyses/{assessment_id}", response_model=AssessmentResponse)

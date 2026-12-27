@@ -5,7 +5,6 @@ import type { AssessmentResponse } from "@/lib/types";
 import {
   createVaultWithPassphrase,
   exportEncryptedBackup,
-  importEncryptedBackup,
   loadAndDecryptVaultEntries,
   loadVaultMeta,
   recoverVaultWithRecoveryKey,
@@ -35,57 +34,120 @@ interface VaultContextValue {
   deleteEntry: (id: string) => Promise<void>;
   deleteAllEntries: () => Promise<void>;
   exportBackup: () => Promise<EncryptedBackupBundle>;
-  importBackup: (bundle: EncryptedBackupBundle) => Promise<void>;
+  refreshVaultFromStorage: () => Promise<void>;
 }
 
 const VaultContext = createContext<VaultContextValue | null>(null);
+const AUTOLOCK_PREF_KEY = "cs_vault_autolock";
+const LOCK_BROADCAST_KEY = "cs_vault_lock_event";
 
 export function VaultProvider({ children }: { children: React.ReactNode }) {
   const [status, setStatus] = useState<VaultStatus>("NOT_INITIALISED");
   const [entries, setEntries] = useState<SavedVaultEntry[]>([]);
-  const [autoLockSeconds, setAutoLockSeconds] = useState<AutoLockSeconds>(300);
+  const [autoLockSeconds, setAutoLockSecondsState] = useState<AutoLockSeconds>(300);
   const [error, setError] = useState<string | null>(null);
   const masterKeyRef = useRef<CryptoKey | null>(null);
+  const lockGenerationRef = useRef(0);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
+    try {
+      const saved = Number(localStorage.getItem(AUTOLOCK_PREF_KEY));
+      if (saved === 0 || saved === 60 || saved === 300 || saved === 900) {
+        setAutoLockSecondsState(saved);
+      }
+    } catch {
+      // ignore
+    }
     loadVaultMeta()
-      .then((meta) => {
-        setStatus(meta ? "LOCKED" : "NOT_INITIALISED");
-      })
+      .then((meta) => setStatus(meta ? "LOCKED" : "NOT_INITIALISED"))
       .catch(() => setStatus("ERROR"));
   }, []);
 
-  const lockVault = useCallback(() => {
+  const performLocalLock = useCallback((broadcast = true) => {
+    lockGenerationRef.current += 1;
     masterKeyRef.current = null;
     setEntries([]);
+    if (timerRef.current) {
+      clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+    if (broadcast && typeof window !== "undefined") {
+      try {
+        localStorage.setItem(LOCK_BROADCAST_KEY, String(Date.now()));
+      } catch {
+        // ignore
+      }
+    }
     loadVaultMeta()
       .then((meta) => setStatus(meta ? "LOCKED" : "NOT_INITIALISED"))
       .catch(() => setStatus("LOCKED"));
   }, []);
 
-  // Auto-lock on backgrounding or inactivity timeout
+  const lockVault = useCallback(() => {
+    performLocalLock(true);
+  }, [performLocalLock]);
+
+  const setAutoLockSeconds = (s: AutoLockSeconds) => {
+    setAutoLockSecondsState(s);
+    try {
+      localStorage.setItem(AUTOLOCK_PREF_KEY, String(s));
+    } catch {
+      // ignore
+    }
+  };
+
+  // Cross-tab lock listener
   useEffect(() => {
-    if (status !== "UNLOCKED") return;
-    const onVisibility = () => {
-      if (document.hidden && autoLockSeconds === 0) {
-        lockVault();
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === LOCK_BROADCAST_KEY) {
+        performLocalLock(false);
       }
     };
-    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, [performLocalLock]);
 
-    let timer: ReturnType<typeof setTimeout> | null = null;
-    if (autoLockSeconds > 0) {
-      timer = setTimeout(() => lockVault(), autoLockSeconds * 1000);
-    }
-    return () => {
-      document.removeEventListener("visibilitychange", onVisibility);
-      if (timer) clearTimeout(timer);
+  // Genuine inactivity + background auto-lock
+  useEffect(() => {
+    if (status !== "UNLOCKED") return;
+
+    const resetTimer = () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+      if (autoLockSeconds > 0) {
+        timerRef.current = setTimeout(() => performLocalLock(true), autoLockSeconds * 1000);
+      }
     };
-  }, [status, autoLockSeconds, lockVault]);
+
+    resetTimer();
+    const events = ["keydown", "pointerdown", "touchstart"] as const;
+    events.forEach((ev) => window.addEventListener(ev, resetTimer, { passive: true }));
+
+    const onVisibility = () => {
+      if (document.hidden && autoLockSeconds === 0) {
+        performLocalLock(true);
+      }
+    };
+    const onPageHide = () => {
+      if (autoLockSeconds === 0) performLocalLock(false);
+    };
+
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("pagehide", onPageHide);
+
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+      events.forEach((ev) => window.removeEventListener(ev, resetTimer));
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("pagehide", onPageHide);
+    };
+  }, [status, autoLockSeconds, performLocalLock]);
 
   const createVault = async (passphrase: string) => {
     setError(null);
+    const gen = lockGenerationRef.current;
     const { masterKey, recoveryKey } = await createVaultWithPassphrase(passphrase);
+    if (gen !== lockGenerationRef.current) return recoveryKey;
     masterKeyRef.current = masterKey;
     setEntries([]);
     setStatus("UNLOCKED");
@@ -94,33 +156,44 @@ export function VaultProvider({ children }: { children: React.ReactNode }) {
 
   const unlockVault = async (passphrase: string) => {
     setError(null);
+    const gen = lockGenerationRef.current;
     const key = await unlockVaultWithPassphrase(passphrase);
-    masterKeyRef.current = key;
     const loaded = await loadAndDecryptVaultEntries(key);
+    // Prevent async unlock from reintroducing decrypted data if locked mid-flight
+    if (gen !== lockGenerationRef.current) return;
+    masterKeyRef.current = key;
     setEntries(loaded);
     setStatus("UNLOCKED");
   };
 
   const recoverVault = async (recoveryKey: string, newPassphrase: string) => {
     setError(null);
+    const gen = lockGenerationRef.current;
     const { masterKey } = await recoverVaultWithRecoveryKey(recoveryKey, newPassphrase);
-    masterKeyRef.current = masterKey;
     const loaded = await loadAndDecryptVaultEntries(masterKey);
+    if (gen !== lockGenerationRef.current) return;
+    masterKeyRef.current = masterKey;
     setEntries(loaded);
     setStatus("UNLOCKED");
   };
 
   const saveAssessment = async (assessment: AssessmentResponse, notes = "") => {
     if (!masterKeyRef.current) throw new Error("Vault is locked.");
+    const gen = lockGenerationRef.current;
     const saved = await saveAssessmentToVault(masterKeyRef.current, assessment, notes);
-    setEntries((prev) => [saved, ...prev.filter((e) => e.id !== saved.id)]);
+    if (gen === lockGenerationRef.current) {
+      setEntries((prev) => [saved, ...prev.filter((e) => e.id !== saved.id)]);
+    }
     return saved;
   };
 
   const updateEntry = async (entry: SavedVaultEntry) => {
     if (!masterKeyRef.current) throw new Error("Vault is locked.");
+    const gen = lockGenerationRef.current;
     await updateVaultEntry(masterKeyRef.current, entry);
-    setEntries((prev) => prev.map((e) => (e.id === entry.id ? entry : e)));
+    if (gen === lockGenerationRef.current) {
+      setEntries((prev) => prev.map((e) => (e.id === entry.id ? entry : e)));
+    }
   };
 
   const deleteEntry = async (id: string) => {
@@ -133,11 +206,8 @@ export function VaultProvider({ children }: { children: React.ReactNode }) {
     setEntries([]);
   };
 
-  const importBackup = async (bundle: EncryptedBackupBundle) => {
-    await importEncryptedBackup(bundle);
-    masterKeyRef.current = null;
-    setEntries([]);
-    setStatus("LOCKED");
+  const refreshVaultFromStorage = async () => {
+    performLocalLock(false);
   };
 
   return (
@@ -157,7 +227,7 @@ export function VaultProvider({ children }: { children: React.ReactNode }) {
         deleteEntry,
         deleteAllEntries,
         exportBackup: exportEncryptedBackup,
-        importBackup,
+        refreshVaultFromStorage,
       }}
     >
       {children}

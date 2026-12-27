@@ -25,6 +25,7 @@ import {
   evaluateUrlLocal,
   switchLocalAssessmentLanguage,
 } from "@/lib/localEngine/riskEngine";
+import { runLocalBrowserOcr, validateOcrImage } from "@/lib/ocr/ocrService";
 import type { AssessmentResponse, LanguageCode, RegionCode } from "@/lib/types";
 import { KingfisherMark, type KingfisherState } from "@/components/brand/KingfisherMark";
 import { AnalysisProgress } from "./AnalysisProgress";
@@ -48,6 +49,8 @@ export function ScamChecker() {
   const [screenshotRotation, setScreenshotRotation] = useState(0);
   const [screenshotText, setScreenshotText] = useState("");
   const [screenshotNotice, setScreenshotNotice] = useState<string | null>(null);
+  const [ocrProgress, setOcrProgress] = useState<number | null>(null);
+  const [ocrLang, setOcrLang] = useState<"eng" | "mal" | "eng+mal">("eng");
 
   const [loading, setLoading] = useState(false);
   const [switchingLang, setSwitchingLang] = useState(false);
@@ -146,13 +149,32 @@ export function ScamChecker() {
   const handleScreenshotFile = async (file: File) => {
     setError(null);
     setScreenshotNotice(null);
+    try {
+      await validateOcrImage(file);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Invalid image.");
+      return;
+    }
+
     if (screenshotPreview) {
       URL.revokeObjectURL(screenshotPreview);
     }
     setScreenshotPreview(URL.createObjectURL(file));
     setScreenshotRotation(0);
-    // Keep screenshots 100% local on-device by default; never silently upload
-    setScreenshotNotice(t("screenshotManualHint"));
+    setOcrProgress(0);
+    try {
+      const ocr = await runLocalBrowserOcr(file, ocrLang, (pct) => setOcrProgress(pct));
+      setOcrProgress(null);
+      if (ocr.text) {
+        setScreenshotText(ocr.text);
+        setScreenshotNotice(`Local browser OCR extracted text (${Math.round(ocr.confidence)}% recognition confidence). Review and mask sensitive details below.`);
+      } else {
+        setScreenshotNotice(t("screenshotManualHint"));
+      }
+    } catch {
+      setOcrProgress(null);
+      setScreenshotNotice(t("screenshotManualHint"));
+    }
   };
 
   useEffect(() => {
@@ -427,6 +449,25 @@ export function ScamChecker() {
               {screenshotNotice && (
                 <p className="text-xs text-[var(--text-secondary)]">{screenshotNotice}</p>
               )}
+
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                <label htmlFor="ocr-lang-select" className="text-[var(--text-secondary)]">OCR Language:</label>
+                <select
+                  id="ocr-lang-select"
+                  value={ocrLang}
+                  onChange={(e) => setOcrLang(e.target.value as "eng" | "mal" | "eng+mal")}
+                  className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 text-xs text-[var(--text-primary)]"
+                >
+                  <option value="eng">English</option>
+                  <option value="mal">Malayalam</option>
+                  <option value="eng+mal">English + Malayalam</option>
+                </select>
+                {ocrProgress !== null && (
+                  <span className="font-semibold text-[var(--brand-mint)]">
+                    Extracting locally: {ocrProgress}%
+                  </span>
+                )}
+              </div>
 
               <textarea
                 rows={3}

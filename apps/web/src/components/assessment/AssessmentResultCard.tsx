@@ -85,6 +85,7 @@ export function AssessmentResultCard({
 
   return (
     <section
+      data-testid="assessment-result"
       aria-live="polite"
       className="mt-8 rounded-[24px] border border-[var(--border)] bg-[var(--surface-elevated)] p-5 shadow-xl shadow-black/20 sm:p-8"
     >
@@ -100,6 +101,7 @@ export function AssessmentResultCard({
               size={38}
             />
             <span
+              data-testid="risk-level-badge"
               className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-extrabold uppercase tracking-wider text-[#050D20]"
               style={{ backgroundColor: style.color }}
             >
@@ -125,7 +127,10 @@ export function AssessmentResultCard({
           </div>
         </div>
 
-        <h2 className="mt-4 font-heading text-xl font-bold leading-snug text-[var(--text-primary)] sm:text-2xl">
+        <h2
+          data-testid="assessment-summary"
+          className="mt-4 font-heading text-xl font-bold leading-snug text-[var(--text-primary)] sm:text-2xl"
+        >
           {headlineText}
         </h2>
         {result.risk_level === "LOW_OBSERVED_RISK" && (
@@ -139,7 +144,7 @@ export function AssessmentResultCard({
           <CheckCircle2 className="h-5 w-5 text-[var(--risk-low)]" aria-hidden="true" />
           {t("recommendedHeading")}
         </h3>
-        <ol className="mt-3 space-y-2.5 text-sm text-[var(--text-primary)]">
+        <ol data-testid="recommended-actions" className="mt-3 space-y-2.5 text-sm text-[var(--text-primary)]">
           {result.recommended_actions.map((step, i) => (
             <li key={i} className="flex items-start gap-3">
               <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--surface-interactive)] text-xs font-bold text-[var(--brand-mint)]">
@@ -152,7 +157,7 @@ export function AssessmentResultCard({
       </div>
 
       {/* SECTION C — WHY WAS THIS FLAGGED? & WHAT TO AVOID */}
-      <div className="mt-5 grid gap-5 md:grid-cols-2">
+      <div data-testid="assessment-indicators" className="mt-5 grid gap-5 md:grid-cols-2">
         <div className="rounded-[18px] border border-[var(--border)] bg-[var(--surface)] p-5">
           <h3 className="font-heading text-base font-bold text-[var(--text-primary)]">
             {t("indicatorsHeading")}
@@ -288,6 +293,7 @@ export function AssessmentResultCard({
         <div className="flex flex-wrap gap-2.5">
           <button
             type="button"
+            data-testid="assessment-language-toggle"
             disabled={isSwitchingLang}
             onClick={() => onToggleLanguage(nextLang)}
             className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--surface-interactive)] disabled:opacity-50"
@@ -315,6 +321,7 @@ export function AssessmentResultCard({
 
           <button
             type="button"
+            data-testid="save-assessment"
             onClick={handleSaveToVault}
             className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[var(--brand-mint)]/50 bg-[var(--surface)] px-4 py-2 text-xs font-semibold text-[var(--brand-mint)] hover:bg-[var(--surface-interactive)]"
           >
@@ -324,6 +331,7 @@ export function AssessmentResultCard({
 
           <button
             type="button"
+            data-testid="delete-assessment"
             disabled={isDeleting}
             onClick={onDelete}
             className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[var(--risk-critical)]/40 bg-[var(--risk-critical-bg)] px-4 py-2 text-xs font-semibold text-[var(--risk-critical)] hover:opacity-90 disabled:opacity-50"

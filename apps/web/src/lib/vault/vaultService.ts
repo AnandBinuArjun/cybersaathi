@@ -88,7 +88,7 @@ export async function loadVaultMeta(): Promise<VaultMeta | null> {
   });
 }
 
-async function saveVaultMeta(meta: VaultMeta): Promise<void> {
+export async function saveVaultMeta(meta: VaultMeta): Promise<void> {
   const db = await openMetaDb();
   return new Promise((resolve, reject) => {
     const tx = db.transaction(META_STORE, "readwrite");
@@ -116,8 +116,18 @@ async function importMasterKey(rawMckBytes: Uint8Array): Promise<CryptoKey> {
  */
 export async function createVaultWithPassphrase(
   passphrase: string,
-  iterations = 600_000
+  iterations = 600_000,
+  allowOverwrite = false
 ): Promise<{ masterKey: CryptoKey; recoveryKey: string; meta: VaultMeta }> {
+  const existingMeta = await loadVaultMeta().catch(() => null);
+  if (existingMeta && !allowOverwrite) {
+    const existingRecords = await listEncryptedRecords().catch(() => []);
+    if (existingRecords.length > 0) {
+      throw new Error(
+        "An encrypted vault with saved records already exists. Export or delete it before creating a new vault."
+      );
+    }
+  }
   const mckRaw = new Uint8Array(32);
   crypto.getRandomValues(mckRaw);
   const recoveryKey = generateRecoveryKey();

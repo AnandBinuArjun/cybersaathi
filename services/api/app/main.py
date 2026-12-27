@@ -16,8 +16,9 @@ settings = get_settings()
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    # Ensure all SQLAlchemy tables are initialized automatically on startup
-    Base.metadata.create_all(bind=engine)
+    # Only auto-create tables in local development; production uses Alembic migrations
+    if settings.app_env == "development":
+        Base.metadata.create_all(bind=engine)
     yield
 
 

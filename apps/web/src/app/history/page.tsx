@@ -12,6 +12,12 @@ import {
 } from "lucide-react";
 import { useVault } from "@/lib/vault/VaultProvider";
 import type { EncryptedBackupBundle } from "@/lib/vault/vaultService";
+import { validateBackupBundle } from "@/lib/vault/backupValidator";
+import {
+  commitStagedRestore,
+  stageAndVerifyBackupRestore,
+  type StagedRestorePreview,
+} from "@/lib/vault/restoreManager";
 
 export default function EncryptedHistoryPage() {
   const {
@@ -22,13 +28,18 @@ export default function EncryptedHistoryPage() {
     deleteEntry,
     deleteAllEntries,
     exportBackup,
-    importBackup,
+    refreshVaultFromStorage,
   } = useVault();
 
   const [query, setQuery] = useState("");
   const [riskFilter, setRiskFilter] = useState("ALL");
   const [typeFilter, setTypeFilter] = useState("ALL");
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
+  const [pendingBundle, setPendingBundle] = useState<EncryptedBackupBundle | null>(null);
+  const [restoreCred, setRestoreCred] = useState("");
+  const [restoreCredType, setRestoreCredType] = useState<"passphrase" | "recoveryKey">("passphrase");
+  const [stagedPreview, setStagedPreview] = useState<StagedRestorePreview | null>(null);
+  const [restoreError, setRestoreError] = useState<string | null>(null);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -60,13 +71,47 @@ export default function EncryptedHistoryPage() {
   const handleImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    setRestoreError(null);
+    setStagedPreview(null);
     try {
       const text = await file.text();
       const parsed = JSON.parse(text) as EncryptedBackupBundle;
-      await importBackup(parsed);
-      setStatusMsg("Encrypted backup imported. Unlock your vault to decrypt records.");
+      const check = validateBackupBundle(parsed, file.size);
+      if (!check.valid) {
+        setRestoreError(check.error || "Invalid backup file.");
+        return;
+      }
+      setPendingBundle(parsed);
+      setStatusMsg(`Backup validated (${check.recordCount} encrypted records). Verify credentials before restoring.`);
     } catch {
-      setStatusMsg("Invalid encrypted backup file.");
+      setRestoreError("Could not parse backup JSON file.");
+    }
+  };
+
+  const handleVerifyBackup = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!pendingBundle) return;
+    setRestoreError(null);
+    try {
+      const preview = await stageAndVerifyBackupRestore(pendingBundle, restoreCred, restoreCredType);
+      setStagedPreview(preview);
+    } catch {
+      setRestoreError("Incorrect passphrase/recovery key or corrupted encrypted record. Original vault preserved.");
+    }
+  };
+
+  const handleCommitRestore = async () => {
+    if (!stagedPreview) return;
+    setRestoreError(null);
+    try {
+      await commitStagedRestore(stagedPreview);
+      setPendingBundle(null);
+      setStagedPreview(null);
+      setRestoreCred("");
+      await refreshVaultFromStorage();
+      setStatusMsg(`Restored ${stagedPreview.recordCount} verified records. Unlock your vault to view them.`);
+    } catch {
+      setRestoreError("Failed to commit restored backup. Original vault preserved.");
     }
   };
 
@@ -116,6 +161,82 @@ export default function EncryptedHistoryPage() {
           <p className="mt-4 rounded-xl border border-[var(--brand-mint)]/40 bg-[var(--risk-low-bg)] px-4 py-2.5 text-xs text-[var(--risk-low)]">
             {statusMsg}
           </p>
+        )}
+
+        {restoreError && (
+          <p role="alert" className="mt-4 rounded-xl border border-[var(--risk-critical)]/40 bg-[var(--risk-critical-bg)] px-4 py-2.5 text-xs text-[var(--risk-critical)]">
+            {restoreError}
+          </p>
+        )}
+
+        {pendingBundle && !stagedPreview && (
+          <form onSubmit={handleVerifyBackup} className="mt-4 space-y-3 rounded-[18px] border border-[var(--brand-blue)]/40 bg-[var(--background-secondary)] p-5">
+            <h2 className="font-heading text-sm font-bold text-[var(--text-primary)]">
+              Step 2: Verify Backup Credentials Before Replacing Active Vault
+            </h2>
+            <div className="flex flex-wrap gap-2">
+              <select
+                aria-label="Credential type"
+                value={restoreCredType}
+                onChange={(e) => setRestoreCredType(e.target.value as "passphrase" | "recoveryKey")}
+                className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs text-[var(--text-primary)]"
+              >
+                <option value="passphrase">Vault Passphrase</option>
+                <option value="recoveryKey">256-bit Recovery Key</option>
+              </select>
+              <input
+                type="password"
+                value={restoreCred}
+                onChange={(e) => setRestoreCred(e.target.value)}
+                placeholder="Enter passphrase or recovery key"
+                className="flex-1 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs text-[var(--text-primary)]"
+              />
+              <button type="submit" className="rounded-xl bg-[var(--brand-blue)] px-4 py-2 text-xs font-bold text-white">
+                Verify Backup
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setPendingBundle(null);
+                  setRestoreCred("");
+                }}
+                className="rounded-xl border border-[var(--border)] px-3 py-2 text-xs text-[var(--text-secondary)]"
+              >
+                Cancel
+              </button>
+            </div>
+          </form>
+        )}
+
+        {stagedPreview && (
+          <div className="mt-4 space-y-3 rounded-[18px] border border-[var(--brand-mint)]/50 bg-[var(--background-secondary)] p-5">
+            <h2 className="font-heading text-sm font-bold text-[var(--text-primary)]">
+              Step 3: Confirm Verified Restoration ({stagedPreview.recordCount} records)
+            </h2>
+            <p className="text-xs text-[var(--text-secondary)]">
+              All records decrypted successfully in memory (exported {stagedPreview.exportedAt}). Confirm to replace your local vault.
+            </p>
+            <div className="flex gap-3">
+              <button
+                type="button"
+                onClick={handleCommitRestore}
+                className="rounded-xl bg-[var(--brand-mint)] px-4 py-2 text-xs font-bold text-[#050D20]"
+              >
+                Confirm & Restore Vault
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setStagedPreview(null);
+                  setPendingBundle(null);
+                  setRestoreCred("");
+                }}
+                className="rounded-xl border border-[var(--border)] px-4 py-2 text-xs text-[var(--text-secondary)]"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
         )}
 
         {status === "NOT_INITIALISED" && (

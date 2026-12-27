@@ -1,3 +1,5 @@
+import { assertActionPermitted } from "@/lib/privacy/privacyPolicy";
+import type { ProcessingMode } from "@/lib/privacy/processingModes";
 import type {
   AssessmentResponse,
   EmergencyCategory,
@@ -129,7 +131,8 @@ export async function sendAssistantMessage(
   mode: "quick_answer" | "explain_simply" | "step_by_step" | "technical",
   language: LanguageCode,
   region: RegionCode,
-  conversationId?: string
+  conversationId?: string,
+  privacyMode: ProcessingMode = "PRIVATE"
 ): Promise<{
   conversation_id: string;
   reply: string;
@@ -137,10 +140,36 @@ export async function sendAssistantMessage(
   pii_redacted: boolean;
   citations: { id: string; title: string; organisation: string; official_url: string; verified_at: string }[];
 }> {
+  assertActionPermitted(privacyMode, "CLOUD_AI");
   const res = await fetch(`${API_BASE}/assistant/messages`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ message, mode, language, region, conversation_id: conversationId }),
+  });
+  return handleJson(res);
+}
+
+export async function checkExternalUrlReputation(
+  url: string,
+  language: LanguageCode,
+  region: RegionCode,
+  privacyMode: ProcessingMode
+): Promise<{
+  queried_url: string;
+  providers: {
+    provider: string;
+    state: string;
+    detail: string;
+    threat_type: string | null;
+    checked_at: string;
+  }[];
+  disclaimer: string;
+}> {
+  assertActionPermitted(privacyMode, "EXTERNAL_REPUTATION");
+  const res = await fetch(`${API_BASE}/reputation/url`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ url, language, region }),
   });
   return handleJson(res);
 }

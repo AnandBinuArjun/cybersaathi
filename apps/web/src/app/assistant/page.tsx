@@ -9,6 +9,7 @@ import {
   type LocalCitation,
 } from "@/lib/assistant/localAssistant";
 import { sendAssistantMessage } from "@/lib/api";
+import { redactSensitiveContentLocal } from "@/lib/localEngine/redaction";
 import { usePrivacy } from "@/lib/privacy/PrivacyProvider";
 import type { LanguageCode, RegionCode } from "@/lib/types";
 
@@ -41,17 +42,25 @@ export default function AssistantPage() {
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [useCloudAi, setUseCloudAi] = useState(false);
+  const [pendingCloudText, setPendingCloudText] = useState<string | null>(null);
   const [messages, setMessages] = useState<ChatMsg[]>([]);
   const [error, setError] = useState<string | null>(null);
 
-  const submitQuery = async (text: string) => {
+  const submitQuery = async (text: string, approvedCloud = false) => {
     if (!text.trim()) return;
     setError(null);
+
+    if (useCloudAi && capabilities.cloudAiAssistance && !approvedCloud) {
+      const { redacted } = redactSensitiveContentLocal(text);
+      setPendingCloudText(redacted);
+      return;
+    }
+
     setMessages((prev) => [...prev, { role: "user", content: text }]);
     setLoading(true);
     try {
-      if (useCloudAi && capabilities.cloudAiAssistance) {
-        const res = await sendAssistantMessage(text, assistantMode, locale, region);
+      if (useCloudAi && capabilities.cloudAiAssistance && approvedCloud) {
+        const res = await sendAssistantMessage(text, assistantMode, locale, region, undefined, privacyMode);
         setMessages((prev) => [
           ...prev,
           { role: "assistant", content: res.reply, provider: res.provider, citations: res.citations },
@@ -189,6 +198,44 @@ export default function AssistantPage() {
             </div>
           ))}
         </div>
+
+        {pendingCloudText !== null && (
+          <div className="mt-4 space-y-3 rounded-2xl border border-[var(--brand-orange)]/50 bg-[var(--background-secondary)] p-4">
+            <p className="text-xs font-bold text-[var(--brand-orange)]">
+              Cloud AI Submission Approval (Outside E2EE)
+            </p>
+            <p className="text-xs text-[var(--text-secondary)]">
+              Sensitive details were masked locally. Review and edit the exact text to be sent to the configured AI provider:
+            </p>
+            <textarea
+              rows={3}
+              value={pendingCloudText}
+              onChange={(e) => setPendingCloudText(e.target.value)}
+              aria-label="Outgoing redacted text"
+              className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3 text-xs text-[var(--text-primary)]"
+            />
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={async () => {
+                  const approved = pendingCloudText;
+                  setPendingCloudText(null);
+                  await submitQuery(approved, true);
+                }}
+                className="rounded-xl bg-[var(--brand-blue)] px-4 py-2 text-xs font-bold text-white"
+              >
+                Approve & Send Redacted Text
+              </button>
+              <button
+                type="button"
+                onClick={() => setPendingCloudText(null)}
+                className="rounded-xl border border-[var(--border)] px-4 py-2 text-xs text-[var(--text-secondary)]"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        )}
 
         {error && (
           <p className="mt-3 rounded-xl border border-[var(--risk-critical)]/40 bg-[var(--risk-critical-bg)] px-3 py-2 text-xs text-[var(--risk-critical)]">
