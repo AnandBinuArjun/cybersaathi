@@ -1,6 +1,8 @@
 package com.cybersaathi.app.features.home
 
 import android.net.Uri
+import android.speech.tts.TextToSpeech
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -13,33 +15,40 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.SmartToy
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material.icons.filled.SmartToy
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -51,39 +60,80 @@ import com.cybersaathi.app.core.designsystem.ElectricBlue
 import com.cybersaathi.app.core.designsystem.ElevatedSurface
 import com.cybersaathi.app.core.designsystem.KingfisherOrange
 import com.cybersaathi.app.core.designsystem.MidnightNavy
+import com.cybersaathi.app.core.navigation.AppDestination
+import com.cybersaathi.app.data.preferences.ThemeMode
+import com.cybersaathi.app.data.preferences.UserPreferences
+import com.cybersaathi.app.data.repositories.AndroidVaultRepository
+import com.cybersaathi.app.domain.models.AssessmentResult
 import com.cybersaathi.app.domain.models.LanguageCode
+import com.cybersaathi.app.features.assistant.InteractiveAssistantScreen
+import com.cybersaathi.app.features.beforeyoupay.BeforeYouPayScreen
+import com.cybersaathi.app.features.emergency.EmergencyScreen
+import com.cybersaathi.app.features.explain.SaathiExplainScreen
+import com.cybersaathi.app.features.privacycheck.PrivacyCheckScreen
+import com.cybersaathi.app.features.qr.QrAndUrlScreen
 import com.cybersaathi.app.features.scanner.ScannerScreen
+import com.cybersaathi.app.features.screenshot.ScreenshotScreen
+import com.cybersaathi.app.features.settings.SettingsScreen
+import com.cybersaathi.app.features.sharesheet.IncomingContentParser
+import com.cybersaathi.app.features.sharesheet.ShareReviewScreen
+import com.cybersaathi.app.features.vault.VaultScreen
+import kotlinx.coroutines.launch
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CyberSaathiAppRoot(
     sharedText: String?,
     sharedImageUri: Uri?,
+    shareEventId: Long = 0L,
     onClearShared: () -> Unit,
     onboardingCompleted: Boolean = false,
     languageCode: String = "en",
     privateMode: Boolean = true,
+    vaultUnlocked: Boolean = false,
+    onVaultUnlockChanged: (Boolean) -> Unit = {},
     onCompleteOnboarding: (String) -> Unit = {},
     onLanguageChange: (String) -> Unit = {},
     onPrivateModeChange: (Boolean) -> Unit = {},
-    preferences: com.cybersaathi.app.data.preferences.UserPreferences = com.cybersaathi.app.data.preferences.UserPreferences(),
-    onThemeChange: (com.cybersaathi.app.data.preferences.ThemeMode) -> Unit = {},
+    preferences: UserPreferences = UserPreferences(),
+    onThemeChange: (ThemeMode) -> Unit = {},
     onAutoLockChange: (Int) -> Unit = {},
+    onSimpleModeChange: (Boolean) -> Unit = {},
 ) {
-    var selectedTab by remember { mutableIntStateOf(0) }
-    var scanMode by remember { mutableIntStateOf(0) } // 0 = Message, 1 = Website/QR
-    var protectMode by remember { mutableIntStateOf(0) } // 0 = Before You Pay, 1 = Privacy Check, 2 = Emergency
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val vaultRepository = remember { AndroidVaultRepository(context.applicationContext) }
+
+    var destination by remember { mutableStateOf<AppDestination>(AppDestination.Home) }
+    var previousDestination by remember { mutableStateOf<AppDestination>(AppDestination.Home) }
+    var prefilledUrl by remember { mutableStateOf<String?>(null) }
+    var prefilledMessage by remember { mutableStateOf<String?>(null) }
+    var redactImageUri by remember { mutableStateOf<Uri?>(null) }
+    var explainTarget by remember { mutableStateOf<AssessmentResult?>(null) }
+
     var language by remember(languageCode) {
         mutableStateOf(if (languageCode == LanguageCode.ML.code) LanguageCode.ML else LanguageCode.EN)
     }
     var onboardingDone by remember(onboardingCompleted) { mutableStateOf(onboardingCompleted) }
 
-    LaunchedEffect(sharedText, sharedImageUri) {
-        if (!sharedText.isNullOrBlank() || sharedImageUri != null) {
-            onboardingDone = true
-            selectedTab = 1 // Jump straight to Scan review when shared from another app
-            scanMode = 0
+    fun navigateTo(next: AppDestination) {
+        if (next != destination) {
+            previousDestination = destination
+            destination = next
         }
+    }
+
+    LaunchedEffect(shareEventId, sharedText, sharedImageUri) {
+        if (shareEventId > 0L && (!sharedText.isNullOrBlank() || sharedImageUri != null)) {
+            onboardingDone = true
+            destination = AppDestination.ShareReview
+        }
+    }
+
+    BackHandler(enabled = onboardingDone && destination != AppDestination.Home) {
+        destination = if (destination == AppDestination.Explain) previousDestination else AppDestination.Home
     }
 
     if (!onboardingDone) {
@@ -101,19 +151,45 @@ fun CyberSaathiAppRoot(
         return
     }
 
-    val navItems = listOf(
-        "Home" to Icons.Default.Home,
-        "Scan" to Icons.Default.QrCodeScanner,
-        "Saathi AI" to Icons.Default.SmartToy,
-        "Protect" to Icons.Default.Shield,
-        "Profile" to Icons.Default.Person,
+    val isMl = language == LanguageCode.ML
+    val isScanFamily = destination in setOf(
+        AppDestination.ScanMessage,
+        AppDestination.ScanScreenshot,
+        AppDestination.ScanWebsite,
+        AppDestination.ScanQr
+    )
+    val isProtectFamily = destination in setOf(
+        AppDestination.BeforeYouPay,
+        AppDestination.PrivacyCheck,
+        AppDestination.Emergency,
+        AppDestination.Vault
     )
 
+    val saveAssessmentToVault: (AssessmentResult) -> Unit = { assessment ->
+        val res = vaultRepository.saveAssessment(assessment)
+        scope.launch {
+            snackbarHostState.showSnackbar(
+                res.fold(
+                    onSuccess = {
+                        if (isMl) "വോൾട്ടിൽ സുരക്ഷിതമായി സംരക്ഷിച്ചു." else "Saved encrypted assessment to Vault."
+                    },
+                    onFailure = {
+                        if (isMl) "സംരക്ഷിക്കാൻ കഴിഞ്ഞില്ല." else "Could not save to Vault."
+                    }
+                )
+            )
+        }
+    }
+
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
                         Image(
                             painter = painterResource(id = R.drawable.ic_kingfisher_logo),
                             contentDescription = "CyberSaathi",
@@ -137,101 +213,219 @@ fun CyberSaathiAppRoot(
         },
         bottomBar = {
             NavigationBar(containerColor = DeepOcean) {
-                navItems.forEachIndexed { idx, (label, icon) ->
-                    NavigationBarItem(
-                        selected = selectedTab == idx,
-                        onClick = { selectedTab = idx },
-                        icon = { Icon(icon, contentDescription = label) },
-                        label = { Text(label, fontSize = 11.sp) }
-                    )
-                }
+                NavigationBarItem(
+                    selected = destination == AppDestination.Home,
+                    onClick = { navigateTo(AppDestination.Home) },
+                    icon = { Icon(Icons.Default.Home, contentDescription = "Home") },
+                    label = { Text("Home", fontSize = 11.sp) }
+                )
+                NavigationBarItem(
+                    selected = isScanFamily,
+                    onClick = { navigateTo(AppDestination.ScanMessage) },
+                    icon = { Icon(Icons.Default.QrCodeScanner, contentDescription = "Scan") },
+                    label = { Text("Scan", fontSize = 11.sp) }
+                )
+                NavigationBarItem(
+                    selected = destination == AppDestination.Assistant,
+                    onClick = { navigateTo(AppDestination.Assistant) },
+                    icon = { Icon(Icons.Default.SmartToy, contentDescription = "Saathi AI") },
+                    label = { Text("Saathi AI", fontSize = 11.sp) }
+                )
+                NavigationBarItem(
+                    selected = isProtectFamily,
+                    onClick = { navigateTo(AppDestination.BeforeYouPay) },
+                    icon = { Icon(Icons.Default.Shield, contentDescription = "Protect") },
+                    label = { Text("Protect", fontSize = 11.sp) }
+                )
+                NavigationBarItem(
+                    selected = destination == AppDestination.Settings,
+                    onClick = { navigateTo(AppDestination.Settings) },
+                    icon = { Icon(Icons.Default.Person, contentDescription = "Profile") },
+                    label = { Text("Profile", fontSize = 11.sp) }
+                )
             }
         }
     ) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding)) {
-            when (selectedTab) {
-                0 -> HomeOverviewScreen(
-                    language = language,
-                    onStartScan = { selectedTab = 1 },
-                    onOpenEmergency = { selectedTab = 3 }
-                )
-                1 -> {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
-                    ) {
-                        val isMl = language == LanguageCode.ML
-                        androidx.compose.material3.FilterChip(
-                            selected = scanMode == 0,
-                            onClick = { scanMode = 0 },
-                            label = { Text(if (isMl) "സന്ദേശം" else "Message") }
-                        )
-                        androidx.compose.material3.FilterChip(
-                            selected = scanMode == 1,
-                            onClick = { scanMode = 1 },
-                            label = { Text(if (isMl) "വെബ്സൈറ്റ് / QR" else "Website / QR") }
-                        )
-                    }
-                    if (scanMode == 0) {
-                        ScannerScreen(
-                            sharedText = sharedText,
-                            sharedImageUri = sharedImageUri,
+            if (isScanFamily) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                ) {
+                    FilterChip(
+                        selected = destination == AppDestination.ScanMessage,
+                        onClick = {
+                            prefilledUrl = null
+                            navigateTo(AppDestination.ScanMessage)
+                        },
+                        label = { Text(if (isMl) "സന്ദേശം" else "Message") }
+                    )
+                    FilterChip(
+                        selected = destination == AppDestination.ScanScreenshot,
+                        onClick = {
+                            prefilledUrl = null
+                            prefilledMessage = null
+                            navigateTo(AppDestination.ScanScreenshot)
+                        },
+                        label = { Text(if (isMl) "സ്ക്രീൻഷോട്ട്" else "Screenshot") }
+                    )
+                    FilterChip(
+                        selected = destination == AppDestination.ScanWebsite || destination == AppDestination.ScanQr,
+                        onClick = {
+                            prefilledMessage = null
+                            navigateTo(AppDestination.ScanQr)
+                        },
+                        label = { Text(if (isMl) "വെബ് / QR" else "Website / QR") }
+                    )
+                }
+            } else if (isProtectFamily) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                ) {
+                    FilterChip(
+                        selected = destination == AppDestination.BeforeYouPay,
+                        onClick = { navigateTo(AppDestination.BeforeYouPay) },
+                        label = { Text(if (isMl) "പേയ്‌മെന്റ്" else "Pay", fontSize = 11.sp) }
+                    )
+                    FilterChip(
+                        selected = destination == AppDestination.PrivacyCheck,
+                        onClick = { navigateTo(AppDestination.PrivacyCheck) },
+                        label = { Text(if (isMl) "പ്രൈവസി" else "Privacy", fontSize = 11.sp) }
+                    )
+                    FilterChip(
+                        selected = destination == AppDestination.Vault,
+                        onClick = { navigateTo(AppDestination.Vault) },
+                        label = { Text(if (isMl) "വോൾട്ട്" else "Vault", fontSize = 11.sp) }
+                    )
+                    FilterChip(
+                        selected = destination == AppDestination.Emergency,
+                        onClick = { navigateTo(AppDestination.Emergency) },
+                        label = { Text(if (isMl) "സഹായം" else "Emergency", fontSize = 11.sp) }
+                    )
+                }
+            }
+
+            when (destination) {
+                AppDestination.Home -> {
+                    if (preferences.simpleModeEnabled) {
+                        SimpleModeHomeScreen(
                             language = language,
-                            onLanguageChange = {
-                                language = it
-                                onLanguageChange(it.code)
-                            },
-                            onClearShared = onClearShared,
-                            onOpenEmergency = {
-                                selectedTab = 3
-                                protectMode = 2
-                            }
+                            onCheckMessage = { navigateTo(AppDestination.ScanMessage) },
+                            onCheckScreenshot = { navigateTo(AppDestination.ScanScreenshot) },
+                            onCheckQr = { navigateTo(AppDestination.ScanQr) },
+                            onOpenEmergency = { navigateTo(AppDestination.Emergency) }
                         )
                     } else {
-                        com.cybersaathi.app.features.qr.QrAndUrlScreen(
+                        HomeOverviewScreen(
                             language = language,
-                            onToggleLanguage = {
-                                val next = if (language == LanguageCode.EN) LanguageCode.ML else LanguageCode.EN
-                                language = next
-                                onLanguageChange(next.code)
-                            },
-                            onOpenEmergency = {
-                                selectedTab = 3
-                                protectMode = 2
-                            }
+                            onStartScan = { navigateTo(AppDestination.ScanMessage) },
+                            onOpenScreenshot = { navigateTo(AppDestination.ScanScreenshot) },
+                            onOpenQr = { navigateTo(AppDestination.ScanQr) },
+                            onOpenBeforeYouPay = { navigateTo(AppDestination.BeforeYouPay) },
+                            onOpenPrivacyCheck = { navigateTo(AppDestination.PrivacyCheck) },
+                            onOpenVault = { navigateTo(AppDestination.Vault) },
+                            onOpenEmergency = { navigateTo(AppDestination.Emergency) }
                         )
                     }
                 }
-                2 -> LocalAssistantScreen(language = language)
-                3 -> {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
-                    ) {
-                        val isMl = language == LanguageCode.ML
-                        androidx.compose.material3.FilterChip(
-                            selected = protectMode == 0,
-                            onClick = { protectMode = 0 },
-                            label = { Text(if (isMl) "പേയ്‌മെന്റ്" else "Pay Check") }
-                        )
-                        androidx.compose.material3.FilterChip(
-                            selected = protectMode == 1,
-                            onClick = { protectMode = 1 },
-                            label = { Text(if (isMl) "പ്രൈവസി" else "Privacy") }
-                        )
-                        androidx.compose.material3.FilterChip(
-                            selected = protectMode == 2,
-                            onClick = { protectMode = 2 },
-                            label = { Text(if (isMl) "അടിയന്തര സഹായം" else "Emergency") }
-                        )
-                    }
-                    when (protectMode) {
-                        0 -> com.cybersaathi.app.features.beforeyoupay.BeforeYouPayScreen(language = language)
-                        1 -> com.cybersaathi.app.features.privacycheck.PrivacyCheckScreen(language = language)
-                        else -> com.cybersaathi.app.features.emergency.EmergencyScreen(language = language)
-                    }
+                AppDestination.ShareReview -> {
+                    val parsed = IncomingContentParser.parse(sharedText, sharedImageUri)
+                    ShareReviewScreen(
+                        parsed = parsed,
+                        language = language,
+                        onCheckMessage = { msg ->
+                            prefilledMessage = msg
+                            onClearShared()
+                            navigateTo(AppDestination.ScanMessage)
+                        },
+                        onCheckWebsite = { url ->
+                            prefilledUrl = url
+                            onClearShared()
+                            navigateTo(AppDestination.ScanQr)
+                        },
+                        onCheckScreenshot = {
+                            navigateTo(AppDestination.ScanScreenshot)
+                        },
+                        onCancel = {
+                            onClearShared()
+                            navigateTo(AppDestination.Home)
+                        }
+                    )
                 }
-                4 -> com.cybersaathi.app.features.settings.SettingsScreen(
+                AppDestination.ScanMessage -> ScannerScreen(
+                    sharedText = prefilledMessage ?: sharedText,
+                    sharedImageUri = sharedImageUri,
+                    language = language,
+                    onLanguageChange = {
+                        language = it
+                        onLanguageChange(it.code)
+                    },
+                    onClearShared = {
+                        prefilledMessage = null
+                        onClearShared()
+                    },
+                    onOpenEmergency = { navigateTo(AppDestination.Emergency) },
+                    onSaveToVault = saveAssessmentToVault,
+                    onOpenExplain = { res ->
+                        explainTarget = res
+                        navigateTo(AppDestination.Explain)
+                    }
+                )
+                AppDestination.ScanScreenshot -> ScreenshotScreen(
+                    sharedImageUri = sharedImageUri,
+                    language = language,
+                    onToggleLanguage = {
+                        val next = if (language == LanguageCode.EN) LanguageCode.ML else LanguageCode.EN
+                        language = next
+                        onLanguageChange(next.code)
+                    },
+                    onClearShared = onClearShared,
+                    onOpenEmergency = { navigateTo(AppDestination.Emergency) },
+                    onOpenPrivacyRedact = { uri ->
+                        redactImageUri = uri
+                        navigateTo(AppDestination.PrivacyCheck)
+                    }
+                )
+                AppDestination.ScanWebsite, AppDestination.ScanQr -> QrAndUrlScreen(
+                    language = language,
+                    initialPayload = prefilledUrl,
+                    onToggleLanguage = {
+                        val next = if (language == LanguageCode.EN) LanguageCode.ML else LanguageCode.EN
+                        language = next
+                        onLanguageChange(next.code)
+                    },
+                    onOpenEmergency = { navigateTo(AppDestination.Emergency) },
+                    onSaveToVault = saveAssessmentToVault,
+                    onOpenExplain = { res ->
+                        explainTarget = res
+                        navigateTo(AppDestination.Explain)
+                    }
+                )
+                AppDestination.Explain -> SaathiExplainScreen(
+                    result = explainTarget,
+                    language = language,
+                    onToggleLanguage = {
+                        val next = if (language == LanguageCode.EN) LanguageCode.ML else LanguageCode.EN
+                        language = next
+                        onLanguageChange(next.code)
+                    },
+                    onBack = { destination = previousDestination }
+                )
+                AppDestination.Assistant -> InteractiveAssistantScreen(language = language)
+                AppDestination.BeforeYouPay -> BeforeYouPayScreen(language = language)
+                AppDestination.PrivacyCheck -> PrivacyCheckScreen(
+                    language = language,
+                    initialImageUri = redactImageUri
+                )
+                AppDestination.Emergency -> EmergencyScreen(language = language)
+                AppDestination.Vault -> VaultScreen(
+                    language = language,
+                    isUnlocked = vaultUnlocked,
+                    onUnlockSuccess = { onVaultUnlockChanged(true) },
+                    onLockNow = { onVaultUnlockChanged(false) }
+                )
+                AppDestination.Settings -> SettingsScreen(
                     preferences = preferences,
                     onLanguageChange = { code ->
                         language = if (code == LanguageCode.ML.code) LanguageCode.ML else LanguageCode.EN
@@ -239,7 +433,9 @@ fun CyberSaathiAppRoot(
                     },
                     onThemeChange = onThemeChange,
                     onPrivateModeChange = onPrivateModeChange,
-                    onAutoLockChange = onAutoLockChange
+                    onAutoLockChange = onAutoLockChange,
+                    onSimpleModeChange = onSimpleModeChange,
+                    onOpenVault = { navigateTo(AppDestination.Vault) }
                 )
             }
         }
@@ -288,7 +484,10 @@ private fun OnboardingScreen(
         Button(
             onClick = onComplete,
             colors = ButtonDefaults.buttonColors(containerColor = AquaMint, contentColor = MidnightNavy),
-            modifier = Modifier.fillMaxWidth().padding(top = 24.dp)
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 24.dp)
+                .testTag("onboarding_continue")
         ) {
             Text("Continue without an account", fontWeight = FontWeight.Bold)
         }
@@ -299,96 +498,136 @@ private fun OnboardingScreen(
 private fun HomeOverviewScreen(
     language: LanguageCode,
     onStartScan: () -> Unit,
+    onOpenScreenshot: () -> Unit,
+    onOpenQr: () -> Unit,
+    onOpenBeforeYouPay: () -> Unit,
+    onOpenPrivacyCheck: () -> Unit,
+    onOpenVault: () -> Unit,
     onOpenEmergency: () -> Unit,
 ) {
+    val isMl = language == LanguageCode.ML
     Column(
         modifier = Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text(
-            text = if (language == LanguageCode.ML) "ഇത് തട്ടിപ്പാണോ എന്ന് സംശയമുണ്ടോ?" else "Not sure if it's a scam?",
+            text = if (isMl) "ഇത് തട്ടിപ്പാണോ എന്ന് സംശയമുണ്ടോ?" else "Not sure if it's a scam?",
             fontWeight = FontWeight.ExtraBold,
             fontSize = 26.sp
         )
         Text(
-            text = if (language == LanguageCode.ML) "പ്രവർത്തിക്കുന്നതിന് മുമ്പ് നിങ്ങളുടെ ഫോണിൽ തന്നെ പരിശോധിക്കുക." else "Check it before you act. Processed locally on your device.",
+            text = if (isMl) "പ്രവർത്തിക്കുന്നതിന് മുമ്പ് നിങ്ങളുടെ ഫോണിൽ തന്നെ പരിശോധിക്കുക." else "Check it before you act. Processed locally on your device.",
             fontSize = 14.sp
         )
         Button(
             onClick = onStartScan,
             colors = ButtonDefaults.buttonColors(containerColor = ElectricBlue),
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth().testTag("home_check_scam")
         ) {
-            Text(if (language == LanguageCode.ML) "തട്ടിപ്പ് പരിശോധിക്കുക" else "Check for Scam", fontWeight = FontWeight.Bold)
+            Text(if (isMl) "തട്ടിപ്പ് പരിശോധിക്കുക" else "Check for Scam", fontWeight = FontWeight.Bold)
+        }
+
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            OutlinedButton(onClick = onOpenScreenshot, modifier = Modifier.weight(1f)) {
+                Text(if (isMl) "സ്ക്രീൻഷോട്ട്" else "Screenshot", fontSize = 12.sp)
+            }
+            OutlinedButton(onClick = onOpenQr, modifier = Modifier.weight(1f)) {
+                Text(if (isMl) "QR / ലിങ്ക്" else "Scan QR / URL", fontSize = 12.sp)
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            OutlinedButton(onClick = onOpenBeforeYouPay, modifier = Modifier.weight(1f)) {
+                Text(if (isMl) "പണം അയയ്ക്കും മുമ്പ്" else "Before You Pay", fontSize = 12.sp)
+            }
+            OutlinedButton(onClick = onOpenPrivacyCheck, modifier = Modifier.weight(1f)) {
+                Text(if (isMl) "പ്രൈവസി ചെക്ക്" else "Privacy Check", fontSize = 12.sp)
+            }
+        }
+        OutlinedButton(onClick = onOpenVault, modifier = Modifier.fillMaxWidth()) {
+            Text(if (isMl) "എൻക്രിപ്റ്റഡ് വോൾട്ട്" else "Open Encrypted Vault", fontSize = 13.sp)
         }
         Button(
             onClick = onOpenEmergency,
             colors = ButtonDefaults.buttonColors(containerColor = KingfisherOrange, contentColor = MidnightNavy),
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth().testTag("home_emergency_button")
         ) {
-            Text(if (language == LanguageCode.ML) "സഹായം വേണം (Emergency)" else "I Need Help (Emergency)", fontWeight = FontWeight.Bold)
+            Text(if (isMl) "സഹായം വേണം (Emergency)" else "I Need Help (Emergency)", fontWeight = FontWeight.Bold)
         }
     }
 }
 
 @Composable
-private fun LocalAssistantScreen(language: LanguageCode) {
-    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("Saathi AI (Local Knowledge Assistant)", fontWeight = FontWeight.Bold, fontSize = 18.sp)
-        Card(colors = CardDefaults.cardColors(containerColor = ElevatedSurface)) {
-            Text(
-                text = if (language == LanguageCode.ML)
-                    "നിങ്ങളുടെ ഫോണിൽ തന്നെ പ്രവർത്തിക്കുന്ന സഹായി: OTP, PIN, പാസ്‌വേഡ് എന്നിവ ഒരിക്കലും ആരുമായും പങ്കുവെക്കരുത്."
-                else
-                    "On-device guidance: Never share OTPs, PINs, or scan a QR code to 'receive' money.",
-                modifier = Modifier.padding(16.dp),
-                fontSize = 14.sp
-            )
+private fun SimpleModeHomeScreen(
+    language: LanguageCode,
+    onCheckMessage: () -> Unit,
+    onCheckScreenshot: () -> Unit,
+    onCheckQr: () -> Unit,
+    onOpenEmergency: () -> Unit,
+) {
+    val context = LocalContext.current
+    val isMl = language == LanguageCode.ML
+    var tts by remember { mutableStateOf<TextToSpeech?>(null) }
+
+    DisposableEffect(Unit) {
+        val engine = TextToSpeech(context) { }
+        tts = engine
+        onDispose {
+            engine.stop()
+            engine.shutdown()
         }
     }
-}
 
-@Composable
-private fun EmergencyAndProtectScreen(language: LanguageCode) {
     Column(
-        modifier = Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        modifier = Modifier.verticalScroll(rememberScrollState()).padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Text(
-            text = if (language == LanguageCode.ML) "ഡിജിറ്റൽ എമർജൻസി സഹായം" else "Digital Emergency Assistance",
-            fontWeight = FontWeight.Bold,
-            fontSize = 20.sp
+            text = if (isMl) "സാഥി സിമ്പിൾ മോഡ്" else "Saathi Simple Mode",
+            fontWeight = FontWeight.ExtraBold,
+            fontSize = 26.sp
         )
-        val contacts = listOf(
-            "India Cyber Crime Helpline: 1930 (cybercrime.gov.in)",
-            "UK Fraud Stop Line: 159 / Action Fraud 0300 123 2040",
-            "UAE Dubai Police eCrime: 901 / ecrime.ae"
-        )
-        contacts.forEach { c ->
-            Card(colors = CardDefaults.cardColors(containerColor = ElevatedSurface), modifier = Modifier.fillMaxWidth()) {
-                Text(c, modifier = Modifier.padding(14.dp), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-            }
-        }
-    }
-}
-
-@Composable
-private fun ProfileAndPrivacyScreen(
-    language: LanguageCode,
-    onLanguageChange: (LanguageCode) -> Unit,
-) {
-    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Privacy & Vault Settings", fontWeight = FontWeight.Bold, fontSize = 18.sp)
-        Text("• Local-only processing active (Private Mode)\n• Android Keystore AES-256-GCM ready\n• Zero SMS/Call-log/Accessibility permissions requested", fontSize = 13.sp)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            LanguageCode.entries.forEach { lang ->
-                Button(
-                    onClick = { onLanguageChange(lang) },
-                    colors = ButtonDefaults.buttonColors(containerColor = if (language == lang) ElectricBlue else ElevatedSurface)
-                ) {
-                    Text(lang.label)
+        OutlinedButton(
+            onClick = {
+                val guidance = if (isMl) {
+                    "ഒരിക്കലും ഒടിപി, പിൻ, പാസ്‌വേഡ് എന്നിവ ആരുമായും പങ്കിടരുത്."
+                } else {
+                    "Never share your OTP, PIN, or password with anyone. Tap Check a Message to verify."
                 }
-            }
+                tts?.language = if (isMl) Locale("ml", "IN") else Locale.ENGLISH
+                tts?.speak(guidance, TextToSpeech.QUEUE_FLUSH, null, "cybersaathi_simple")
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(if (isMl) "സുരക്ഷാ നിർദ്ദേശം കേൾക്കുക" else "Read Safety Tip Aloud", fontSize = 15.sp)
+        }
+
+        Button(
+            onClick = onCheckMessage,
+            colors = ButtonDefaults.buttonColors(containerColor = ElectricBlue),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(if (isMl) "1. സന്ദേശം പരിശോധിക്കുക" else "1. Check a Message", fontSize = 18.sp, modifier = Modifier.padding(vertical = 8.dp))
+        }
+        Button(
+            onClick = onCheckScreenshot,
+            colors = ButtonDefaults.buttonColors(containerColor = ElectricBlue),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(if (isMl) "2. സ്ക്രീൻഷോട്ട് പരിശോധിക്കുക" else "2. Check a Screenshot", fontSize = 18.sp, modifier = Modifier.padding(vertical = 8.dp))
+        }
+        Button(
+            onClick = onCheckQr,
+            colors = ButtonDefaults.buttonColors(containerColor = AquaMint, contentColor = MidnightNavy),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(if (isMl) "3. QR കോഡ് പരിശോധിക്കുക" else "3. Check a QR Code", fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(vertical = 8.dp))
+        }
+        Button(
+            onClick = onOpenEmergency,
+            colors = ButtonDefaults.buttonColors(containerColor = KingfisherOrange, contentColor = MidnightNavy),
+            modifier = Modifier.fillMaxWidth().testTag("home_emergency_button")
+        ) {
+            Text(if (isMl) "4. സഹായം വേണം" else "4. I Need Help", fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(vertical = 8.dp))
         }
     }
 }

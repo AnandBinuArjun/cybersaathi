@@ -1,0 +1,63 @@
+package com.cybersaathi.app
+
+import android.net.Uri
+import com.cybersaathi.app.domain.models.LanguageCode
+import com.cybersaathi.app.domain.ocr.OcrBoundingBox
+import com.cybersaathi.app.domain.ocr.OcrLanguage
+import com.cybersaathi.app.domain.ocr.OcrResult
+import com.cybersaathi.app.domain.ocr.OcrWord
+import com.cybersaathi.app.features.assistant.LocalResponseEngine
+import com.cybersaathi.app.features.privacycheck.SensitiveRegionMapper
+import com.cybersaathi.app.features.sharesheet.IncomingContentParser
+import com.cybersaathi.app.features.sharesheet.IncomingContentType
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class BetaFeaturesTest {
+    @Test
+    fun incomingContentParserClassifiesTextUrlMixedAndEmpty() {
+        val urlOnly = IncomingContentParser.parse("https://sbi-kyc.xyz/login", null)
+        assertEquals(IncomingContentType.URL_ONLY, urlOnly.type)
+
+        val mixed = IncomingContentParser.parse("Urgent verify now https://bit.ly/3abc", null)
+        assertEquals(IncomingContentType.MIXED_TEXT_AND_URL, mixed.type)
+        assertEquals("https://bit.ly/3abc", mixed.extractedUrl)
+
+        val textOnly = IncomingContentParser.parse("Never share your OTP", null)
+        assertEquals(IncomingContentType.TEXT_ONLY, textOnly.type)
+
+        val empty = IncomingContentParser.parse("   ", null)
+        assertEquals(IncomingContentType.EMPTY, empty.type)
+    }
+
+    @Test
+    fun sensitiveRegionMapperFindsEmailUpiAndOtpCoordinates() {
+        val ocr = OcrResult(
+            fullText = "OTP 482910 user@okaxis test@example.com",
+            words = listOf(
+                OcrWord("OTP", OcrBoundingBox(10f, 10f, 40f, 30f)),
+                OcrWord("482910", OcrBoundingBox(45f, 10f, 100f, 30f)),
+                OcrWord("user@okaxis", OcrBoundingBox(10f, 40f, 120f, 60f)),
+                OcrWord("test@example.com", OcrBoundingBox(10f, 70f, 160f, 90f)),
+            ),
+            imageWidth = 500,
+            imageHeight = 500,
+            language = OcrLanguage.ENGLISH,
+            averageConfidence = 0.9f
+        )
+        val regions = SensitiveRegionMapper.detectRegions(ocr)
+        assertEquals(3, regions.size)
+        assertTrue(regions.any { it.label == "OTP/PIN" })
+        assertTrue(regions.any { it.label == "UPI ID" })
+        assertTrue(regions.any { it.label == "Email" })
+    }
+
+    @Test
+    fun localAssistantProvidesOtpAndEmergencyGuidance() {
+        val en = LocalResponseEngine.respond("What should I do after sharing an OTP?", LanguageCode.EN)
+        assertTrue(en.contains("1930"))
+        val ml = LocalResponseEngine.respond("OTP പങ്കിട്ടാൽ എന്ത് ചെയ്യണം?", LanguageCode.ML)
+        assertTrue(ml.contains("1930"))
+    }
+}

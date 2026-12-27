@@ -36,6 +36,8 @@ fun SettingsScreen(
     onThemeChange: (ThemeMode) -> Unit,
     onPrivateModeChange: (Boolean) -> Unit,
     onAutoLockChange: (Int) -> Unit,
+    onSimpleModeChange: (Boolean) -> Unit = {},
+    onOpenVault: () -> Unit = {},
 ) {
     val isMl = preferences.languageCode == LanguageCode.ML.code
 
@@ -78,6 +80,36 @@ fun SettingsScreen(
                     )
                 }
                 Switch(checked = preferences.privateMode, onCheckedChange = onPrivateModeChange)
+            }
+        }
+
+        Card(
+            colors = CardDefaults.cardColors(containerColor = ElevatedSurface),
+            shape = RoundedCornerShape(16.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp)
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = if (isMl) "സാഥി സിമ്പിൾ മോഡ് (മുതിർന്നവർക്കായി)" else "Saathi Simple Mode",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 15.sp
+                    )
+                    Text(
+                        text = if (isMl)
+                            "വലിയ അക്ഷരങ്ങളും 4 ലളിതമായ ബട്ടണുകളും മാത്രം."
+                        else
+                            "Larger text, high contrast, and 4 clear actions for non-technical users.",
+                        fontSize = 12.sp
+                    )
+                }
+                Switch(checked = preferences.simpleModeEnabled, onCheckedChange = onSimpleModeChange)
             }
         }
 
@@ -189,6 +221,10 @@ fun SettingsScreen(
                     fontSize = 13.sp
                 )
             }
+        }
+
+        OutlinedButton(onClick = onOpenVault, modifier = Modifier.fillMaxWidth()) {
+            Text(if (isMl) "എൻക്രിപ്റ്റഡ് വോൾട്ട് തുറക്കുക" else "Open Encrypted Vault")
         }
     }
 }

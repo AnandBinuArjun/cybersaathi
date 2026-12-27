@@ -3,24 +3,27 @@ package com.cybersaathi.app
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.fragment.app.FragmentActivity
 import com.cybersaathi.app.core.designsystem.CyberSaathiTheme
 import com.cybersaathi.app.data.preferences.ThemeMode
 import com.cybersaathi.app.features.home.CyberSaathiAppRoot
 import com.cybersaathi.app.features.onboarding.OnboardingViewModel
 import com.cybersaathi.app.features.settings.SettingsViewModel
 
-class MainActivity : ComponentActivity() {
+class MainActivity : FragmentActivity() {
     private var sharedTextState by mutableStateOf<String?>(null)
     private var sharedImageUriState by mutableStateOf<Uri?>(null)
+    private var shareEventIdState by mutableLongStateOf(0L)
+    private var vaultUnlockedState by mutableStateOf(false)
     private val onboardingViewModel: OnboardingViewModel by viewModels()
     private val settingsViewModel: SettingsViewModel by viewModels()
 
@@ -40,6 +43,7 @@ class MainActivity : ComponentActivity() {
                 CyberSaathiAppRoot(
                     sharedText = sharedTextState,
                     sharedImageUri = sharedImageUriState,
+                    shareEventId = shareEventIdState,
                     onClearShared = {
                         sharedTextState = null
                         sharedImageUriState = null
@@ -47,6 +51,8 @@ class MainActivity : ComponentActivity() {
                     onboardingCompleted = onboardingState.onboardingCompleted,
                     languageCode = prefs.languageCode,
                     privateMode = prefs.privateMode,
+                    vaultUnlocked = vaultUnlockedState,
+                    onVaultUnlockChanged = { vaultUnlockedState = it },
                     onCompleteOnboarding = { lang ->
                         onboardingViewModel.completeOnboarding(lang, prefs.privateMode)
                     },
@@ -62,10 +68,19 @@ class MainActivity : ComponentActivity() {
                     },
                     onAutoLockChange = { sec ->
                         settingsViewModel.setAutoLockSeconds(sec)
+                    },
+                    onSimpleModeChange = { enabled ->
+                        settingsViewModel.setSimpleModeEnabled(enabled)
                     }
                 )
             }
         }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        // Lock vault when app is backgrounded to protect decrypted state
+        vaultUnlockedState = false
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -82,6 +97,7 @@ class MainActivity : ComponentActivity() {
             if (!text.isNullOrBlank()) {
                 sharedTextState = text
                 sharedImageUriState = null
+                shareEventIdState += 1L
                 intent.action = null
             }
         } else if (type.startsWith("image/")) {
@@ -89,6 +105,8 @@ class MainActivity : ComponentActivity() {
             val uri = intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)
             if (uri != null) {
                 sharedImageUriState = uri
+                sharedTextState = null
+                shareEventIdState += 1L
                 intent.action = null
             }
         }

@@ -48,4 +48,8 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     fun setNotificationsEnabled(enabled: Boolean) {
         viewModelScope.launch { repository.setNotificationsEnabled(enabled) }
     }
+
+    fun setSimpleModeEnabled(enabled: Boolean) {
+        viewModelScope.launch { repository.setSimpleModeEnabled(enabled) }
+    }
 }

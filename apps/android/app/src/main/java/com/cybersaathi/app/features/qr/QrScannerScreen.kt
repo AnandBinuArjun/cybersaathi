@@ -3,7 +3,9 @@ package com.cybersaathi.app.features.qr
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.camera.core.Camera
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.Preview
@@ -11,6 +13,7 @@ import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -19,24 +22,30 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import com.cybersaathi.app.core.designsystem.AquaMint
+import com.cybersaathi.app.core.designsystem.CriticalWarning
 import com.cybersaathi.app.core.designsystem.ElectricBlue
 import com.cybersaathi.app.core.designsystem.MidnightNavy
 import com.cybersaathi.app.domain.detection.UrlAnalyser
@@ -51,11 +60,15 @@ import java.util.concurrent.Executors
 @Composable
 fun QrAndUrlScreen(
     language: LanguageCode,
+    initialPayload: String? = null,
     onToggleLanguage: () -> Unit,
     onOpenEmergency: () -> Unit,
+    onSaveToVault: ((AssessmentResult) -> Unit)? = null,
+    onOpenExplain: ((AssessmentResult) -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
+    val clipboard = LocalClipboardManager.current
     val isMl = language == LanguageCode.ML
 
     var hasCameraPermission by remember {
@@ -65,14 +78,52 @@ fun QrAndUrlScreen(
         )
     }
     var cameraActive by remember { mutableStateOf(false) }
-    var payloadInput by remember { mutableStateOf("") }
-    var result by remember { mutableStateOf<AssessmentResult?>(null) }
+    var torchEnabled by remember { mutableStateOf(false) }
+    var boundCamera by remember { mutableStateOf<Camera?>(null) }
+    var payloadInput by remember(initialPayload) { mutableStateOf(initialPayload ?: "") }
+    var result by remember(initialPayload) {
+        mutableStateOf(
+            if (!initialPayload.isNullOrBlank()) UrlAnalyser.evaluateUrl(initialPayload, language) else null
+        )
+    }
+    var qrStatusError by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(torchEnabled, boundCamera) {
+        boundCamera?.cameraControl?.enableTorch(torchEnabled)
+    }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) { granted ->
         hasCameraPermission = granted
         if (granted) cameraActive = true
+    }
+
+    val galleryPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri != null) {
+            qrStatusError = null
+            runCatching { InputImage.fromFilePath(context, uri) }.onSuccess { inputImg ->
+                val scanner = BarcodeScanning.getClient()
+                scanner.process(inputImg)
+                    .addOnSuccessListener { barcodes ->
+                        val raw = barcodes.firstOrNull()?.rawValue
+                        if (!raw.isNullOrBlank()) {
+                            payloadInput = raw
+                            result = UrlAnalyser.evaluateUrl(raw, language)
+                        } else {
+                            qrStatusError = if (isMl) "ചിത്രത്തിൽ QR കോഡ് കണ്ടെത്തിയില്ല." else "No QR code detected in the selected image."
+                        }
+                    }
+                    .addOnFailureListener {
+                        qrStatusError = if (isMl) "QR കോഡ് വായിക്കാൻ കഴിഞ്ഞില്ല." else "Failed to decode QR code from image."
+                    }
+                    .addOnCompleteListener { scanner.close() }
+            }.onFailure {
+                qrStatusError = if (isMl) "ചിത്രം തുറക്കാൻ കഴിഞ്ഞില്ല." else "Unable to read selected image."
+            }
+        }
     }
 
     Column(
@@ -94,26 +145,37 @@ fun QrAndUrlScreen(
             fontSize = 14.sp
         )
 
-        Button(
-            onClick = {
-                if (hasCameraPermission) {
-                    cameraActive = !cameraActive
-                } else {
-                    permissionLauncher.launch(Manifest.permission.CAMERA)
-                }
-            },
-            colors = ButtonDefaults.buttonColors(containerColor = AquaMint, contentColor = MidnightNavy),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text(
-                text = when {
-                    cameraActive && isMl -> "ക്യാമറ സ്കാനർ നിർത്തുക"
-                    cameraActive -> "Close Camera QR Scanner"
-                    isMl -> "QR കോഡ് സ്കാൻ ചെയ്യുക"
-                    else -> "Scan QR Code with Camera"
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            Button(
+                onClick = {
+                    if (hasCameraPermission) {
+                        cameraActive = !cameraActive
+                        if (!cameraActive) torchEnabled = false
+                    } else {
+                        permissionLauncher.launch(Manifest.permission.CAMERA)
+                    }
                 },
-                fontWeight = FontWeight.Bold
-            )
+                colors = ButtonDefaults.buttonColors(containerColor = AquaMint, contentColor = MidnightNavy),
+                modifier = Modifier.weight(1f)
+            ) {
+                Text(
+                    text = when {
+                        cameraActive && isMl -> "ക്യാമറ നിർത്തുക"
+                        cameraActive -> "Close Camera"
+                        isMl -> "ക്യാമറ QR"
+                        else -> "Scan QR"
+                    },
+                    fontWeight = FontWeight.Bold
+                )
+            }
+            OutlinedButton(
+                onClick = {
+                    galleryPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                },
+                modifier = Modifier.weight(1f)
+            ) {
+                Text(if (isMl) "ഗാലറിയിൽ നിന്ന് QR" else "QR from Gallery")
+            }
         }
 
         if (cameraActive && hasCameraPermission) {
@@ -122,9 +184,18 @@ fun QrAndUrlScreen(
 
             DisposableEffect(Unit) {
                 onDispose {
+                    torchEnabled = false
+                    boundCamera = null
                     scanner.close()
                     executor.shutdown()
                 }
+            }
+
+            OutlinedButton(onClick = { torchEnabled = !torchEnabled }) {
+                Text(
+                    if (torchEnabled) (if (isMl) "ഫ്ലാഷ് ഓഫ് ചെയ്യുക" else "Torch Off")
+                    else (if (isMl) "ഫ്ലാഷ് ഓൺ ചെയ്യുക" else "Torch On")
+                )
             }
 
             AndroidView(
@@ -153,6 +224,7 @@ fun QrAndUrlScreen(
                                             payloadInput = raw
                                             result = UrlAnalyser.evaluateUrl(raw, language)
                                             cameraActive = false
+                                            torchEnabled = false
                                         }
                                     }
                                     .addOnCompleteListener { imageProxy.close() }
@@ -162,7 +234,7 @@ fun QrAndUrlScreen(
                         }
                         runCatching {
                             cameraProvider.unbindAll()
-                            cameraProvider.bindToLifecycle(
+                            boundCamera = cameraProvider.bindToLifecycle(
                                 lifecycleOwner,
                                 CameraSelector.DEFAULT_BACK_CAMERA,
                                 preview,
@@ -179,9 +251,19 @@ fun QrAndUrlScreen(
             )
         }
 
+        qrStatusError?.let { err ->
+            Surface(color = CriticalWarning, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
+                Text(text = err, color = MidnightNavy, fontSize = 12.sp, modifier = Modifier.padding(12.dp))
+            }
+        }
+
         OutlinedTextField(
             value = payloadInput,
-            onValueChange = { payloadInput = it },
+            onValueChange = {
+                payloadInput = it
+                result = null
+                qrStatusError = null
+            },
             label = {
                 Text(if (isMl) "വെബ്സൈറ്റ് ലിങ്ക് അല്ലെങ്കിൽ QR ഉള്ളടക്കം" else "Website URL or QR payload")
             },
@@ -189,15 +271,38 @@ fun QrAndUrlScreen(
             modifier = Modifier.fillMaxWidth()
         )
 
-        Button(
-            onClick = { result = UrlAnalyser.evaluateUrl(payloadInput, language) },
-            colors = ButtonDefaults.buttonColors(containerColor = ElectricBlue),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text(
-                text = if (isMl) "ലിങ്ക് പരിശോധിക്കുക" else "Inspect Link Locally",
-                fontWeight = FontWeight.Bold
-            )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            Button(
+                onClick = { result = UrlAnalyser.evaluateUrl(payloadInput, language) },
+                colors = ButtonDefaults.buttonColors(containerColor = ElectricBlue),
+                modifier = Modifier.weight(2f)
+            ) {
+                Text(
+                    text = if (isMl) "ലിങ്ക് പരിശോധിക്കുക" else "Inspect Link Locally",
+                    fontWeight = FontWeight.Bold
+                )
+            }
+            if (payloadInput.isNotBlank()) {
+                OutlinedButton(
+                    onClick = {
+                        payloadInput = ""
+                        result = null
+                        qrStatusError = null
+                    },
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(if (isMl) "മായ്ക്കുക" else "Clear")
+                }
+            }
+        }
+
+        if (payloadInput.isNotBlank()) {
+            OutlinedButton(
+                onClick = { clipboard.setText(AnnotatedString(payloadInput)) },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(if (isMl) "ലക്ഷ്യസ്ഥാനം കോപ്പി ചെയ്യുക" else "Copy Destination Preview")
+            }
         }
 
         result?.let { res ->
@@ -205,7 +310,9 @@ fun QrAndUrlScreen(
                 result = res,
                 displayLanguage = language,
                 onToggleLanguage = onToggleLanguage,
-                onOpenEmergency = onOpenEmergency
+                onOpenEmergency = onOpenEmergency,
+                onSaveToVault = onSaveToVault,
+                onOpenExplain = onOpenExplain
             )
         }
     }

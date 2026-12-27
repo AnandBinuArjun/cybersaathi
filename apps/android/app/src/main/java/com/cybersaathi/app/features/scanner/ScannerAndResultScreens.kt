@@ -101,7 +101,10 @@ fun ScannerScreen(
 
         OutlinedTextField(
             value = inputText,
-            onValueChange = { inputText = it },
+            onValueChange = {
+                inputText = it
+                result = null
+            },
             label = {
                 Text(
                     if (language == LanguageCode.ML) "സംശയാസ്പദമായ സന്ദേശം പേസ്റ്റ് ചെയ്യുക"
@@ -160,6 +163,8 @@ fun AssessmentResultCardView(
     displayLanguage: LanguageCode,
     onToggleLanguage: () -> Unit,
     onOpenEmergency: () -> Unit,
+    onSaveToVault: ((AssessmentResult) -> Unit)? = null,
+    onOpenExplain: ((AssessmentResult) -> Unit)? = null,
 ) {
     val badgeColor = when (result.riskLevel) {
         RiskLevel.CRITICAL, RiskLevel.HIGH -> CriticalWarning
@@ -221,11 +226,32 @@ fun AssessmentResultCardView(
                     Text(if (displayLanguage == LanguageCode.ML) "സഹായം വേണം" else "I Need Help", fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
             }
+
+            if (onSaveToVault != null || onOpenExplain != null) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    onSaveToVault?.let { saveFn ->
+                        OutlinedButton(onClick = { saveFn(result) }) {
+                            Text(
+                                if (displayLanguage == LanguageCode.ML) "വോൾട്ടിൽ സൂക്ഷിക്കുക" else "Save to Vault",
+                                fontSize = 12.sp
+                            )
+                        }
+                    }
+                    onOpenExplain?.let { explainFn ->
+                        OutlinedButton(onClick = { explainFn(result) }) {
+                            Text(
+                                if (displayLanguage == LanguageCode.ML) "വിശദമായി കാണുക" else "Saathi Explain",
+                                fontSize = 12.sp
+                            )
+                        }
+                    }
+                }
+            }
         }
     }
 }
 
-private fun localizedRiskLabel(level: RiskLevel, language: LanguageCode): String {
+internal fun localizedRiskLabel(level: RiskLevel, language: LanguageCode): String {
     val isMl = language == LanguageCode.ML
     return when (level) {
         RiskLevel.CRITICAL -> if (isMl) "ഗുരുതരമായ മുന്നറിയിപ്പ്" else "Critical warning"

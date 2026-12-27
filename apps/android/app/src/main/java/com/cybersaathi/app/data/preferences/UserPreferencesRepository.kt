@@ -29,7 +29,8 @@ data class UserPreferences(
     val autoLockSeconds: Int = 300,
     val largeTextEnabled: Boolean = false,
     val reducedMotionEnabled: Boolean = false,
-    val notificationsEnabled: Boolean = false
+    val notificationsEnabled: Boolean = false,
+    val simpleModeEnabled: Boolean = false
 )
 
 /**
@@ -47,6 +48,7 @@ class UserPreferencesRepository(private val context: Context) {
         val LARGE_TEXT_ENABLED = booleanPreferencesKey("large_text_enabled")
         val REDUCED_MOTION_ENABLED = booleanPreferencesKey("reduced_motion_enabled")
         val NOTIFICATIONS_ENABLED = booleanPreferencesKey("notifications_enabled")
+        val SIMPLE_MODE_ENABLED = booleanPreferencesKey("simple_mode_enabled")
     }
 
     val preferencesFlow: Flow<UserPreferences> = context.userPrefsDataStore.data.map { prefs ->
@@ -60,7 +62,8 @@ class UserPreferencesRepository(private val context: Context) {
             autoLockSeconds = prefs[Keys.AUTO_LOCK_SECONDS] ?: 300,
             largeTextEnabled = prefs[Keys.LARGE_TEXT_ENABLED] ?: false,
             reducedMotionEnabled = prefs[Keys.REDUCED_MOTION_ENABLED] ?: false,
-            notificationsEnabled = prefs[Keys.NOTIFICATIONS_ENABLED] ?: false
+            notificationsEnabled = prefs[Keys.NOTIFICATIONS_ENABLED] ?: false,
+            simpleModeEnabled = prefs[Keys.SIMPLE_MODE_ENABLED] ?: false
         )
     }
 
@@ -98,5 +101,9 @@ class UserPreferencesRepository(private val context: Context) {
 
     suspend fun setNotificationsEnabled(enabled: Boolean) {
         context.userPrefsDataStore.edit { it[Keys.NOTIFICATIONS_ENABLED] = enabled }
+    }
+
+    suspend fun setSimpleModeEnabled(enabled: Boolean) {
+        context.userPrefsDataStore.edit { it[Keys.SIMPLE_MODE_ENABLED] = enabled }
     }
 }
