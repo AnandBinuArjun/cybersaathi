@@ -3,6 +3,7 @@ package com.cybersaathi.app
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.view.WindowManager
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
@@ -40,9 +41,17 @@ class MainActivity : FragmentActivity() {
             val onboardingState by onboardingViewModel.uiState.collectAsState()
 
             LaunchedEffect(vaultUnlockedState, lastInteractionEpochMs, prefs.autoLockSeconds) {
-                if (vaultUnlockedState && prefs.autoLockSeconds > 0) {
-                    delay(prefs.autoLockSeconds * 1000L)
-                    vaultUnlockedState = false
+                if (vaultUnlockedState) {
+                    window.setFlags(
+                        WindowManager.LayoutParams.FLAG_SECURE,
+                        WindowManager.LayoutParams.FLAG_SECURE
+                    )
+                    if (prefs.autoLockSeconds > 0) {
+                        delay(prefs.autoLockSeconds * 1000L)
+                        vaultUnlockedState = false
+                    }
+                } else {
+                    window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
                 }
             }
             val darkTheme = when (prefs.themeMode) {

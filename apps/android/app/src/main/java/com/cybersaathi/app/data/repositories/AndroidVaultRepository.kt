@@ -60,13 +60,27 @@ class AndroidVaultRepository(context: Context) {
             DecryptedVaultEntry(
                 id = rec.id,
                 createdAtEpochMs = rec.createdAtEpochMs,
-                resolved = rec.resolved,
+                resolved = payload.resolved,
                 payload = payload
             )
         }
     }
 
-    fun markResolved(id: String, resolved: Boolean) = db.markResolved(id, resolved)
+    fun markResolved(id: String, resolved: Boolean): Result<Unit> = runCatching {
+        val existing = db.getById(id) ?: throw IllegalStateException("Vault record not found.")
+        val plaintext = AndroidVaultManager.decrypt(existing.ciphertextB64, existing.ivB64)
+        val updatedPayload = json.decodeFromString<VaultEntryPayload>(plaintext).copy(resolved = resolved)
+        val (newCiphertext, newIv) = AndroidVaultManager.encrypt(json.encodeToString(updatedPayload))
+        db.insertOrReplace(
+            existing.copy(
+                riskLevel = "ENCRYPTED",
+                category = "ENCRYPTED",
+                resolved = false,
+                ciphertextB64 = newCiphertext,
+                ivB64 = newIv
+            )
+        )
+    }
 
     fun deleteEntry(id: String) = db.deleteById(id)
 

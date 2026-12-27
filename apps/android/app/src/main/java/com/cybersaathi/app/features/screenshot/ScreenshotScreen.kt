@@ -50,6 +50,7 @@ import com.cybersaathi.app.core.designsystem.MidnightNavy
 import com.cybersaathi.app.data.ocr.ImagePreprocessor
 import com.cybersaathi.app.data.ocr.ImageValidator
 import com.cybersaathi.app.data.ocr.LocalLanguageManager
+import com.cybersaathi.app.data.ocr.OcrDownloadState
 import com.cybersaathi.app.domain.models.LanguageCode
 import com.cybersaathi.app.domain.ocr.OcrLanguage
 import com.cybersaathi.app.features.scanner.AssessmentResultCardView
@@ -178,7 +179,46 @@ fun ScreenshotScreen(
 
             LocalLanguageManager.statusMessage(state.ocrLanguage, isMl)?.let { note ->
                 Surface(color = ElevatedSurface, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
-                    Text(text = note, color = KingfisherOrange, fontSize = 12.sp, modifier = Modifier.padding(10.dp))
+                    Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(text = note, color = KingfisherOrange, fontSize = 12.sp)
+                        val malStatus = state.malayalamModelStatus
+                        if (malStatus != null && !malStatus.isInstalled) {
+                            when (val dl = state.downloadState) {
+                                is OcrDownloadState.Downloading -> {
+                                    LinearProgressIndicator(
+                                        progress = { dl.progressPercent / 100f },
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
+                                    Text(
+                                        text = if (isMl) "ഡൗൺലോഡ് ചെയ്യുന്നു: ${dl.progressPercent}%" else "Downloading Malayalam OCR (~4.2 MB): ${dl.progressPercent}%",
+                                        fontSize = 11.sp
+                                    )
+                                }
+                                else -> {
+                                    OutlinedButton(onClick = { screenshotViewModel.downloadMalayalamModel() }) {
+                                        Text(
+                                            if (isMl) "മലയാളം OCR മോഡൽ ഡൗൺലോഡ് ചെയ്യുക (~4.2 MB)" else "Download Malayalam OCR (~4.2 MB)",
+                                            fontSize = 11.sp
+                                        )
+                                    }
+                                    if (dl is OcrDownloadState.Failed) {
+                                        Text(text = dl.reason, color = CriticalWarning, fontSize = 11.sp)
+                                    }
+                                }
+                            }
+                        } else if (malStatus?.isInstalled == true) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text(
+                                    text = if (isMl) "മലയാളം OCR തയ്യാറാണ് (v${malStatus.version})" else "Malayalam OCR installed (v${malStatus.version})",
+                                    color = AquaMint,
+                                    fontSize = 11.sp
+                                )
+                                OutlinedButton(onClick = { screenshotViewModel.deleteMalayalamModel() }) {
+                                    Text(if (isMl) "നീക്കം ചെയ്യുക" else "Remove Model", fontSize = 10.sp)
+                                }
+                            }
+                        }
+                    }
                 }
             }
 

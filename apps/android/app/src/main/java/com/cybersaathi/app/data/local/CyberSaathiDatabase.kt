@@ -23,7 +23,7 @@ class CyberSaathiDatabase(context: Context) : SQLiteOpenHelper(
     context,
     "cybersaathi_encrypted_vault.db",
     null,
-    2
+    3
 ) {
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
@@ -42,11 +42,11 @@ class CyberSaathiDatabase(context: Context) : SQLiteOpenHelper(
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        if (oldVersion < 2) {
+        if (oldVersion < 3) {
             // Safely scrub legacy plaintext metadata columns while preserving encrypted ciphertext/iv rows
             db.beginTransaction()
             try {
-                db.execSQL("UPDATE encrypted_assessments SET risk_level = 'ENCRYPTED', category = 'ENCRYPTED'")
+                db.execSQL("UPDATE encrypted_assessments SET risk_level = 'ENCRYPTED', category = 'ENCRYPTED', resolved = 0")
                 db.setTransactionSuccessful()
             } finally {
                 db.endTransaction()
@@ -98,6 +98,24 @@ class CyberSaathiDatabase(context: Context) : SQLiteOpenHelper(
     fun markResolved(id: String, resolved: Boolean) {
         val values = ContentValues().apply { put("resolved", if (resolved) 1 else 0) }
         writableDatabase.update("encrypted_assessments", values, "id = ?", arrayOf(id))
+    }
+
+    fun getById(id: String): EncryptedAssessmentRecord? {
+        readableDatabase.rawQuery(
+            "SELECT id, created_at_ms, risk_level, category, resolved, ciphertext_b64, iv_b64 FROM encrypted_assessments WHERE id = ? LIMIT 1",
+            arrayOf(id)
+        ).use { cursor ->
+            if (!cursor.moveToFirst()) return null
+            return EncryptedAssessmentRecord(
+                id = cursor.getString(0),
+                createdAtEpochMs = cursor.getLong(1),
+                riskLevel = cursor.getString(2),
+                category = cursor.getString(3),
+                resolved = cursor.getInt(4) == 1,
+                ciphertextB64 = cursor.getString(5),
+                ivB64 = cursor.getString(6)
+            )
+        }
     }
 
     fun deleteById(id: String) {

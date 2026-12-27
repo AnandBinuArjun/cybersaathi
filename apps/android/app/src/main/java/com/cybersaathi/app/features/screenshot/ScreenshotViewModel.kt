@@ -4,7 +4,11 @@ import android.app.Application
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.cybersaathi.app.data.ocr.AndroidOcrRepository
+import com.cybersaathi.app.data.ocr.OcrDownloadState
+import com.cybersaathi.app.data.ocr.OcrEngineFactory
+import com.cybersaathi.app.data.ocr.OcrModelInstaller
+import com.cybersaathi.app.data.ocr.OcrModelManager
+import com.cybersaathi.app.data.ocr.OcrModelStatus
 import com.cybersaathi.app.domain.detection.RedactionEngine
 import com.cybersaathi.app.domain.detection.RiskEngine
 import com.cybersaathi.app.domain.models.AssessmentResult
@@ -27,15 +31,50 @@ data class ScreenshotUiState(
     val ocrResult: OcrResult? = null,
     val editableText: String = "",
     val errorMessage: String? = null,
-    val assessmentResult: AssessmentResult? = null
+    val assessmentResult: AssessmentResult? = null,
+    val malayalamModelStatus: OcrModelStatus? = null,
+    val downloadState: OcrDownloadState = OcrDownloadState.Idle
 )
 
 class ScreenshotViewModel(application: Application) : AndroidViewModel(application) {
-    private val ocrRepository = AndroidOcrRepository(application.applicationContext)
-    private val _uiState = MutableStateFlow(ScreenshotUiState())
+    private val appContext = application.applicationContext
+    private val modelManager = OcrModelManager(appContext)
+    private val modelInstaller = OcrModelInstaller(appContext)
+    private val _uiState = MutableStateFlow(
+        ScreenshotUiState(malayalamModelStatus = modelManager.getMalayalamModelStatus())
+    )
     val uiState: StateFlow<ScreenshotUiState> = _uiState.asStateFlow()
 
     private var activeOcrJob: Job? = null
+    private var activeDownloadJob: Job? = null
+
+    fun refreshModelStatus() {
+        _uiState.update { it.copy(malayalamModelStatus = modelManager.getMalayalamModelStatus()) }
+    }
+
+    fun downloadMalayalamModel() {
+        activeDownloadJob?.cancel()
+        activeDownloadJob = viewModelScope.launch {
+            modelInstaller.downloadMalayalamModel().collect { dl ->
+                _uiState.update {
+                    it.copy(
+                        downloadState = dl,
+                        malayalamModelStatus = modelManager.getMalayalamModelStatus()
+                    )
+                }
+            }
+        }
+    }
+
+    fun deleteMalayalamModel() {
+        modelManager.deleteMalayalamModel()
+        _uiState.update {
+            it.copy(
+                malayalamModelStatus = modelManager.getMalayalamModelStatus(),
+                downloadState = OcrDownloadState.Idle
+            )
+        }
+    }
 
     fun selectImage(uri: Uri?) {
         activeOcrJob?.cancel()
@@ -89,7 +128,8 @@ class ScreenshotViewModel(application: Application) : AndroidViewModel(applicati
             _uiState.update {
                 it.copy(isProcessing = true, errorMessage = null, assessmentResult = null)
             }
-            val result = ocrRepository.recognize(
+            val engine = OcrEngineFactory.forLanguage(appContext, current.ocrLanguage)
+            val result = engine.recognize(
                 imageUriString = uri.toString(),
                 rotationDegrees = current.rotationDegrees,
                 enhanceContrast = current.enhanceContrast,

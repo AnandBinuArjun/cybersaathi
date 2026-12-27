@@ -51,6 +51,7 @@ fun ScannerScreen(
     onOpenEmergency: () -> Unit,
     onSaveToVault: ((AssessmentResult) -> Unit)? = null,
     onOpenExplain: ((AssessmentResult) -> Unit)? = null,
+    onOpenFollowUp: (() -> Unit)? = null,
 ) {
     var inputText by remember { mutableStateOf(sharedText ?: "") }
     var result by remember { mutableStateOf<AssessmentResult?>(null) }
@@ -155,7 +156,8 @@ fun ScannerScreen(
                 },
                 onOpenEmergency = onOpenEmergency,
                 onSaveToVault = onSaveToVault,
-                onOpenExplain = onOpenExplain
+                onOpenExplain = onOpenExplain,
+                onOpenFollowUp = onOpenFollowUp
             )
         }
     }
@@ -169,6 +171,7 @@ fun AssessmentResultCardView(
     onOpenEmergency: () -> Unit,
     onSaveToVault: ((AssessmentResult) -> Unit)? = null,
     onOpenExplain: ((AssessmentResult) -> Unit)? = null,
+    onOpenFollowUp: (() -> Unit)? = null,
 ) {
     val badgeColor = when (result.riskLevel) {
         RiskLevel.CRITICAL, RiskLevel.HIGH -> CriticalWarning
@@ -251,6 +254,20 @@ fun AssessmentResultCardView(
                     }
                 }
             }
+
+            if (onOpenFollowUp != null && result.riskLevel != RiskLevel.LOW_OBSERVED_RISK) {
+                OutlinedButton(onClick = onOpenFollowUp, modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        if (displayLanguage == LanguageCode.ML) "നിങ്ങൾ ഇതിനോട് പ്രതികരിച്ചിട്ടുണ്ടോ?" else "Have you already interacted with this?",
+                        fontSize = 12.sp
+                    )
+                }
+            }
+
+            com.cybersaathi.app.features.feedback.BetaFeedbackCard(
+                riskCategory = result.category,
+                language = displayLanguage
+            )
         }
     }
 }

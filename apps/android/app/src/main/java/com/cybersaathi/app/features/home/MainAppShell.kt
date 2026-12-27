@@ -382,7 +382,8 @@ fun CyberSaathiAppRoot(
                     onOpenExplain = { res ->
                         explainTarget = res
                         navigateTo(AppDestination.Explain)
-                    }
+                    },
+                    onOpenFollowUp = { navigateTo(AppDestination.IncidentFollowUp) }
                 )
                 AppDestination.ScanScreenshot -> ScreenshotScreen(
                     sharedImageUri = sharedImageUri,
@@ -412,7 +413,8 @@ fun CyberSaathiAppRoot(
                     onOpenExplain = { res ->
                         explainTarget = res
                         navigateTo(AppDestination.Explain)
-                    }
+                    },
+                    onOpenFollowUp = { navigateTo(AppDestination.IncidentFollowUp) }
                 )
                 AppDestination.Explain -> SaathiExplainScreen(
                     result = explainTarget,
@@ -431,6 +433,11 @@ fun CyberSaathiAppRoot(
                     initialImageUri = redactImageUri
                 )
                 AppDestination.Emergency -> EmergencyScreen(language = language)
+                AppDestination.IncidentFollowUp -> com.cybersaathi.app.features.followup.IncidentFollowUpScreen(
+                    language = language,
+                    onOpenEmergency = { navigateTo(AppDestination.Emergency) },
+                    onBack = { destination = previousDestination }
+                )
                 AppDestination.Vault -> VaultScreen(
                     language = language,
                     isUnlocked = vaultUnlocked,
@@ -584,14 +591,12 @@ private fun SimpleModeHomeScreen(
 ) {
     val context = LocalContext.current
     val isMl = language == LanguageCode.ML
-    var tts by remember { mutableStateOf<TextToSpeech?>(null) }
+    val voiceManager = remember { com.cybersaathi.app.features.voice.OfflineVoiceManager(context) }
+    var voiceNotice by remember { mutableStateOf<String?>(null) }
 
     DisposableEffect(Unit) {
-        val engine = TextToSpeech(context) { }
-        tts = engine
         onDispose {
-            engine.stop()
-            engine.shutdown()
+            voiceManager.shutdown()
         }
     }
 
@@ -604,19 +609,34 @@ private fun SimpleModeHomeScreen(
             fontWeight = FontWeight.ExtraBold,
             fontSize = 26.sp
         )
-        OutlinedButton(
-            onClick = {
-                val guidance = if (isMl) {
-                    "ഒരിക്കലും ഒടിപി, പിൻ, പാസ്‌വേഡ് എന്നിവ ആരുമായും പങ്കിടരുത്."
-                } else {
-                    "Never share your OTP, PIN, or password with anyone. Tap Check a Message to verify."
-                }
-                tts?.language = if (isMl) Locale("ml", "IN") else Locale.ENGLISH
-                tts?.speak(guidance, TextToSpeech.QUEUE_FLUSH, null, "cybersaathi_simple")
-            },
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text(if (isMl) "സുരക്ഷാ നിർദ്ദേശം കേൾക്കുക" else "Read Safety Tip Aloud", fontSize = 15.sp)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            OutlinedButton(
+                onClick = {
+                    val guidance = if (isMl) {
+                        "ഒരിക്കലും ഒടിപി, പിൻ, പാസ്‌വേഡ് എന്നിവ ആരുമായും പങ്കിടരുത്."
+                    } else {
+                        "Never share your OTP, PIN, or password with anyone. Tap Check a Message to verify."
+                    }
+                    val status = voiceManager.speakProtectiveGuidance(
+                        guidanceText = guidance,
+                        language = language,
+                        privateMode = true
+                    )
+                    voiceNotice = if (isMl) status.statusMessageMl else status.statusMessageEn
+                },
+                modifier = Modifier.weight(2f)
+            ) {
+                Text(if (isMl) "സുരക്ഷാ നിർദ്ദേശം കേൾക്കുക" else "Read Safety Tip Aloud", fontSize = 14.sp)
+            }
+            OutlinedButton(
+                onClick = { voiceManager.stop() },
+                modifier = Modifier.weight(1f)
+            ) {
+                Text(if (isMl) "നിർത്തുക" else "Stop", fontSize = 14.sp)
+            }
+        }
+        voiceNotice?.let { notice ->
+            Text(text = notice, color = AquaMint, fontSize = 12.sp)
         }
 
         Button(
