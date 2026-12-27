@@ -1,0 +1,14 @@
+<resources>
+    <string name="app_name">CyberSaathi</string>
+    <string name="tagline">Check the scam. Keep your privacy.</string>
+    <string name="hero_title">Not sure if it\'s a scam?</string>
+    <string name="hero_subtitle">Check it before you act. Processed locally on your device.</string>
+    <string name="check_for_scam">Check for Scam</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_scan">Scan</string>
+    <string name="nav_assistant">Saathi AI</string>
+    <string name="nav_protect">Protect</string>
+    <string name="nav_profile">Profile</string>
+    <string name="private_mode_on">Private Mode: On-Device</string>
+    <string name="emergency_help">I Need Help</string>
+</resources>

@@ -1,0 +1,14 @@
+{
+  "contract_version": "2.0.0",
+  "risk_levels": [
+    "LOW_OBSERVED_RISK",
+    "CAUTION",
+    "SUSPICIOUS",
+    "HIGH",
+    "CRITICAL",
+    "INSUFFICIENT_INFO"
+  ],
+  "confidence_levels": ["LOW", "MODERATE", "HIGH"],
+  "supported_languages": ["en", "ml"],
+  "supported_regions": ["IN", "GB", "AE"]
+}

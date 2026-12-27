@@ -1,0 +1,14 @@
+<resources>
+    <string name="app_name">CyberSaathi</string>
+    <string name="tagline">തട്ടിപ്പുകൾ തിരിച്ചറിയാം. സ്വകാര്യത സംരക്ഷിക്കാം.</string>
+    <string name="hero_title">ഇത് തട്ടിപ്പാണോ എന്ന് സംശയമുണ്ടോ?</string>
+    <string name="hero_subtitle">പ്രവർത്തിക്കുന്നതിന് മുമ്പ് നിങ്ങളുടെ ഫോണിൽ തന്നെ പരിശോധിക്കുക.</string>
+    <string name="check_for_scam">തട്ടിപ്പ് പരിശോധിക്കുക</string>
+    <string name="nav_home">ഹോം</string>
+    <string name="nav_scan">സ്കാൻ</string>
+    <string name="nav_assistant">സാത്തി AI</string>
+    <string name="nav_protect">സുരക്ഷ</string>
+    <string name="nav_profile">പ്രൊഫൈൽ</string>
+    <string name="private_mode_on">പ്രൈവറ്റ് മോഡ്: ഫോണിൽ തന്നെ</string>
+    <string name="emergency_help">സഹായം വേണം</string>
+</resources>
