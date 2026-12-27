@@ -55,6 +55,13 @@ class MainActivity : ComponentActivity() {
                     },
                     onPrivateModeChange = { enabled ->
                         settingsViewModel.setPrivateMode(enabled)
+                    },
+                    preferences = prefs,
+                    onThemeChange = { mode ->
+                        settingsViewModel.setThemeMode(mode)
+                    },
+                    onAutoLockChange = { sec ->
+                        settingsViewModel.setAutoLockSeconds(sec)
                     }
                 )
             }

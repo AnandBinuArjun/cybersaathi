@@ -66,23 +66,37 @@ fun CyberSaathiAppRoot(
     onCompleteOnboarding: (String) -> Unit = {},
     onLanguageChange: (String) -> Unit = {},
     onPrivateModeChange: (Boolean) -> Unit = {},
+    preferences: com.cybersaathi.app.data.preferences.UserPreferences = com.cybersaathi.app.data.preferences.UserPreferences(),
+    onThemeChange: (com.cybersaathi.app.data.preferences.ThemeMode) -> Unit = {},
+    onAutoLockChange: (Int) -> Unit = {},
 ) {
     var selectedTab by remember { mutableIntStateOf(0) }
-    var language by remember { mutableStateOf(LanguageCode.EN) }
-    var onboardingDone by remember { mutableStateOf(false) }
+    var scanMode by remember { mutableIntStateOf(0) } // 0 = Message, 1 = Website/QR
+    var protectMode by remember { mutableIntStateOf(0) } // 0 = Before You Pay, 1 = Privacy Check, 2 = Emergency
+    var language by remember(languageCode) {
+        mutableStateOf(if (languageCode == LanguageCode.ML.code) LanguageCode.ML else LanguageCode.EN)
+    }
+    var onboardingDone by remember(onboardingCompleted) { mutableStateOf(onboardingCompleted) }
 
     LaunchedEffect(sharedText, sharedImageUri) {
         if (!sharedText.isNullOrBlank() || sharedImageUri != null) {
             onboardingDone = true
             selectedTab = 1 // Jump straight to Scan review when shared from another app
+            scanMode = 0
         }
     }
 
     if (!onboardingDone) {
         OnboardingScreen(
             language = language,
-            onSelectLanguage = { language = it },
-            onComplete = { onboardingDone = true }
+            onSelectLanguage = {
+                language = it
+                onLanguageChange(it.code)
+            },
+            onComplete = {
+                onboardingDone = true
+                onCompleteOnboarding(language.code)
+            }
         )
         return
     }
@@ -111,7 +125,7 @@ fun CyberSaathiAppRoot(
                 actions = {
                     Surface(color = ElevatedSurface, shape = RoundedCornerShape(50)) {
                         Text(
-                            text = "Private Mode",
+                            text = if (privateMode) "Private Mode" else "Balanced",
                             color = AquaMint,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
@@ -141,19 +155,91 @@ fun CyberSaathiAppRoot(
                     onStartScan = { selectedTab = 1 },
                     onOpenEmergency = { selectedTab = 3 }
                 )
-                1 -> ScannerScreen(
-                    sharedText = sharedText,
-                    sharedImageUri = sharedImageUri,
-                    language = language,
-                    onLanguageChange = { language = it },
-                    onClearShared = onClearShared,
-                    onOpenEmergency = { selectedTab = 3 }
-                )
+                1 -> {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                    ) {
+                        val isMl = language == LanguageCode.ML
+                        androidx.compose.material3.FilterChip(
+                            selected = scanMode == 0,
+                            onClick = { scanMode = 0 },
+                            label = { Text(if (isMl) "സന്ദേശം" else "Message") }
+                        )
+                        androidx.compose.material3.FilterChip(
+                            selected = scanMode == 1,
+                            onClick = { scanMode = 1 },
+                            label = { Text(if (isMl) "വെബ്സൈറ്റ് / QR" else "Website / QR") }
+                        )
+                    }
+                    if (scanMode == 0) {
+                        ScannerScreen(
+                            sharedText = sharedText,
+                            sharedImageUri = sharedImageUri,
+                            language = language,
+                            onLanguageChange = {
+                                language = it
+                                onLanguageChange(it.code)
+                            },
+                            onClearShared = onClearShared,
+                            onOpenEmergency = {
+                                selectedTab = 3
+                                protectMode = 2
+                            }
+                        )
+                    } else {
+                        com.cybersaathi.app.features.qr.QrAndUrlScreen(
+                            language = language,
+                            onToggleLanguage = {
+                                val next = if (language == LanguageCode.EN) LanguageCode.ML else LanguageCode.EN
+                                language = next
+                                onLanguageChange(next.code)
+                            },
+                            onOpenEmergency = {
+                                selectedTab = 3
+                                protectMode = 2
+                            }
+                        )
+                    }
+                }
                 2 -> LocalAssistantScreen(language = language)
-                3 -> EmergencyAndProtectScreen(language = language)
-                4 -> ProfileAndPrivacyScreen(
-                    language = language,
-                    onLanguageChange = { language = it }
+                3 -> {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                    ) {
+                        val isMl = language == LanguageCode.ML
+                        androidx.compose.material3.FilterChip(
+                            selected = protectMode == 0,
+                            onClick = { protectMode = 0 },
+                            label = { Text(if (isMl) "പേയ്‌മെന്റ്" else "Pay Check") }
+                        )
+                        androidx.compose.material3.FilterChip(
+                            selected = protectMode == 1,
+                            onClick = { protectMode = 1 },
+                            label = { Text(if (isMl) "പ്രൈവസി" else "Privacy") }
+                        )
+                        androidx.compose.material3.FilterChip(
+                            selected = protectMode == 2,
+                            onClick = { protectMode = 2 },
+                            label = { Text(if (isMl) "അടിയന്തര സഹായം" else "Emergency") }
+                        )
+                    }
+                    when (protectMode) {
+                        0 -> com.cybersaathi.app.features.beforeyoupay.BeforeYouPayScreen(language = language)
+                        1 -> com.cybersaathi.app.features.privacycheck.PrivacyCheckScreen(language = language)
+                        else -> com.cybersaathi.app.features.emergency.EmergencyScreen(language = language)
+                    }
+                }
+                4 -> com.cybersaathi.app.features.settings.SettingsScreen(
+                    preferences = preferences,
+                    onLanguageChange = { code ->
+                        language = if (code == LanguageCode.ML.code) LanguageCode.ML else LanguageCode.EN
+                        onLanguageChange(code)
+                    },
+                    onThemeChange = onThemeChange,
+                    onPrivateModeChange = onPrivateModeChange,
+                    onAutoLockChange = onAutoLockChange
                 )
             }
         }

@@ -176,7 +176,7 @@ fun AssessmentResultCardView(
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Surface(color = badgeColor, shape = RoundedCornerShape(50)) {
                 Text(
-                    text = result.riskLevel.name,
+                    text = localizedRiskLabel(result.riskLevel, displayLanguage),
                     color = MidnightNavy,
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 12.sp,
@@ -222,5 +222,17 @@ fun AssessmentResultCardView(
                 }
             }
         }
+    }
+}
+
+private fun localizedRiskLabel(level: RiskLevel, language: LanguageCode): String {
+    val isMl = language == LanguageCode.ML
+    return when (level) {
+        RiskLevel.CRITICAL -> if (isMl) "ഗുരുതരമായ മുന്നറിയിപ്പ്" else "Critical warning"
+        RiskLevel.HIGH -> if (isMl) "ഉയർന്ന അപകടസാധ്യത" else "High risk"
+        RiskLevel.SUSPICIOUS -> if (isMl) "സംശയാസ്പദം" else "Suspicious"
+        RiskLevel.CAUTION -> if (isMl) "ജാഗ്രത പാലിക്കുക" else "Caution"
+        RiskLevel.LOW_OBSERVED_RISK -> if (isMl) "കുറഞ്ഞ അപകടസാധ്യത" else "Low observed risk"
+        RiskLevel.INSUFFICIENT_INFO -> if (isMl) "കൂടുതൽ വിവരങ്ങൾ ആവശ്യമാണ്" else "Insufficient info"
     }
 }
