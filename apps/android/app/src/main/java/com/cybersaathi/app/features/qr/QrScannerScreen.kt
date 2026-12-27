@@ -47,6 +47,7 @@ import com.google.mlkit.vision.barcode.BarcodeScanning
 import com.google.mlkit.vision.common.InputImage
 import java.util.concurrent.Executors
 
+@OptIn(androidx.camera.core.ExperimentalGetImage::class)
 @Composable
 fun QrAndUrlScreen(
     language: LanguageCode,
