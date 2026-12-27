@@ -3,6 +3,7 @@ import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getMessages } from "next-intl/server";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
+import { SwRegistrar } from "@/components/layout/SwRegistrar";
 import { ThemeProvider } from "@/components/layout/ThemeProvider";
 import { PrivacyProvider } from "@/lib/privacy/PrivacyProvider";
 import { VaultProvider } from "@/lib/vault/VaultProvider";
@@ -55,6 +56,7 @@ export default async function RootLayout({
           <PrivacyProvider>
             <VaultProvider>
               <NextIntlClientProvider locale={locale} messages={messages}>
+                <SwRegistrar />
                 <Navbar />
                 <main className="flex-1">{children}</main>
                 <Footer />

@@ -1,8 +1,8 @@
 import { decryptJsonPayload, deriveVaultKey } from "@/lib/crypto/vaultCrypto";
 import {
-  clearAllEncryptedRecords,
+  atomicSwapRecords,
   listEncryptedRecords,
-  saveEncryptedRecord,
+  writeNamespaceSnapshot,
   type EncryptedVaultRecord,
 } from "@/lib/storage/encryptedVaultDb";
 import { validateBackupBundle } from "./backupValidator";
@@ -29,14 +29,14 @@ function fromB64(b64: string): Uint8Array {
 }
 
 /**
- * Verify and stage an encrypted backup in memory WITHOUT modifying active IndexedDB.
- * Fails if validation fails, credential is wrong, or any record fails AES-256-GCM decryption.
+ * Verify and stage an encrypted backup into the staging namespace WITHOUT touching active records.
  */
 export async function stageAndVerifyBackupRestore(
   bundle: EncryptedBackupBundle,
   credential: string,
   credentialType: "passphrase" | "recoveryKey",
-  iterations = 600_000
+  iterations = 600_000,
+  persistStaging = false
 ): Promise<StagedRestorePreview> {
   const validation = validateBackupBundle(bundle);
   if (!validation.valid) {
@@ -70,6 +70,15 @@ export async function stageAndVerifyBackupRestore(
     decryptedEntries.push(entry);
   }
 
+  if (persistStaging && typeof indexedDB !== "undefined") {
+    await writeNamespaceSnapshot({
+      ns: "staging",
+      meta: bundle.meta,
+      records: bundle.records,
+      updatedAt: new Date().toISOString(),
+    });
+  }
+
   return {
     bundle,
     recordCount: decryptedEntries.length,
@@ -79,31 +88,21 @@ export async function stageAndVerifyBackupRestore(
 }
 
 /**
- * Commit a verified staged restore with automatic rollback if any storage write fails.
+ * Crash-safe atomic swap using single IndexedDB transaction + rollback snapshot.
  */
-export async function commitStagedRestore(
-  preview: StagedRestorePreview
-): Promise<void> {
+export async function commitStagedRestore(preview: StagedRestorePreview): Promise<void> {
   const previousMeta: VaultMeta | null = await loadVaultMeta().catch(() => null);
   const previousRecords: EncryptedVaultRecord[] = await listEncryptedRecords().catch(() => []);
 
-  try {
-    await saveVaultMeta(preview.bundle.meta);
-    await clearAllEncryptedRecords();
-    for (const rec of preview.bundle.records) {
-      await saveEncryptedRecord(rec);
-    }
-  } catch (err) {
-    // Automatic rollback to preserve original vault data
-    try {
-      if (previousMeta) await saveVaultMeta(previousMeta);
-      await clearAllEncryptedRecords();
-      for (const oldRec of previousRecords) {
-        await saveEncryptedRecord(oldRec);
+  const rollbackSnap = previousMeta
+    ? {
+        ns: "rollback" as const,
+        meta: previousMeta,
+        records: previousRecords,
+        updatedAt: new Date().toISOString(),
       }
-    } catch {
-      // Best-effort rollback
-    }
-    throw err;
-  }
+    : null;
+
+  await atomicSwapRecords(preview.bundle.records, rollbackSnap);
+  await saveVaultMeta(preview.bundle.meta);
 }

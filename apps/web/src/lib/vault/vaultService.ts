@@ -258,14 +258,3 @@ export async function exportEncryptedBackup(): Promise<EncryptedBackupBundle> {
     records,
   };
 }
-
-export async function importEncryptedBackup(bundle: EncryptedBackupBundle): Promise<void> {
-  if (bundle.format !== "cybersaathi-encrypted-backup-v1" || !bundle.meta?.passphraseWrappedMck) {
-    throw new Error("Invalid CyberSaathi encrypted backup file.");
-  }
-  await saveVaultMeta(bundle.meta);
-  await clearAllEncryptedRecords();
-  for (const rec of bundle.records) {
-    await saveEncryptedRecord(rec);
-  }
-}

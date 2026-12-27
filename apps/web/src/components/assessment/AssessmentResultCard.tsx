@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { useTranslations } from "next-intl";
+import enMessages from "../../../messages/en.json";
+import mlMessages from "../../../messages/ml.json";
 import {
   AlertOctagon,
   AlertTriangle,
@@ -23,6 +24,9 @@ import {
 } from "lucide-react";
 import type { AssessmentResponse, LanguageCode, RiskLevel } from "@/lib/types";
 import { KingfisherMark } from "@/components/brand/KingfisherMark";
+import { HighlightedMessage } from "@/components/explain/HighlightedMessage";
+import { checkExternalUrlReputation } from "@/lib/api";
+import { usePrivacy } from "@/lib/privacy/PrivacyProvider";
 import { useVault } from "@/lib/vault/VaultProvider";
 
 interface Props {
@@ -51,10 +55,30 @@ export function AssessmentResultCard({
   onDelete,
   onReset,
 }: Props) {
-  const t = useTranslations("results");
+  const resDict = result.language === "ml" ? mlMessages.results : enMessages.results;
+  const t = (key: string): string => {
+    const parts = key.split(".");
+    let cur: unknown = resDict;
+    for (const p of parts) {
+      if (cur && typeof cur === "object" && p in (cur as Record<string, unknown>)) {
+        cur = (cur as Record<string, unknown>)[p];
+      } else {
+        return key;
+      }
+    }
+    return typeof cur === "string" ? cur : key;
+  };
   const { status: vaultStatus, saveAssessment } = useVault();
+  const { mode: privacyMode, capabilities } = usePrivacy();
   const [showTech, setShowTech] = useState(false);
   const [savedBanner, setSavedBanner] = useState<string | null>(null);
+  const [repConfirmOpen, setRepConfirmOpen] = useState(false);
+  const [repLoading, setRepLoading] = useState(false);
+  const [repResult, setRepResult] = useState<{
+    queried_url: string;
+    providers: { provider: string; state: string; detail: string }[];
+    disclaimer: string;
+  } | null>(null);
   const style = RISK_STYLE[result.risk_level];
   const nextLang: LanguageCode = result.language === "en" ? "ml" : "en";
 
@@ -155,6 +179,96 @@ export function AssessmentResultCard({
           ))}
         </ol>
       </div>
+
+      {result.redacted_preview && (
+        <HighlightedMessage
+          redactedPreview={result.redacted_preview}
+          language={result.language}
+          isProtectiveOnly={result.category === "SECURITY_AWARENESS"}
+        />
+      )}
+
+      {/* Optional External Reputation Check (URL only, outside Private Mode) */}
+      {result.input_type === "url" && result.url_details && capabilities.externalReputationLookup && (
+        <div className="mt-5 rounded-[18px] border border-[var(--border)] bg-[var(--surface)] p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 className="font-heading text-sm font-bold text-[var(--text-primary)]">
+                External URL Reputation (Optional)
+              </h3>
+              <p className="text-xs text-[var(--text-secondary)]">
+                Checking external reputation shares the domain outside local-only processing.
+              </p>
+            </div>
+            {!repConfirmOpen && !repResult && (
+              <button
+                type="button"
+                onClick={() => setRepConfirmOpen(true)}
+                className="rounded-xl border border-[var(--brand-blue)] bg-[var(--surface-interactive)] px-4 py-2 text-xs font-bold text-[var(--brand-blue-light)]"
+              >
+                Check external reputation
+              </button>
+            )}
+          </div>
+
+          {repConfirmOpen && (
+            <div className="mt-3 space-y-2.5 rounded-xl border border-[var(--brand-orange)]/40 bg-[var(--background-secondary)] p-4 text-xs">
+              <p className="font-semibold text-[var(--text-primary)]">
+                Exact URL to check (sensitive query params stripped):
+              </p>
+              <p className="font-mono-tech break-all text-[var(--brand-mint)]">
+                {result.url_details.normalized_url}
+              </p>
+              <p className="text-[var(--text-secondary)]">
+                Providers: Google Web Risk, VirusTotal, URLhaus.
+              </p>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  disabled={repLoading}
+                  onClick={async () => {
+                    setRepLoading(true);
+                    try {
+                      const out = await checkExternalUrlReputation(
+                        result.url_details!.normalized_url,
+                        result.language,
+                        result.region,
+                        privacyMode
+                      );
+                      setRepResult(out);
+                      setRepConfirmOpen(false);
+                    } finally {
+                      setRepLoading(false);
+                    }
+                  }}
+                  className="rounded-xl bg-[var(--brand-blue)] px-4 py-2 font-bold text-white"
+                >
+                  {repLoading ? "Checking..." : "Confirm & Check"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setRepConfirmOpen(false)}
+                  className="rounded-xl border border-[var(--border)] px-4 py-2 text-[var(--text-secondary)]"
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          )}
+
+          {repResult && (
+            <div className="mt-3 space-y-2 text-xs">
+              {repResult.providers.map((p) => (
+                <div key={p.provider} className="flex items-center justify-between rounded-xl border border-[var(--border-subtle)] bg-[var(--background-secondary)] px-3 py-2">
+                  <span className="font-bold uppercase text-[var(--text-primary)]">{p.provider}</span>
+                  <span className="text-[var(--text-secondary)]">{p.state}: {p.detail}</span>
+                </div>
+              ))}
+              <p className="text-[11px] text-[var(--text-muted)]">{repResult.disclaimer}</p>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* SECTION C — WHY WAS THIS FLAGGED? & WHAT TO AVOID */}
       <div data-testid="assessment-indicators" className="mt-5 grid gap-5 md:grid-cols-2">
