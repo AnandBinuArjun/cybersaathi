@@ -1,4 +1,17 @@
-# CyberSaathi Risk Assessment Engine (`v1.0.0`)
+# CyberSaathi Risk Assessment Engine
+
+## Risk Assessment Pipeline
+
+```mermaid
+flowchart TD
+    Raw["Untrusted Input (Text / URL / QR / OCR Text)"] --> Norm["Unicode NFKC & Whitespace Normalisation"]
+    Norm --> Lang["Language Detection (en / ml / manglish / mixed)"]
+    Lang --> PII["PII Detection & Redaction (OTP, Phone, Aadhaar, PAN, UPI, Email)"]
+    PII --> Sent["Sentence-Level Context & Negation Analysis"]
+    Sent --> Rules["Independent Evidence Groups (Credentials, Recruitment, Coercion, Financial, URL)"]
+    Rules --> Sep["Separate Risk Level vs Evidence Confidence"]
+    Sep --> Out["Bilingual Explanation + Actions + Limitations"]
+```
 
 ## Design Principles
 1. **Transparent & Deterministic:** Does not depend on an LLM. Every indicator maps to an explicit, auditable rule.
@@ -16,10 +29,6 @@
 - **Link & Domain Anomalies:** URL shorteners, IP-address URLs, punycode/IDN homographs (`xn--`), lookalike domains, suspicious TLDs, or mismatched display/target domains.
 - **Recruitment & Job Fraud:** Unsolicited job offers with high pay, immediate hiring without interview, and requests for registration/training/visa fees.
 
-## Output Contract
-Every assessment returns:
-- `assessment_id`, `access_token`, `risk_level`, `confidence`, `category`
-- `summary`, `indicators` (with `type`, `severity`, `description`), `conflicting_evidence`, `missing_information`
-- `recommended_actions`, `actions_to_avoid`, `official_resources`, `limitations`
-- `redacted_preview` (showing masked PII if detected)
-- `analyzed_at`, `engine_version`, `source_availability`
+## Sample Output
+
+![CyberSaathi Assessment Result](screenshots/web-assessment.png)
