@@ -60,6 +60,12 @@ fun CyberSaathiAppRoot(
     sharedText: String?,
     sharedImageUri: Uri?,
     onClearShared: () -> Unit,
+    onboardingCompleted: Boolean = false,
+    languageCode: String = "en",
+    privateMode: Boolean = true,
+    onCompleteOnboarding: (String) -> Unit = {},
+    onLanguageChange: (String) -> Unit = {},
+    onPrivateModeChange: (Boolean) -> Unit = {},
 ) {
     var selectedTab by remember { mutableIntStateOf(0) }
     var language by remember { mutableStateOf(LanguageCode.EN) }
@@ -84,7 +90,7 @@ fun CyberSaathiAppRoot(
     val navItems = listOf(
         "Home" to Icons.Default.Home,
         "Scan" to Icons.Default.QrCodeScanner,
-        "Saathi AI" to Icons.Default.Bot,
+        "Saathi AI" to Icons.Default.SmartToy,
         "Protect" to Icons.Default.Shield,
         "Profile" to Icons.Default.Person,
     )

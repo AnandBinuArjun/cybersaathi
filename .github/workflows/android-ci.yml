@@ -28,15 +28,49 @@ jobs:
           distribution: temurin
           java-version: "17"
       - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.10.2"
+      - name: Generate and Validate Gradle Wrapper
+        run: |
+          if [ ! -f "./gradlew" ]; then
+            gradle wrapper --gradle-version 8.10.2 --distribution-type bin --no-daemon
+          fi
+          chmod +x ./gradlew
+          ./gradlew --version
       - name: Run Android Lint, Unit Tests & Debug APK Assembly
-        run: gradle lintDebug testDebugUnitTest assembleDebug --no-daemon
+        run: ./gradlew lintDebug testDebugUnitTest assembleDebug --no-daemon
+      - name: Verify Debug APK and Generate SHA-256 Checksum
+        run: |
+          APK_PATH="app/build/outputs/apk/debug/app-debug.apk"
+          if [ ! -f "$APK_PATH" ]; then
+            echo "ERROR: Expected debug APK missing at $APK_PATH"
+            exit 1
+          fi
+          sha256sum "$APK_PATH" > "$APK_PATH.sha256"
+          echo "=== CyberSaathi Android Debug APK ==="
+          echo "Filename: $(basename "$APK_PATH")"
+          echo "Size (bytes): $(wc -c < "$APK_PATH")"
+          echo "SHA-256: $(cat "$APK_PATH.sha256")"
+          echo "Git Commit: ${{ github.sha }}"
+          echo "Build Timestamp (UTC): $(date -u +%Y-%m-%dT%H:%M:%SZ)"
       - name: Upload Debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: CyberSaathi-Android-Debug
+          path: |
+            apps/android/app/build/outputs/apk/debug/app-debug.apk
+            apps/android/app/build/outputs/apk/debug/app-debug.apk.sha256
+          if-no-files-found: error
+      - name: Upload Lint and Unit Test Reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: cybersaathi-debug-apk
-          path: apps/android/app/build/outputs/apk/debug/*.apk
+          name: CyberSaathi-Android-Reports
+          path: |
+            apps/android/app/build/reports/lint-results-debug.html
+            apps/android/app/build/reports/lint-results-debug.xml
+            apps/android/app/build/reports/tests/testDebugUnitTest/
           if-no-files-found: ignore
