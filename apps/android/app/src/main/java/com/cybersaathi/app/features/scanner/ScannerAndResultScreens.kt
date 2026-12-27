@@ -49,6 +49,8 @@ fun ScannerScreen(
     onLanguageChange: (LanguageCode) -> Unit,
     onClearShared: () -> Unit,
     onOpenEmergency: () -> Unit,
+    onSaveToVault: ((AssessmentResult) -> Unit)? = null,
+    onOpenExplain: ((AssessmentResult) -> Unit)? = null,
 ) {
     var inputText by remember { mutableStateOf(sharedText ?: "") }
     var result by remember { mutableStateOf<AssessmentResult?>(null) }
@@ -151,7 +153,9 @@ fun ScannerScreen(
                 onToggleLanguage = {
                     onLanguageChange(if (language == LanguageCode.EN) LanguageCode.ML else LanguageCode.EN)
                 },
-                onOpenEmergency = onOpenEmergency
+                onOpenEmergency = onOpenEmergency,
+                onSaveToVault = onSaveToVault,
+                onOpenExplain = onOpenExplain
             )
         }
     }
