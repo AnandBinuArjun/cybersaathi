@@ -20,8 +20,24 @@ object RedactionExportValidator {
         regions: List<SuggestedRedactionRegion>,
         imageWidth: Int,
         imageHeight: Int
+    ): RedactionExportValidationResult = validate(
+        hasImage = imageUri != null,
+        isProcessing = isProcessing,
+        hasProcessingError = hasProcessingError,
+        regions = regions,
+        imageWidth = imageWidth,
+        imageHeight = imageHeight
+    )
+
+    fun validate(
+        hasImage: Boolean,
+        isProcessing: Boolean,
+        hasProcessingError: Boolean,
+        regions: List<SuggestedRedactionRegion>,
+        imageWidth: Int,
+        imageHeight: Int
     ): RedactionExportValidationResult {
-        if (imageUri == null) {
+        if (!hasImage) {
             return RedactionExportValidationResult(
                 isValid = false,
                 errorMessageEn = "Select a screenshot first.",

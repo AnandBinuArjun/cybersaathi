@@ -17,7 +17,7 @@ permissions:
 
 jobs:
   android-instrumentation:
-    runs-on: macos-14
+    runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: apps/android
@@ -42,12 +42,11 @@ jobs:
       - name: Run Compose UI Instrumentation Tests on Android Emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 33
-          target: google_apis
-          arch: arm64-v8a
-          profile: pixel_6
+          api-level: 29
+          target: default
+          arch: x86_64
           emulator-boot-timeout-seconds: 600
-          emulator-options: -no-snapshot-save -no-window -noaudio -no-boot-anim
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
           disable-animations: true
           working-directory: apps/android
           script: ./gradlew connectedDebugAndroidTest --no-daemon

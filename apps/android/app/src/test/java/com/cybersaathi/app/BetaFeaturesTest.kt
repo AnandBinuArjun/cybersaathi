@@ -68,7 +68,7 @@ class BetaFeaturesTest {
     @Test
     fun redactionExportValidatorRejectsEmptyOrFailedExports() {
         val emptyRegions = RedactionExportValidator.validate(
-            imageUri = Uri.parse("content://test/img.png"),
+            hasImage = true,
             isProcessing = false,
             hasProcessingError = false,
             regions = emptyList(),
@@ -78,7 +78,7 @@ class BetaFeaturesTest {
         assertFalse(emptyRegions.isValid)
 
         val deselected = RedactionExportValidator.validate(
-            imageUri = Uri.parse("content://test/img.png"),
+            hasImage = true,
             isProcessing = false,
             hasProcessingError = false,
             regions = listOf(
@@ -90,7 +90,7 @@ class BetaFeaturesTest {
         assertFalse(deselected.isValid)
 
         val valid = RedactionExportValidator.validate(
-            imageUri = Uri.parse("content://test/img.png"),
+            hasImage = true,
             isProcessing = false,
             hasProcessingError = false,
             regions = listOf(
