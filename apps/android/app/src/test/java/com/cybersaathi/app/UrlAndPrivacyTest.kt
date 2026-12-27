@@ -23,7 +23,7 @@ class UrlAndPrivacyTest {
     fun upiQrPayloadGivesCautionOrLowWithGuidance() {
         val upi = UrlAnalyser.evaluateUrl("upi://pay?pa=merchant@okaxis&pn=Store&am=500", LanguageCode.EN)
         assertEquals(RiskLevel.CAUTION, upi.riskLevel)
-        assertTrue(upi.indicators.any { it.id == "upi_qr_detected" })
+        assertTrue(upi.indicators.any { it.type == "upi_qr_detected" })
     }
 
     @Test
