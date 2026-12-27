@@ -148,7 +148,7 @@ object RiskEngine {
                 Regex("(രജിസ്ട്രേഷൻ ഫീസ്|ട്രെയിനിംഗ് ഫീസ്)", RegexOption.IGNORE_CASE).containsMatchIn(s)
             ) {
                 addHit(
-                    "RECRUITMENT_FEE", "RECRUITMENT_FRAUD", 35,
+                    "RECRUITMENT_FEE", "RECRUITMENT_FRAUD", 40,
                     Indicator(
                         type = if (isUserReport) "RECRUITMENT_FEE_REPORTED" else "RECRUITMENT_FEE_REQUEST",
                         severity = "high",
