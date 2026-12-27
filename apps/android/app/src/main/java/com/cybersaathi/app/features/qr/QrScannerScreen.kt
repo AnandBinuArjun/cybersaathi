@@ -65,6 +65,7 @@ fun QrAndUrlScreen(
     onOpenEmergency: () -> Unit,
     onSaveToVault: ((AssessmentResult) -> Unit)? = null,
     onOpenExplain: ((AssessmentResult) -> Unit)? = null,
+    onOpenFollowUp: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -312,7 +313,8 @@ fun QrAndUrlScreen(
                 onToggleLanguage = onToggleLanguage,
                 onOpenEmergency = onOpenEmergency,
                 onSaveToVault = onSaveToVault,
-                onOpenExplain = onOpenExplain
+                onOpenExplain = onOpenExplain,
+                onOpenFollowUp = onOpenFollowUp
             )
         }
     }
