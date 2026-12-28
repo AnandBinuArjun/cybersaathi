@@ -18,6 +18,8 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    sourceSets.getByName("main").assets.srcDir("../../../packages/localisation/safety")
+
     buildTypes {
         debug {
             isMinifyEnabled = false

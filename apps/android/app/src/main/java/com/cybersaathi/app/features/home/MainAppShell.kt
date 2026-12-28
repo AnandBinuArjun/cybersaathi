@@ -580,6 +580,7 @@ private fun HomeOverviewScreen(
                 Text(if (isMl) "പ്രൈവസി ചെക്ക്" else "Privacy Check", fontSize = 12.sp)
             }
         }
+        com.cybersaathi.app.features.safety.SafetyTools(isMl)
         OutlinedButton(onClick = onOpenVault, modifier = Modifier.fillMaxWidth()) {
             Text(if (isMl) "എൻക്രിപ്റ്റഡ് വോൾട്ട്" else "Open Encrypted Vault", fontSize = 13.sp)
         }
@@ -679,5 +680,6 @@ private fun SimpleModeHomeScreen(
         ) {
             Text(if (isMl) "4. സഹായം വേണം" else "4. I Need Help", fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(vertical = 8.dp))
         }
+        com.cybersaathi.app.features.safety.SafetyTools(isMl)
     }
 }

@@ -163,5 +163,193 @@
   "errors": {
     "generic": "Unable to complete the check right now. Please ensure the CyberSaathi API is running.",
     "emptyInput": "Please enter content to check."
+  },
+  "safetyTools": {
+    "title": "Personal safety tools",
+    "chat": "Check a conversation",
+    "pay": "Before you pay",
+    "learn": "Practise spotting scams",
+    "radar": "India and UK alerts",
+    "clear": "Clear and close",
+    "hint": "Paste up to 10,000 characters, one message per line. Remove private details first. This check uses local phrase matching.",
+    "check": "Review warning signs",
+    "none": "No matching phrases. There is too little evidence to judge this conversation.",
+    "caution": "Check the context of each match. Confirm the request through a contact you already trust.",
+    "verify": "Select anything that applies. Verify the recipient and amount independently. This checklist cannot confirm identity.",
+    "next": "Next exercise",
+    "review": "Official guidance reviewed 28 December 2026. Saved copy, no live feed.",
+    "checking": "Checking…",
+    "invalid": "Unsupported or oversized share. Send text up to 10,000 characters or a smaller JPEG, PNG or WebP image.",
+    "remind": "Set a reminder in your calendar",
+    "lock": "Review your account security",
+    "rules": [
+      {
+        "label": "Urgency",
+        "terms": [
+          "act now",
+          "immediately",
+          "last chance",
+          "urgent payment",
+          "ഉടൻ",
+          "ഇപ്പോൾ തന്നെ",
+          "ippo thanne"
+        ]
+      },
+      {
+        "label": "Secrecy",
+        "terms": [
+          "keep this secret",
+          "do not tell",
+          "don’t tell",
+          "ആരോടും പറയ",
+          "aarodum paraya"
+        ]
+      },
+      {
+        "label": "Claimed authority",
+        "terms": [
+          "digital arrest",
+          "police officer",
+          "customs officer",
+          "സൈബർ പോലീസ്",
+          "ഡിജിറ്റൽ അറസ്റ്റ്"
+        ]
+      },
+      {
+        "label": "Request for credentials",
+        "terms": [
+          "send otp",
+          "share your otp",
+          "tell me your pin",
+          "password please",
+          "ഒടിപി അയ",
+          "otp ayakku",
+          "otp parayu"
+        ]
+      },
+      {
+        "label": "Advance payment",
+        "terms": [
+          "registration fee",
+          "pay first",
+          "processing fee",
+          "advance payment",
+          "മുൻകൂർ",
+          "പണം അയ",
+          "panam ayakku"
+        ]
+      },
+      {
+        "label": "Remote access",
+        "terms": [
+          "install this app",
+          "share your screen",
+          "remote access",
+          "സ്ക്രീൻ ഷെയർ",
+          "ആപ്പ് ഇൻസ്റ്റാൾ"
+        ]
+      },
+      {
+        "label": "Threat",
+        "terms": [
+          "will be blocked",
+          "legal action",
+          "account suspended",
+          "അക്കൗണ്ട് ബ്ലോക്ക്",
+          "കേസ് എടുക്കും"
+        ]
+      },
+      {
+        "label": "Investment promise",
+        "terms": [
+          "guaranteed return",
+          "double your money",
+          "risk free profit",
+          "ഇരട്ടി ലാഭം"
+        ]
+      }
+    ],
+    "payments": [
+      {
+        "question": "I expect to receive money",
+        "advice": "Do not enter a UPI PIN to receive money."
+      },
+      {
+        "question": "Someone sent a QR for a refund",
+        "advice": "Stop and check the refund in the original app."
+      },
+      {
+        "question": "I am being rushed",
+        "advice": "Pause and call a known number independently."
+      },
+      {
+        "question": "I have not verified the recipient",
+        "advice": "Confirm the payee through another channel before paying."
+      },
+      {
+        "question": "A recruiter wants an upfront fee",
+        "advice": "Contact the employer directly before sending anything."
+      }
+    ],
+    "lessons": [
+      {
+        "question": "A caller needs your OTP to prevent a bank freeze.",
+        "options": [
+          "Read the OTP",
+          "Call the bank yourself"
+        ],
+        "answer": 1,
+        "why": "An OTP can authorise an action. Keep it private."
+      },
+      {
+        "question": "A buyer sends a QR to pay you.",
+        "options": [
+          "Check your bank balance",
+          "Scan and enter PIN"
+        ],
+        "answer": 0,
+        "why": "A UPI PIN can authorise a debit."
+      },
+      {
+        "question": "A new number claims to be your child asking for rent.",
+        "options": [
+          "Pay immediately",
+          "Call their usual number"
+        ],
+        "answer": 1,
+        "why": "A familiar name alone cannot confirm who sent a message."
+      },
+      {
+        "question": "A courier text asks you to pay via a short link.",
+        "options": [
+          "Use the courier’s own app",
+          "Open the link"
+        ],
+        "answer": 0,
+        "why": "Check the tracking number independently."
+      },
+      {
+        "question": "A recruiter wants a fee to unlock an interview.",
+        "options": [
+          "Transfer the fee",
+          "Verify with the employer"
+        ],
+        "answer": 1,
+        "why": "A job offer can be impersonated. Verify the vacancy."
+      }
+    ],
+    "sources": [
+      {
+        "name": "India · NPCI",
+        "body": "Never share your UPI PIN with callers.",
+        "url": "https://www.npci.org.in/what-we-do/upi/faqs"
+      },
+      {
+        "name": "UK · HMRC",
+        "body": "Report suspected tax impersonation through GOV.UK.",
+        "url": "https://www.gov.uk/find-hmrc-contacts/report-suspicious-hmrc-emails-texts-social-media-accounts-and-phone-calls"
+      }
+    ],
+    "calendarMissing": "No calendar app available."
   }
 }
