@@ -1,0 +1,18 @@
+# Phase 3.8 consumer evaluation
+
+Use consenting testers and fictional messages. Include first-time and older smartphone users. Test the languages participants actually speak. Do not ask for credentials or real scam evidence.
+
+1. Find the payment check without prompting. Explain whether entering a PIN would be appropriate to receive money.
+2. Review a fictional conversation and one legitimate warning. Ask the participant which text caused the warning and what they would do next.
+3. Close the review and check input clearing. Test a family exchange using separate routes for the encrypted message and key.
+4. On the web, open Help test CyberSaathi. Inspect the JSON before downloading. It includes only the questionnaire version and fixed answer choices. Sharing it with the study organiser is optional. Record aggregate task completion and confusion points. No participant study has been conducted by CI.
+
+## Device checks
+
+Use an Android 8 device, a current Android device and a low-memory phone. Test notification denial, quiet hours, screen rotation, background locking, first launch offline, screen reader output, 200% fonts and optional Malayalam OCR installation. Select five synthetic screenshots and verify order and corrections before analysis. Check cancellation, corrupt input and missing models. Verify vault migration on disposable copies for each prior schema with and without a successful unlock. The emulator exercises synthetic SQLite rows, not real users' Keystore histories.
+
+## Diagnostic results
+
+The frontend workflow creates challenge-report.json from 24 synthetic pairs across six categories and four language styles. It counts suspicious, high and critical assessments as flagged. Caution is below threshold. The original web baseline detected 15 of 24 positive examples with zero flags on 24 controls. These examples informed improvements and are now regression data. Do not use any resulting score as population accuracy.
+
+Obtain independently labelled, consented cases before claiming field performance. Separate by campaign and source before tuning. Report errors and insufficient-information outcomes per language, including ambiguity and false positives. Do not multiply samples through repeated suffixes.

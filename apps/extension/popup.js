@@ -1,4 +1,4 @@
-import {address, review} from "./inspect.mjs";
+import {review} from "./inspect.mjs";
 import {messages} from "./messages.js";
 const el = id=>document.getElementById(id);
 let t;
@@ -23,8 +23,7 @@ el("check").onclick = ()=>{
 };
 el("inspect").onclick = async ()=>{
   try {
-    const [tab] = await chrome.tabs.query({active:true,currentWindow:true});
-    const page = address(tab?.url);
+    const page = await chrome.runtime.sendMessage("inspect");
     el("site").textContent = page ? page.host+"\n"+(page.flags.map(i=>t.urlWarnings[i]).join("\n")||t.urlClear) : t.webOnly;
   } catch { el("site").textContent=t.webOnly; }
 };

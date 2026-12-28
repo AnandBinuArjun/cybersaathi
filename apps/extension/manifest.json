@@ -12,5 +12,9 @@
   },
   "content_security_policy": {
     "extension_pages": "default-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"
+  },
+  "background": {
+    "service_worker": "worker.js",
+    "type": "module"
   }
 }

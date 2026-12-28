@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased · Android 0.5.0-rc.1
+
+- Added synthetic detection diagnostics and a voluntary web usability questionnaire.
+- Added encrypted family messages, manually selected web vault transfers and aggregate category reporting.
+- Added Android multi-image review, a Manifest V3 extension, Hindi, Kannada, Tamil and Telugu quick checks, and Android release bundle workflows.
+- Public signing and publication have not occurred.
+
 ## Unreleased · Android 0.4.0-beta.2
 
 - Added English and Malayalam conversation review, UPI field previews, five exercises and two dated advisories.

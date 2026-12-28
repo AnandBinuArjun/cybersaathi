@@ -152,7 +152,7 @@ it("publishes a diagnostic breakdown for fixed synthetic challenge pairs",()=>{
   };
   const breakdown=(key:"category"|"language")=>Object.fromEntries(
     [...new Set(rows.map(x=>x[key]))].map(v=>[v,metrics(rows.filter(x=>x[key]===v))]));
-  const report={scope:"48 synthetic diagnostic cases, no population accuracy claim",
+  const report={scope:"48 synthetic regression cases used during development, no population accuracy claim",
     threshold:["SUSPICIOUS","HIGH","CRITICAL"],overall:metrics(rows),language:breakdown("language"),category:breakdown("category"),rows};
   expect(rows.length).toBe(48);
   expect(report.overall.tp+report.overall.fn).toBe(24);

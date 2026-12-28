@@ -13,6 +13,7 @@ const field = "mt-2 block w-full rounded-xl border bg-transparent p-3";
 const button = "rounded-xl border px-4 py-3 font-semibold disabled:opacity-50";
 
 function Family({t}:{t:Copy}) {
+  const vault = useVault();
   const [read, toggle] = useState(false);
   const [input, edit] = useState("");
   const [secret, key] = useState("");
@@ -37,6 +38,7 @@ function Family({t}:{t:Copy}) {
   }
   return <fieldset disabled={busy} className="space-y-4">
     <p>{t.guide}</p>
+    <p>{t.offlineNotice}</p>
     <button className={button} onClick={()=>{clear(); toggle(!read);}}>{read?t.compose:t.receive}</button>
     {read ? <>
       <label className="block">{t.packet}<textarea spellCheck={false} autoComplete="off" className={field} maxLength={32000}
@@ -49,6 +51,13 @@ function Family({t}:{t:Copy}) {
         <textarea data-testid="family-output" aria-label={visible?t.key:t.packet} className={field} readOnly rows={4} onFocus={e=>e.target.select()} value={visible?secret:packet} /></label>
       <button className={button} onClick={()=>reveal(!visible)}>{visible?t.packet:t.reveal}</button>
     </> : <>
+      {vault.status==="UNLOCKED" && vault.entries.length>0 && <select className={field} aria-label={t.shareSummary} value="" onChange={e=>{
+        const record=vault.entries.find(x=>x.id===e.target.value);
+        if(record){ edit(record.assessment.summary.slice(0,3000)); agree(false); }
+      }}>
+        <option value="">{t.shareSummary}</option>
+        {vault.entries.map(x=><option value={x.id} key={x.id}>{x.saved_at} · {x.assessment.category}</option>)}
+      </select>}
       <label className="block">{t.draft}<textarea className={field} maxLength={3000} rows={5} spellCheck={false}
         autoComplete="off" value={input} onChange={e=>{edit(e.target.value); agree(false);}} /></label>
       <button className={button} onClick={()=>{edit(redactSensitiveContentLocal(input).redacted); agree(false);}}>{t.mask}</button>
@@ -58,6 +67,23 @@ function Family({t}:{t:Copy}) {
     <p role="status" className="whitespace-pre-wrap break-words">{result}</p>
     <button className={button} onClick={clear}>{t.resetMsg}</button>
   </fieldset>;
+}
+
+function Trial({t}:{t:Copy}) {
+  const [answers,change] = useState<Record<number,string>>({});
+  const json = JSON.stringify({survey:"cybersaathi-trial-v1",answers},null,2);
+  return <div className="space-y-4">
+    <p>{t.trialInfo}</p>
+    {t.tasks.map((task,id)=><fieldset key={task}>
+      <legend>{task}</legend>
+      {(["yes","no","unsure"] as const).map(v=><label className="mr-4 inline-block py-2" key={v}>
+        <input type="radio" name={"trial-"+id} checked={answers[id]===v} onChange={()=>change({...answers,[id]:v})}/> {t[v]}
+      </label>)}
+    </fieldset>)}
+    <pre className="overflow-auto">{json}</pre>
+    {Object.keys(answers).length>0 && <a className={button} download="cybersaathi-trial.json"
+       href={"data:application/json;charset=utf-8,"+encodeURIComponent(json)}>{t.download}</a>}
+  </div>;
 }
 
 function Transfers({t}:{t:Copy}) {
@@ -146,6 +172,7 @@ export function Exchange({section,t}:{section:string;t:Copy}) {
   const [input,edit] = useState("");
   const lang = t.languages[index];
   const hits = lang.terms.filter(term=>input.includes(term));
+  if (section==="trial") return <Trial t={t}/>;
   if (section==="trusted") return <Family t={t}/>;
   if (section==="sync") return vault.status==="UNLOCKED"?<Transfers t={t}/>:<p>{t.cloudHelp}</p>;
   if (section==="signals") return <Community t={t}/>;

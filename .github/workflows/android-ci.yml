@@ -76,3 +76,16 @@ jobs:
             apps/android/app/build/reports/lint-results-*.xml
             apps/android/app/build/reports/tests/test*UnitTest/
           if-no-files-found: ignore
+      - name: Verify unsigned release bundle
+        run: |
+          ./gradlew testReleaseUnitTest bundleRelease --no-daemon
+          cd app/build/outputs/bundle/release
+          test -s app-release.aab
+          unzip -tq app-release.aab
+          sha256sum app-release.aab > app-release.aab.sha256
+          echo "$GITHUB_SHA" > revision.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CyberSaathi-Unsigned-Release
+          path: apps/android/app/build/outputs/bundle/release/
+          if-no-files-found: error

@@ -361,5 +361,16 @@
     "Short link hides destination",
     "Unusual port"
   ],
-  "urlClear": "No selected address flags. Check the domain yourself."
+  "urlClear": "No selected address flags. Check the domain yourself.",
+  "shareSummary": "Review summary for sharing",
+  "offlineNotice": "A generated key protects each message. The app checks the time on this device. After 24 hours it refuses to open the message. Expiry cannot revoke copies or keys.",
+  "trial": "Help test CyberSaathi",
+  "trialInfo": "Try the payment checklist and a sample conversation. Export only your answers to share voluntarily. No messages, identifiers or scan results are included.",
+  "tasks": [
+    "I found the payment checklist",
+    "I understood the warning",
+    "I knew what to do next",
+    "I could clear my input"
+  ],
+  "download": "Download feedback JSON"
 }

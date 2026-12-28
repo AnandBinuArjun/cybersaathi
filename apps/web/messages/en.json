@@ -147,14 +147,18 @@
   "privacyPage": {
     "title": "CyberSaathi Privacy & Trust Centre",
     "subtitle": "Clear, honest disclosure of what we process, what we never store, and how you stay in control.",
-    "card1Title": "1. Anonymous Checks (Zero Raw Retention)",
-    "card1Desc": "Anonymous checks do not require an account. Raw messages are evaluated transiently and never stored in memory or database tables after analysis.",
-    "card2Title": "2. Automatic Sensitive Information Masking",
-    "card2Desc": "OTPs, phone numbers, email addresses, Aadhaar/PAN-like numbers, UPI IDs, and card digits are masked in previews and never logged.",
+    "card1Title": "1. Local checks",
+    "card1Desc": "Inputs remain visible while you review them. Clear the review before leaving a shared screen. You choose which assessments to save.",
+    "card2Title": "2. Review before sharing",
+    "card2Desc": "Masking can miss sensitive details. Check the exact text you choose to share and remove anything private.",
     "card3Title": "3. External Provider Disclosure",
     "card3Desc": "Private auth or password-reset URLs are never sent to third-party reputation providers. When external providers are unconfigured, CyberSaathi states that limitation explicitly.",
     "card4Title": "4. Immediate Deletion & No Caching",
-    "card4Desc": "Assessment responses include Cache-Control: no-store headers, and you can delete your temporary assessment immediately using the Delete result button."
+    "card4Desc": "Assessment responses include Cache-Control: no-store headers, and you can delete your temporary assessment immediately using the Delete result button.",
+    "card5Title": "5. Family messages and vault sync",
+    "card5Desc": "Send each key separately. Anyone with both the message and key can read it. Cloud sync stores account-linked ciphertext, identifiers, sizes and dates. Removing a cloud copy leaves a deletion marker and does not erase local copies.",
+    "card6Title": "6. Community counts",
+    "card6Desc": "A report sends your category and login token. The server records the category, UTC month and a pseudonymous account tag. It removes older months on the next contribution. Totals require five different accounts. These public categories are not encrypted end to end."
   },
   "footer": {
     "disclaimer": "CyberSaathi provides evidence-based risk indicators and educational guidance. It never guarantees that a message, website, or sender is safe.",
@@ -527,6 +531,17 @@
       "Short link hides destination",
       "Unusual port"
     ],
-    "urlClear": "No selected address flags. Check the domain yourself."
+    "urlClear": "No selected address flags. Check the domain yourself.",
+    "shareSummary": "Review summary for sharing",
+    "offlineNotice": "A generated key protects each message. The app checks the time on this device. After 24 hours it refuses to open the message. Expiry cannot revoke copies or keys.",
+    "trial": "Help test CyberSaathi",
+    "trialInfo": "Try the payment checklist and a sample conversation. Export only your answers to share voluntarily. No messages, identifiers or scan results are included.",
+    "tasks": [
+      "I found the payment checklist",
+      "I understood the warning",
+      "I knew what to do next",
+      "I could clear my input"
+    ],
+    "download": "Download feedback JSON"
   }
 }

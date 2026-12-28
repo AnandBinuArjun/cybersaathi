@@ -57,16 +57,17 @@ internal object FamilyPacket {
 }
 
 @Composable
-internal fun FamilyReview(copy: JSONObject) {
+internal fun FamilyReview(copy: JSONObject, initialSummary: String = "") {
     fun t(k: String) = copy.getString(k)
     var read by remember { mutableStateOf(false) }
-    var draft by remember(read) { mutableStateOf("") }
+    var draft by remember(read) { mutableStateOf(if (read) "" else initialSummary.take(3000)) }
     var packet by remember(read) { mutableStateOf("") }
     var secret by remember(read) { mutableStateOf("") }
     var consent by remember(read) { mutableStateOf(false) }
     var reveal by remember(packet) { mutableStateOf(false) }
     var result by remember(read) { mutableStateOf("") }
     Text(t("guide"))
+    Text(t("offlineNotice"))
     OutlinedButton(onClick = { read = !read }) { Text(t(if (read) "compose" else "receive")) }
     if (read) {
         OutlinedTextField(packet, { packet = it.take(32001); result = "" }, label = { Text(t("packet")) }, maxLines = 3)

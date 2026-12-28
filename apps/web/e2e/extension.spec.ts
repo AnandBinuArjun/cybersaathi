@@ -9,10 +9,8 @@ test("MV3 popup checks English and Malayalam without sending text", async () => 
   });
   try {
     const page = await ctx.newPage();
-    await page.goto("chrome://extensions/");
-    const card = page.locator("extensions-item").filter({hasText:"CyberSaathi"});
-    await expect(card).toHaveCount(1);
-    const id = await card.getAttribute("id");
+    const worker = ctx.serviceWorkers()[0] ?? await ctx.waitForEvent("serviceworker");
+    const id = new URL(worker.url()).hostname;
     const remote:string[]=[];
     page.on("request",req=>{if(/^https?:/.test(req.url()))remote.push(req.url());});
     await page.goto("chrome-extension://"+id+"/popup.html");

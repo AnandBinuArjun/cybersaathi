@@ -8,5 +8,5 @@ for (const locale of ["en","ml"]) {
   messages[locale]=Object.fromEntries(fields.map(k=>[k,source[k]]));
 }
 mkdirSync("dist",{recursive:true});
-for (const file of ["manifest.json","popup.css","popup.js","popup.html","inspect.mjs"]) copyFileSync(file,"dist/"+file);
+for (const file of ["manifest.json","popup.css","popup.js","worker.js","popup.html","inspect.mjs"]) copyFileSync(file,"dist/"+file);
 writeFileSync("dist/messages.js","export const messages="+JSON.stringify(messages)+";\n");

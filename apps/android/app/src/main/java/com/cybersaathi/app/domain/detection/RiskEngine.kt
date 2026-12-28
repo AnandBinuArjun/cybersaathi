@@ -126,6 +126,23 @@ object RiskEngine {
             val isUserReport = userReportPatterns.any { it.containsMatchIn(s) }
             if (isProtective) protectiveFound = true
 
+            if (!isProtective && !Regex("""(?:\b(?:do not|don't|never|avoid|beware of)\b|ചെയ്യരുത്|അയക്കരുത്|നൽകരുത്|വേണ്ട|ചെയ്യല്ലേ|cheyyaruth|ayakkaruth)""", RegexOption.IGNORE_CASE).containsMatchIn(s)) {
+                if (Regex("""(?:\b(?:share|show|broadcast)\s+(?:your|the|my)\s+screen\b|\b(?:allow|grant|give)\b.{0,20}\bremote access\b|(?:screen\s*share|സ്ക്രീൻ ഷെയർ).{0,18}(?:cheyy|ചെയ്യ)|(?:റീഫണ്ട്|തിരികെ|refund).{0,40}(?:ആപ്പ് ഇൻസ്റ്റാൾ|install.{0,10}app))""", RegexOption.IGNORE_CASE).containsMatchIn(s)) {
+                    addHit("REMOTE_TAKEOVER", "ACCOUNT_TAKEOVER", 40, Indicator(
+                        type = "REMOTE_SUPPORT_REQUEST", severity = "high",
+                        descriptionEn = "A request to share your screen or give remote access can expose private information.",
+                        descriptionMl = "സ്ക്രീനോ റിമോട്ട് ആക്സസോ നൽകുന്നത് സ്വകാര്യ വിവരങ്ങൾ പുറത്താക്കാം."
+                    ))
+                }
+                if (Regex("""(?:\bguaranteed\s+(?:returns|profits|income)\b|\bdouble\s+(?:your|the)\s+(?:cash|money|investment)\b|(?:ഇരട്ടി|ഉറപ്പായ)\s*ലാഭം|(?:മുൻകൂർ|ജോലി).{0,34}(?:പണം|തുക|ഫീസ്)|(?:പണം|തുക)\s*അയ(?:ക്ക|യ്ക്ക)|\b(?:registration|processing|recruitment)\s+fee\s+(?:adakk|ayakk|pay|required))""", RegexOption.IGNORE_CASE).containsMatchIn(s)) {
+                    addHit("FINANCIAL", "FINANCIAL_SCAM", 28, Indicator(
+                        type = "ADVANCE_OR_RETURN", severity = "high",
+                        descriptionEn = "An upfront fee, a money request or a promise of unusually high returns needs independent verification.",
+                        descriptionMl = "മുൻകൂർ തുകയോ അമിത ലാഭ വാഗ്ദാനമോ പണം ആവശ്യപ്പെടുന്നതോ പ്രത്യേകം പരിശോധിക്കുക."
+                    ))
+                }
+            }
+
             if (!isProtective && !isInfoOtp) {
                 val credReq =
                     Regex("\\b(share|send|give|verify|confirm|enter|update|tell)\\b.{0,30}\\b(otp|pin|cvv|password|passcode|mpin)\\b", RegexOption.IGNORE_CASE).containsMatchIn(s) ||
