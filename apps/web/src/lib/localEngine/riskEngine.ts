@@ -159,7 +159,7 @@ export function evaluateMessageLocal(
     }
 
     if (!ctx.isProtectiveAdvice && !/(?:\b(?:do not|don't|never|avoid|beware of)\b|ചെയ്യരുത്|അയക്കരുത്|നൽകരുത്|വേണ്ട|ചെയ്യല്ലേ|cheyyaruth|ayakkaruth)/i.test(sentence)) {
-      if (/(?:\b(?:share|show|broadcast)\s+(?:your|the|my)\s+screen\b|\b(?:allow|grant|give)\b.{0,20}\bremote access\b|(?:screen\s*share|സ്ക്രീൻ ഷെയർ).{0,18}(?:cheyy|ചെയ്യ)|(?:റീഫണ്ട്|തിരികെ|refund).{0,40}(?:ആപ്പ് ഇൻസ്റ്റാൾ|install.{0,10}app))/i.test(sentence)) {
+      if (!/\b(?:online class|lecture|presentation|classroom)\b/i.test(sentence) && /(?:\b(?:share|show|broadcast)\s+(?:your|the|my)\s+screen\b|\b(?:allow|grant|give)\b.{0,20}\bremote access\b|(?:screen\s*share|സ്ക്രീൻ ഷെയർ).{0,18}(?:cheyy|ചെയ്യ)|(?:റീഫണ്ട്|തിരികെ|refund).{0,40}(?:ആപ്പ് ഇൻസ്റ്റാൾ|install.{0,10}app))/i.test(sentence)) {
         rawHits.push({
           type: "REMOTE_SUPPORT_REQUEST", group: "REMOTE_TAKEOVER", category: "ACCOUNT_TAKEOVER",
           severity: "high", weight: 40,
@@ -167,7 +167,7 @@ export function evaluateMessageLocal(
           ml: "സ്ക്രീനോ റിമോട്ട് ആക്സസോ നൽകുന്നത് സ്വകാര്യ വിവരങ്ങൾ പുറത്താക്കാം.",
         });
       }
-      if (/(?:\bguaranteed\s+(?:returns|profits|income)\b|\bdouble\s+(?:your|the)\s+(?:cash|money|investment)\b|(?:ഇരട്ടി|ഉറപ്പായ)\s*ലാഭം|(?:മുൻകൂർ|ജോലി).{0,34}(?:പണം|തുക|ഫീസ്)|(?:പണം|തുക)\s*അയ(?:ക്ക|യ്ക്ക)|\b(?:registration|processing|recruitment)\s+fee\s+(?:adakk|ayakk|pay|required))/i.test(sentence)) {
+      if (/(?:\bguaranteed\s+(?:returns|profits|income)\b|\bdouble\s+(?:your|the)\s+(?:cash|money|investment)\b|(?:ഇരട്ടി|ഉറപ്പായ)\s*ലാഭം|(?:മുൻകൂർ|ജോലി).{0,34}(?:പണം|തുക|ഫീസ്)|(?:പണം|തുക)\s*അയ(?:ക്ക|യ്ക്ക)(?!ാൻ|ാ[ൻം])|\b(?:registration|processing|recruitment)\s+fee\s+(?:adakk|ayakk|pay|required))/i.test(sentence)) {
         rawHits.push({
           type: "ADVANCE_OR_RETURN", group: "FINANCIAL", category: "FINANCIAL_SCAM",
           severity: "high", weight: 28,
@@ -196,7 +196,8 @@ export function evaluateMessageLocal(
       }
     }
 
-    if (/\b(install|download|open|use|share\s+code)\b.{0,35}\b(anydesk|teamviewer|quicksupport|rustdesk|screen\s*share)\b/i.test(sentence)) {
+    if (!/\b(?:never|don't|do not|avoid)\s+(?:install|download|use|open)\b/i.test(sentence) &&
+        /\b(install|download|open|use|share\s+code)\b.{0,35}\b(anydesk|teamviewer|quicksupport|rustdesk|screen\s*share)\b/i.test(sentence)) {
       rawHits.push({
         type: "REMOTE_ACCESS_APP",
         group: "REMOTE_TAKEOVER",
@@ -209,10 +210,10 @@ export function evaluateMessageLocal(
     }
 
     // Recruitment rules
-    if (
+    if (!/\b(?:fee reimbursement|fee waiver|deposit refunded)\b/i.test(sentence) && (
       /\b(registration\s*fee|training\s*fee|security\s*deposit|processing\s*fee|laptop\s*deposit|visa\s*fee|advance\s*registration\s*fee)\b/i.test(sentence) ||
       /(രജിസ്ട്രേഷൻ ഫീസ്|ട്രെയിനിംഗ് ഫീസ്|സെക്യൂരിറ്റി ഡെപ്പോസിറ്റ്)/i.test(sentence)
-    ) {
+    )) {
       rawHits.push({
         type: ctx.isUserReport ? "RECRUITMENT_FEE_REPORTED" : "RECRUITMENT_FEE_REQUEST",
         group: "RECRUITMENT_FEE",
@@ -270,7 +271,7 @@ export function evaluateMessageLocal(
     }
 
     // Delivery
-    if (/\b(parcel|package|delivery|courier|india\s*post|royal\s*mail|evri|dhl|aramex|emirates\s*post)\b.{0,50}\b(address|customs|redelivery|fee|failed|held|link)\b/i.test(sentence)) {
+    if (/\b(parcel|package|delivery|courier|india\s*post|royal\s*mail|evri|dhl|aramex|emirates\s*post)\b.{0,50}\b(address|customs|redelivery|fee|held|link)\b/i.test(sentence)) {
       rawHits.push({
         type: "DELIVERY_IMPERSONATION",
         group: "DELIVERY",
@@ -301,6 +302,7 @@ export function evaluateMessageLocal(
 
     // Financial bait
     if (
+      !/\bbank transfer (?:receipt|confirmation|completed|received|kittiyathinte receipt)\b/i.test(sentence) &&
       /\b(pay\s*now|send\s*money|bank\s*transfer|gift\s*card|upi\s*collect|won|winner|lottery|cashback|tax\s*refund|guaranteed\s*(profit|return)|risk[\s-]*free\s*investment)\b/i.test(
         sentence
       )
@@ -317,6 +319,40 @@ export function evaluateMessageLocal(
     }
   }
 
+  // Look for combinations of independent cues across short messages.
+  const contextWindow = normalized.slice(0, 750);
+  if (!/\b(?:never|do not|avoid)\s+(?:send|give|pay|share|read|buy|transfer)\b/i.test(contextWindow)) {
+    if (/(?:\b(?:room|rental|flat|house|viewing|വീട്)|വീട്|(?:holding|rent)\s+deposit)/i.test(contextWindow) &&
+        /(?:deposit|advance|ടോക്കൺ തുക|മുൻകൂർ)/i.test(contextWindow) &&
+        /(?:before|without|ippo|kaanikkilla|മുമ്പ്|കാണിക്കില്ല)/i.test(contextWindow)) {
+      rawHits.push({type:"RENTAL_ADVANCE", group:"RENTAL_ADVANCE", category:"FINANCIAL_SCAM",
+        severity:"high", weight:35, en:"Advance rent or a deposit is being requested before a viewing.", ml:"വീട് കാണിക്കും മുമ്പ് അഡ്വാൻസ് ആവശ്യപ്പെടുന്നു."});
+    }
+    if (/(?:new number|phone.{0,15}(?:lost|broken|poyi)|lost.{0,12}phone|ഫോൺ.{0,12}(?:പോയി|നഷ്ട)|പുതിയ നമ്പർ)/i.test(contextWindow) &&
+        /(?:money|account|transfer|ayakka|പണം|രൂപ|അയക്ക|pay\b)/i.test(contextWindow) &&
+        /(?:dad|mum|mom|amme|acha|അമ്മ|അച്ഛ|don.t call|vilikkalle|വിളിക്കേണ്ട)/i.test(contextWindow)) {
+      rawHits.push({type:"FAMILY_REQUEST", group:"FAMILY_REQUEST", category:"FINANCIAL_SCAM",
+        severity:"high", weight:35, en:"A changed phone story accompanies a request for money. Call the person's usual number.", ml:"ഫോൺ മാറിയെന്ന് പറഞ്ഞ് പണം ആവശ്യപ്പെടുന്നു. പരിചിതമായ നമ്പറിൽ വിളിക്കുക."});
+    }
+    if (/(?:withdraw|wallet|courier|parcel|trading|shipment|പാഴ്സൽ)/i.test(contextWindow) &&
+        /(?:release|unlock|frozen|hold|വിട്ടുകിട്ടാൻ)/i.test(contextWindow) &&
+        /(?:fee|tax|payment|പണം|തുക)/i.test(contextWindow)) {
+      rawHits.push({type:"FUND_RELEASE", group:"FUND_RELEASE", category:"FINANCIAL_SCAM",
+        severity:"high", weight:35, en:"A demand for payment to unlock money or a delivery needs independent verification.", ml:"പണമോ സാധനമോ വിട്ടുകിട്ടാൻ ആവശ്യപ്പെടുന്ന തുക പ്രത്യേകം പരിശോധിക്കുക."});
+    }
+    if (/\bgift\s*cards?\b/i.test(contextWindow) &&
+        /\b(?:send|share|read|text|forward)\b/i.test(contextWindow) &&
+        /\b(?:numbers?|codes?|pins?|photos?)\b/i.test(contextWindow)) {
+      rawHits.push({type:"GIFT_CODE", group:"GIFT_CODE", category:"FINANCIAL_SCAM",
+        severity:"high", weight:35, en:"Someone is asking for gift cards and their codes. Check with them separately.", ml:"ഗിഫ്റ്റ് കാർഡ് കോഡുകൾ ആവശ്യപ്പെടുന്നു. നേരിട്ട് ഉറപ്പാക്കുക."});
+    }
+    if (/\b(?:tell|share|forward|read|send)\b.{0,26}\bcode\b/i.test(contextWindow) &&
+        /\b(?:phone|texted|received|sms|verification)\b/i.test(contextWindow) &&
+        /\b(?:withdrawal|security|payment|bank|transaction|fraud)\b/i.test(contextWindow)) {
+      rawHits.push({type:"PHONE_CODE", group:"PHONE_CODE", category:"FINANCIAL_SCAM",
+        severity:"high", weight:35, en:"A caller wants a code from your phone. Do not disclose it.", ml:"ഫോണിൽ ലഭിച്ച കോഡ് ആവശ്യപ്പെടുന്നു. നൽകരുത്."});
+    }
+  }
   // Embedded URLs
   const urls = normalized.match(URL_IN_TEXT_RE) || [];
   for (const rawU of urls.slice(0, 3)) {

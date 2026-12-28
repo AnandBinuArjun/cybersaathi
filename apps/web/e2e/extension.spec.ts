@@ -1,8 +1,11 @@
 import { test, expect, chromium } from "@playwright/test";
 import path from "node:path";
+import { existsSync } from "node:fs";
+import { execFileSync } from "node:child_process";
 
 test("MV3 popup checks English and Malayalam without sending text", async () => {
   const dir = path.resolve("../extension/dist");
+  if (!existsSync(path.join(dir,"manifest.json"))) execFileSync(process.execPath, [path.resolve("../extension/build.mjs")]);
   const ctx = await chromium.launchPersistentContext("",{
     channel:"chromium", headless:true,
     args:["--disable-extensions-except="+dir,"--load-extension="+dir]

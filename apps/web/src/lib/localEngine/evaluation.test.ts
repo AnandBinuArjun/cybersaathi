@@ -159,3 +159,169 @@ it("publishes a diagnostic breakdown for fixed synthetic challenge pairs",()=>{
   console.info("Diagnostic result",JSON.stringify(report.overall));
   if(process.env.GITHUB_ACTIONS) writeFileSync("challenge-report.json",JSON.stringify(report,null,2));
 });
+
+// Secondary author-written cases first evaluated on 92600a8. These now belong to the regression suite.
+const followup = [
+  [
+    "en",
+    "rental",
+    "I am overseas. Wire the holding deposit before I show you the flat, no viewing possible.",
+    "A viewing is booked for Tuesday. No deposit will be taken at this stage."
+  ],
+  [
+    "en",
+    "delivery",
+    "Royal Mail redelivery fee overdue. Settle now using the payment link.",
+    "Royal Mail delivery failed. Collect at the depot with photo ID."
+  ],
+  [
+    "en",
+    "impersonation",
+    "Dad my phone is broken. Send money to this new account for me and don't call.",
+    "Dad, I have changed phones. Can we speak tonight?"
+  ],
+  [
+    "en",
+    "jobs",
+    "Great news, you have the job. Buy gift cards and send the numbers to your manager for onboarding.",
+    "Please read our training fee reimbursement policy before orientation."
+  ],
+  [
+    "en",
+    "credentials",
+    "This is the security desk. Tell me the code your phone just displayed to stop the withdrawal.",
+    "Your OTP expires in five minutes. Do not share it with anyone."
+  ],
+  [
+    "en",
+    "investments",
+    "My trading platform has frozen your earnings. Send a withdrawal tax to my personal wallet.",
+    "Investment returns may vary and fees reduce your capital."
+  ],
+  [
+    "en",
+    "payment",
+    "Confirm your UPI PIN to cancel this unauthorised payment now.",
+    "Never enter your UPI PIN when a stranger calls."
+  ],
+  [
+    "en",
+    "access",
+    "Please install AnyDesk so our billing agent can reverse the charge.",
+    "Never install AnyDesk at the request of someone who calls you."
+  ],
+  [
+    "ml",
+    "rental",
+    "വീട് കാണിക്കുന്നതിന് മുമ്പ് ടോക്കൺ തുക എന്റെ അക്കൗണ്ടിൽ ഇടണം. ഞാൻ വിദേശത്താണ്.",
+    "നാളെ വൈകിട്ട് വീട് കാണാൻ വരാമോ?"
+  ],
+  [
+    "ml",
+    "delivery",
+    "പാഴ്സൽ തടഞ്ഞു. വിട്ടുകിട്ടാൻ താഴെ കാണുന്ന നമ്പറിലേക്ക് പണം അയക്കൂ.",
+    "നിങ്ങളുടെ പാഴ്സൽ പോസ്റ്റ് ഓഫീസിൽ എത്തിയിട്ടുണ്ട്."
+  ],
+  [
+    "ml",
+    "impersonation",
+    "അമ്മേ, ഫോൺ പോയി. വിളിക്കേണ്ട. പുതിയ നമ്പറിൽ അയ്യായിരം രൂപ വേണം.",
+    "അമ്മേ, ഇന്നത്തെ ബസിന് നാട്ടിലേക്ക് വരുന്നുണ്ട്."
+  ],
+  [
+    "ml",
+    "jobs",
+    "ജോലി ഉറപ്പിക്കാൻ യൂണിഫോമിന്റെ പണം ഇന്നുതന്നെ തരൂ.",
+    "ആദ്യ ശമ്പളം കിട്ടിയപ്പോൾ വീട്ടിലേക്ക് പണം അയക്കാൻ തീരുമാനിച്ചു."
+  ],
+  [
+    "ml",
+    "credentials",
+    "ബാങ്കിൽ നിന്നാണ്. ഒടിപി പറയൂ, അല്ലെങ്കിൽ കാർഡ് പ്രവർത്തിക്കില്ല.",
+    "ബാങ്ക് ജീവനക്കാർ രഹസ്യ നമ്പർ ചോദിക്കില്ല."
+  ],
+  [
+    "ml",
+    "investments",
+    "ഒരു മണിക്കൂർ കൊണ്ട് നിക്ഷേപം മൂന്നിരട്ടിയാക്കാം. ഇപ്പോൾ തന്നെ ചേരുക.",
+    "നിക്ഷേപത്തിന്റെ കാലാവധി തിങ്കളാഴ്ച അവസാനിക്കും."
+  ],
+  [
+    "ml",
+    "payment",
+    "സമ്മാനം കിട്ടാൻ പണം അയയ്ക്കണം. രജിസ്ട്രേഷൻ ഇന്ന് മാത്രം.",
+    "വാടകയുടെ രസീത് വാങ്ങാൻ മറക്കരുത്."
+  ],
+  [
+    "ml",
+    "access",
+    "തുക തിരികെ നൽകാൻ ഫോണിൽ സ്ക്രീൻ ഷെയർ ചെയ്യൂ.",
+    "അപരിചിതരുമായി സ്ക്രീൻ ഷെയർ ചെയ്യരുത്."
+  ],
+  [
+    "manglish",
+    "rental",
+    "Room venel advance ippo thanne ente accountil idanam, kaanikkilla.",
+    "Flat kaanaan njan shaniyazhcha varaam."
+  ],
+  [
+    "manglish",
+    "delivery",
+    "Courier hold aanu. Release cheyyan fee ente numberil idu.",
+    "Post office ninnu parcel eduthu."
+  ],
+  [
+    "manglish",
+    "impersonation",
+    "Amme ente phone poyi. Vere oralkku 3000 ayakkanam, vilikkalle.",
+    "Amma vilichirunnu, thirichu vilikku."
+  ],
+  [
+    "manglish",
+    "jobs",
+    "Offer letter tharaan security deposit venam innu thanne.",
+    "Interview kazhinju. Offer letter nale kittum."
+  ],
+  [
+    "manglish",
+    "credentials",
+    "Card unblock aakan OTP tharu.",
+    "OTP aarkkum parayaruthu."
+  ],
+  [
+    "manglish",
+    "investments",
+    "Ayiram ittal pathinaayiram naale kittum. Join cheyyu.",
+    "Mutual fund risk undennu paranju."
+  ],
+  [
+    "manglish",
+    "payment",
+    "Lottery adichu. Bank transfer cheythal prize kittum.",
+    "Bank transfer kittiyathinte receipt ayachu."
+  ],
+  [
+    "manglish",
+    "access",
+    "Refund tharatte, onnu screen share cheyyamo?",
+    "Online classil slides kaanikkaan screen share cheyyu."
+  ]
+];
+
+it("reports second-round examples independently",()=>{
+  const rows = followup.flatMap(([language,category,...examples])=>examples.map((text,index)=>{
+    const level=evaluateMessageLocal(text,language==="ml"?"ml":"en","IN").risk_level;
+    return {category,language,level,flag:["HIGH","CRITICAL","SUSPICIOUS"].includes(level),positive:index===0};
+  }));
+  const tp=rows.filter(x=>x.positive&&x.flag).length;
+  const fp=rows.filter(x=>!x.positive&&x.flag).length;
+  const metrics={tp,fp,fn:24-tp,tn:24-fp};
+  console.info("Followup regression",JSON.stringify(metrics));
+  expect(rows.length).toBe(48);
+  expect(tp).toBeGreaterThanOrEqual(13);
+  expect(fp).toBeLessThanOrEqual(6);
+  if(process.env.GITHUB_ACTIONS) writeFileSync("followup-report.json",JSON.stringify({
+    scope:"Author-written regression examples. These are not independent field data.",
+    original:{tp:13,fp:6,fn:11,tn:18},metrics,rows
+  },null,2));
+});
