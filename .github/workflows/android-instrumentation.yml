@@ -51,6 +51,8 @@ jobs:
           sudo chmod g+rw /dev/kvm
           test -r /dev/kvm && test -w /dev/kvm
           "$ANDROID_HOME/emulator/emulator" -accel-check
+      - name: Compile application and device tests before boot
+        run: ./gradlew assembleDebug assembleDebugAndroidTest --stacktrace
       - name: Run Compose UI Instrumentation Tests on Android Emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -62,7 +64,7 @@ jobs:
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -accel on -noaudio -no-boot-anim
           disable-animations: true
           working-directory: apps/android
-          script: ./gradlew connectedDebugAndroidTest --no-daemon --stacktrace
+          script: ./gradlew connectedDebugAndroidTest --stacktrace
       - name: Upload Instrumentation Reports
         if: always()
         uses: actions/upload-artifact@v4
