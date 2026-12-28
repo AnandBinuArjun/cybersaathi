@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useMessages } from "next-intl";
 import type en from "../../../messages/en.json";
-import { findSignals } from "./safetySignals";
+import { findSignals, paymentDetails } from "./safetySignals";
 
 const sections = ["pay", "chat", "learn", "radar"] as const;
 type Section = typeof sections[number];
@@ -17,6 +17,7 @@ export function SafetyTools() {
   const [answers, setAnswers] = useState<number[]>([]);
   const [index, setIndex] = useState(0);
   const [choice, choose] = useState<number | null>(null);
+  const details = section === "pay" ? paymentDetails(input) : null;
   const lesson = t.lessons[index];
   function change(next: Section | null) {
     select(next);
@@ -52,6 +53,13 @@ export function SafetyTools() {
         </div>}
       </>}
       {section === "pay" && <>
+        <label className="block">{t.upi}
+          <textarea className="mt-2 block w-full rounded-xl border bg-transparent p-3" value={input}
+            autoComplete="off" spellCheck={false} onChange={e => edit(e.target.value.slice(0,2049))} />
+        </label>
+        {input.trim() && <p role="status">{details ? t.unverified : t.malformed}</p>}
+        {details && Object.entries(details).map(([key,value]) =>
+          <p key={key} className="break-words">{t.fields[key as keyof typeof t.fields]} · <bdi>{value}</bdi></p>)}
         <p>{t.verify}</p>
         {t.payments.map(({question, advice}, i) => <div key={question}>
           <label className="flex min-h-12 items-center gap-3">

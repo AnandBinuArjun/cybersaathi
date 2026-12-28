@@ -57,6 +57,7 @@ fun BeforeYouPayScreen(language: LanguageCode) {
             fontWeight = FontWeight.Bold,
             fontSize = 22.sp
         )
+        com.cybersaathi.app.features.safety.PaymentReview(isMl)
         Text(
             text = if (isMl)
                 "ഏതെങ്കിലും പേയ്‌മെന്റ് പൂർത്തിയാക്കുന്നതിന് മുമ്പ് താഴെ പറയുന്ന കാര്യങ്ങൾ പരിശോധിക്കുക."

@@ -65,6 +65,7 @@ fun SafetyTools(isMl: Boolean) {
                 }
             }
             "pay" -> {
+                PaymentReview(isMl)
                 Text(t("verify"))
                 val payments = copy.getJSONArray("payments")
                 repeat(payments.length()) { i ->

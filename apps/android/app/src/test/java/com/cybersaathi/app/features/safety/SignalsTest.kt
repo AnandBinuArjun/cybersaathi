@@ -15,6 +15,14 @@ class SignalsTest {
         assertEquals(listOf(true, false, false, true), listOf(7, 8, 19, 20).map(::isQuiet))
     }
 
+    @Test fun paymentFields() {
+        val link = "upi://pay?pa=test@demo"
+        assertEquals("Example Shop", paymentDetails("$link&pn=Example+Shop")?.get("pn"))
+        for (suffix in listOf("&PA=second@demo", "&am=NaN", "&tn=%E2%80%AE", "&pn=%ZZ")) {
+            assertEquals(null, paymentDetails(link + suffix))
+        }
+    }
+
     @Test fun boundedResults() {
         assertEquals(20, findSignals("act now\n".repeat(100), rules).size)
         assertEquals(0, findSignals("hello", rules).size)

@@ -364,6 +364,16 @@
     "fail": "Action unavailable. Try again.",
     "confirm": "Confirm removal",
     "reset": "Reset learning progress",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "fields": {
+      "pn": "Payee name",
+      "pa": "UPI ID",
+      "am": "Amount",
+      "cu": "Currency",
+      "tn": "Note"
+    },
+    "upi": "Paste a UPI payment link (optional)",
+    "unverified": "Payment request · Details supplied by sender, identity unverified.",
+    "malformed": "Unable to read an unambiguous UPI payment link. Verify directly in your bank app."
   }
 }
