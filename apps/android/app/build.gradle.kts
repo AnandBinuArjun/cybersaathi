@@ -7,14 +7,14 @@ plugins {
 
 android {
     namespace = "com.cybersaathi.app"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.cybersaathi.app"
         minSdk = 26
-        targetSdk = 35
-        versionCode = 4
-        versionName = "0.5.0-rc.1"
+        targetSdk = 36
+        versionCode = 5
+        versionName = "0.5.0-rc.2"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
