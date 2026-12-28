@@ -33,7 +33,7 @@ fun SafetyTools(isMl: Boolean) {
     }
     if (!open) return
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        for (key in listOf("pay", "chat", "learn", "radar")) {
+        for (key in listOf("pay", "chat", "learn", "radar", "trusted", "regional")) {
             if (section.isEmpty() || section == key) {
                 Button(onClick = { section = if (section == key) "" else key }, modifier = Modifier.fillMaxWidth()) {
                     Text(t(key), fontSize = 18.sp)
@@ -41,11 +41,14 @@ fun SafetyTools(isMl: Boolean) {
             }
         }
         when (section) {
+            "trusted" -> FamilyReview(copy)
+            "regional" -> RegionalReview(copy)
             "chat" -> {
                 var input by remember { mutableStateOf("") }
                 var results by remember { mutableStateOf<List<Pair<Int, Int>>?>(null) }
                 val rules = copy.getJSONArray("rules")
                 Text(t("hint"))
+                if (input.isEmpty()) ScreenshotBatch(copy) { input = it; results = null }
                 OutlinedTextField(value = input, onValueChange = {
                     if (it.length <= 10_000) { input = it; results = null }
                 }, modifier = Modifier.fillMaxWidth(), minLines = 3, maxLines = 6)

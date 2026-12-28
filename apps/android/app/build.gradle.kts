@@ -13,12 +13,22 @@ android {
         applicationId = "com.cybersaathi.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 3
-        versionName = "0.4.0-beta.2"
+        versionCode = 4
+        versionName = "0.5.0-rc.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     sourceSets.getByName("main").assets.srcDir("../../../packages/localisation/safety")
+
+    val uploadStore = System.getenv("CS_UPLOAD_STORE")
+    if (!uploadStore.isNullOrBlank()) {
+        signingConfigs.create("upload") {
+            storeFile = file(uploadStore)
+            storePassword = requireNotNull(System.getenv("CS_STORE_PASSWORD"))
+            keyAlias = requireNotNull(System.getenv("CS_KEY_ALIAS"))
+            keyPassword = requireNotNull(System.getenv("CS_KEY_PASSWORD"))
+        }
+    }
 
     buildTypes {
         debug {
@@ -32,6 +42,7 @@ android {
             matchingFallbacks += listOf("debug")
         }
         release {
+            if (!uploadStore.isNullOrBlank()) signingConfig = signingConfigs.getByName("upload")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
