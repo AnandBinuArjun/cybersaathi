@@ -29,7 +29,7 @@ interface VaultContextValue {
   unlockVault: (passphrase: string) => Promise<void>;
   recoverVault: (recoveryKey: string, newPassphrase: string) => Promise<void>;
   lockVault: () => void;
-  saveAssessment: (assessment: AssessmentResponse, notes?: string) => Promise<SavedVaultEntry>;
+  saveAssessment: (assessment: AssessmentResponse, notes?: string, resolved?: boolean) => Promise<SavedVaultEntry>;
   updateEntry: (entry: SavedVaultEntry) => Promise<void>;
   deleteEntry: (id: string) => Promise<void>;
   deleteAllEntries: () => Promise<void>;
@@ -177,10 +177,10 @@ export function VaultProvider({ children }: { children: React.ReactNode }) {
     setStatus("UNLOCKED");
   };
 
-  const saveAssessment = async (assessment: AssessmentResponse, notes = "") => {
+  const saveAssessment = async (assessment: AssessmentResponse, notes = "", resolved = false) => {
     if (!masterKeyRef.current) throw new Error("Vault is locked.");
     const gen = lockGenerationRef.current;
-    const saved = await saveAssessmentToVault(masterKeyRef.current, assessment, notes);
+    const saved = await saveAssessmentToVault(masterKeyRef.current, assessment, notes, resolved);
     if (gen === lockGenerationRef.current) {
       setEntries((prev) => [saved, ...prev.filter((e) => e.id !== saved.id)]);
     }

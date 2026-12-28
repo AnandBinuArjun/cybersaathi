@@ -204,14 +204,15 @@ export async function recoverVaultWithRecoveryKey(
 export async function saveAssessmentToVault(
   masterKey: CryptoKey,
   assessment: AssessmentResponse,
-  notes = ""
+  notes = "",
+  resolved = false
 ): Promise<SavedVaultEntry> {
   const entry: SavedVaultEntry = {
     id: assessment.assessment_id,
     saved_at: new Date().toISOString(),
     assessment,
     notes,
-    resolved: false,
+    resolved,
   };
   const envelope = await encryptJsonPayload(masterKey, entry, `record:${entry.id}`);
   await saveEncryptedRecord({ id: entry.id, created_at: entry.saved_at, envelope });

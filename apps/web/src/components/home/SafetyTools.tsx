@@ -1,11 +1,12 @@
 "use client";
 
+import { Exchange } from "./Exchange";
 import { useState } from "react";
 import { useMessages } from "next-intl";
 import type en from "../../../messages/en.json";
 import { findSignals, paymentDetails } from "./safetySignals";
 
-const sections = ["pay", "chat", "learn", "radar"] as const;
+const sections = ["pay", "chat", "learn", "radar", "trusted", "sync", "signals", "regional"] as const;
 type Section = typeof sections[number];
 const button = "rounded-xl border border-current px-4 py-3 text-sm font-semibold focus-visible:outline-offset-4";
 
@@ -37,6 +38,7 @@ export function SafetyTools() {
           </button>
         ))}
       </div>
+      {section && ["trusted","sync","signals","regional"].includes(section) && <Exchange key={section} section={section} t={t} />}
       {section === "chat" && <>
         <label className="block">{t.hint}
           <textarea className="mt-3 block w-full rounded-xl border bg-transparent p-4" rows={5} maxLength={10000}

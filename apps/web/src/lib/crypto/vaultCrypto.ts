@@ -6,7 +6,7 @@ export interface EncryptedEnvelopeV1 {
   aad: string; // base64url
 }
 
-function toBase64Url(bytes: Uint8Array): string {
+export function toBase64Url(bytes: Uint8Array): string {
   let bin = "";
   for (let i = 0; i < bytes.length; i++) {
     bin += String.fromCharCode(bytes[i]);
@@ -14,7 +14,7 @@ function toBase64Url(bytes: Uint8Array): string {
   return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
-function fromBase64Url(b64: string): Uint8Array {
+export function fromBase64Url(b64: string): Uint8Array {
   const padded = b64.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((b64.length + 3) % 4);
   const bin = atob(padded);
   const out = new Uint8Array(bin.length);

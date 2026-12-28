@@ -323,5 +323,30 @@
   "ocrNote": "Review order and correct mistakes before checking. Malayalam requires the optional model.",
   "resetMsg": "Clear message",
   "testPanel": "Try a sample check",
-  "feedback": "Was this useful? Export your choice only."
+  "feedback": "Was this useful? Export your choice only.",
+  "sync": "Encrypted vault sync",
+  "cloudHelp": "Sign in and allow cloud sync in privacy settings. Unlock your vault. Send one selected record, including notes, to your own account. Keep the generated key separate. On your other device, sign in, load the list and enter the key.",
+  "syncErr": "Check your sign-in, privacy mode, key and connection. No automatic retry.",
+  "send": "Encrypt and upload this record",
+  "pull": "Load my encrypted records",
+  "saveCopy": "Save as a new local copy",
+  "empty": "No available records",
+  "deleteCloud": "Delete cloud copy",
+  "saved": "Saved locally",
+  "signals": "Community alerts",
+  "communityHelp": "Optional public contribution. Only the category is submitted. The service uses your signed-in account to limit reports. No scan is attached. Results require five distinct accounts in the current UTC month. Reports are unverified.",
+  "report": "Submit category only",
+  "refresh": "Load public counts",
+  "received": "Contribution recorded",
+  "privacy": "Cloud features require permission in privacy settings.",
+  "noData": "No published groups yet",
+  "topics": [
+    "Banking",
+    "Jobs",
+    "Impersonation",
+    "Investments",
+    "Delivery"
+  ],
+  "agreeCloud": "I understand this publishes the category.",
+  "mask": "Mask sensitive details and review"
 }
