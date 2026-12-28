@@ -29,14 +29,14 @@ jobs:
           java-version: "17"
       - uses: android-actions/setup-android@v3
         with:
-          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
+          packages: 'platform-tools platforms;android-36 build-tools;35.0.0'
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: "8.10.2"
+          gradle-version: "8.13"
       - name: Generate and Validate Gradle Wrapper
         run: |
           if [ ! -f "./gradlew" ]; then
-            gradle wrapper --gradle-version 8.10.2 --distribution-type bin --no-daemon
+            gradle wrapper --gradle-version 8.13 --distribution-type bin --no-daemon
           fi
           chmod +x ./gradlew
           ./gradlew --version
@@ -51,6 +51,7 @@ jobs:
               apk="app-$variant.apk"
               test -s "$apk"
               "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$apk"
+              "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c -P 16 4 "$apk"
               sha256sum "$apk" > "$apk.sha256"
               sha256sum -c "$apk.sha256"
               echo "$GITHUB_SHA" > commit.txt
@@ -82,6 +83,7 @@ jobs:
           cd app/build/outputs/bundle/release
           test -s app-release.aab
           unzip -tq app-release.aab
+          bash "$GITHUB_WORKSPACE/apps/android/check-native.sh" app-release.aab
           sha256sum app-release.aab > app-release.aab.sha256
           echo "$GITHUB_SHA" > revision.txt
       - uses: actions/upload-artifact@v4

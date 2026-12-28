@@ -17,6 +17,10 @@ permissions:
 
 jobs:
   android-instrumentation:
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [33, 36]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     defaults:
@@ -30,14 +34,14 @@ jobs:
           java-version: "17"
       - uses: android-actions/setup-android@v3
         with:
-          packages: 'emulator platform-tools platforms;android-35 build-tools;35.0.0'
+          packages: 'emulator platform-tools platforms;android-36 build-tools;35.0.0'
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: "8.10.2"
+          gradle-version: "8.13"
       - name: Generate Gradle Wrapper if missing
         run: |
           if [ ! -f "./gradlew" ]; then
-            gradle wrapper --gradle-version 8.10.2 --distribution-type bin --no-daemon
+            gradle wrapper --gradle-version 8.13 --distribution-type bin --no-daemon
           fi
           chmod +x ./gradlew
       - name: Check Hardware Virtualization Support
@@ -56,7 +60,7 @@ jobs:
       - name: Run Compose UI Instrumentation Tests on Android Emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 33
+          api-level: ${{ matrix.api }}
           target: google_apis
           arch: x86_64
           disable-linux-hw-accel: false
@@ -69,6 +73,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: CyberSaathi-Android-Instrumentation-Reports
+          name: CyberSaathi-Android-Instrumentation-Reports-${{ matrix.api }}
           path: apps/android/app/build/reports/androidTests/connected/
           if-no-files-found: ignore

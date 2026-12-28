@@ -1,0 +1,42 @@
+name: Container smoke test
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  staging:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_PASSWORD: synthetic-ci
+          POSTGRES_DB: smoke
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify API migrations and staging startup in a disposable database
+        run: |
+          set -euo pipefail
+          docker build -t api-smoke services/api
+          export DATABASE_URL=postgresql+psycopg://postgres:synthetic-ci@127.0.0.1:5432/smoke
+          docker run --rm --network host -e DATABASE_URL api-smoke alembic upgrade head
+          docker run -d --network host --name api -e DATABASE_URL -e APP_ENV=staging \
+            -e CORS_ORIGINS=https://web.example.invalid -e SUPABASE_URL=https://auth.example.invalid \
+            -e SUPABASE_JWKS_URL=https://auth.example.invalid/auth/v1/.well-known/jwks.json \
+            -e COMMUNITY_DEDUP_SECRET="$(openssl rand -hex 32)" api-smoke
+          curl -fsS --retry 12 --retry-all-errors --retry-delay 2 http://127.0.0.1:8000/api/v1/health || { docker logs api; exit 1; }
+          curl -fsS http://127.0.0.1:8000/api/v1/community
+      - name: Verify standalone web server and offline assets
+        run: |
+          set -euo pipefail
+          docker build -t web-smoke --build-arg NEXT_PUBLIC_API_URL=https://api.example.invalid/api/v1 apps/web
+          docker run -d --name web -p 127.0.0.1:3000:3000 web-smoke
+          for path in / /sw.js /offline/version.js /offline/index.html /offline/check.js /offline/style.css; do
+            curl -fsS --retry 12 --retry-all-errors --retry-delay 2 "http://127.0.0.1:3000$path" -o /dev/null || { docker logs web; exit 1; }
+          done

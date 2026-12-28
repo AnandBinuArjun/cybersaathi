@@ -1,0 +1,11 @@
+{
+  "title": "Manage online app data",
+  "info": "Sign in and enable cloud sync to use these controls. An export contains private account details and encrypted transfers. Store the file securely.",
+  "download": "Download my app data",
+  "remove": "Delete online app data",
+  "scope": "Delete my cloud transfers, key envelopes, devices, history, preferences and current community reports. This cannot be undone. Local vaults, downloaded files, the sign-in account and audit records remain.",
+  "done": "Online app data deleted. Your sign-in account remains active.",
+  "error": "Request failed. Check your connection, sign-in and privacy mode before trying again.",
+  "confirm": "Permanently delete online app data?",
+  "saved": "Export prepared. Check your browser downloads."
+}

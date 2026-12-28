@@ -15,4 +15,4 @@
 | Optional reminders | WorkManager | Unavailable |
 | Model management | Malayalam model removal | Separate browser storage |
 
-The bundled cards do not depend on the advisory API. Loading the web app offline depends on the browser cache. Physical-device and offline-reload validation are pending.
+The bundled cards do not depend on the advisory API. After a successful online installation, the web service worker offers a standalone English and Malayalam message and link checker offline. Chromium CI tests offline reload. Physical-device validation remains pending.

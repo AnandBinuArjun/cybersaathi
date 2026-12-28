@@ -43,6 +43,8 @@ def get_authenticated_user_id(authorization: str | None = Header(default=None)) 
                 signing_key.key,
                 algorithms=["ES256", "RS256"],
                 audience="authenticated",
+                issuer=settings.supabase_url.rstrip("/") + "/auth/v1" if settings.supabase_url else None,
+                options={"require": ["exp", "sub", "aud"]},
             )
         elif settings.supabase_jwt_secret:
             payload = jwt.decode(
@@ -50,6 +52,8 @@ def get_authenticated_user_id(authorization: str | None = Header(default=None)) 
                 settings.supabase_jwt_secret,
                 algorithms=["HS256"],
                 audience="authenticated",
+                issuer=settings.supabase_url.rstrip("/") + "/auth/v1" if settings.supabase_url else None,
+                options={"require": ["exp", "sub", "aud"]},
             )
         elif settings.supabase_jwks_url:
             signing_key = _get_jwk_client(settings.supabase_jwks_url).get_signing_key_from_jwt(token)
@@ -58,6 +62,8 @@ def get_authenticated_user_id(authorization: str | None = Header(default=None)) 
                 signing_key.key,
                 algorithms=["ES256", "RS256"],
                 audience="authenticated",
+                issuer=settings.supabase_url.rstrip("/") + "/auth/v1" if settings.supabase_url else None,
+                options={"require": ["exp", "sub", "aud"]},
             )
     except jwt.PyJWTError:
         raise HTTPException(

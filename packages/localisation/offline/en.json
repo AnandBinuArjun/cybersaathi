@@ -1,0 +1,10 @@
+{
+  "title": "Offline scam check",
+  "scope": "This device checks only the text or link you enter. No live lookups. A low risk result cannot prove safety. Remove personal details before checking.",
+  "message": "Message",
+  "url": "Link",
+  "check": "Check on this device",
+  "clear": "Clear",
+  "help": "Already paid? Contact your bank immediately through its official app or the number on your card. Keep receipts and screenshots. Never share a verification code.",
+  "error": "Unable to check this input. Verify independently."
+}

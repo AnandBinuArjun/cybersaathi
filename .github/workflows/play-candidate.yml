@@ -19,10 +19,10 @@ jobs:
           java-version: '17'
       - uses: android-actions/setup-android@v3
         with:
-          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
+          packages: 'platform-tools platforms;android-36 build-tools;35.0.0'
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.10.2'
+          gradle-version: '8.13'
           cache-disabled: true
       - name: Build and verify without publishing
         env:
@@ -40,6 +40,7 @@ jobs:
           unset CS_STORE_BASE64
           gradle --no-daemon lintRelease testReleaseUnitTest bundleRelease
           cd app/build/outputs/bundle/release
+          bash "$GITHUB_WORKSPACE/apps/android/check-native.sh" app-release.aab
           jarsigner -verify -verbose app-release.aab | grep 'jar verified'
           sha256sum app-release.aab > app-release.aab.sha256
           echo "$GITHUB_SHA" > revision.txt
