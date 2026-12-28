@@ -41,7 +41,11 @@ fun PrivacyDashboardScreen(
     val isMl = preferences.languageCode == LanguageCode.ML.code
     val vaultRepo = remember { AndroidVaultRepository(context.applicationContext) }
     val modelManager = remember { OcrModelManager(context.applicationContext) }
-    val malModel = remember { modelManager.getMalayalamModelStatus() }
+    val strings = remember(isMl) {
+        context.assets.open(if (isMl) "ml.json" else "en.json").bufferedReader().use { org.json.JSONObject(it.readText()) }
+    }
+    var confirming by remember { mutableStateOf(false) }
+    var malModel by remember { mutableStateOf(modelManager.getMalayalamModelStatus()) }
     val biometricReady = remember { VaultLockManager.canAuthenticate(context) }
     var tempStatus by remember { mutableStateOf<String?>(null) }
 
@@ -69,6 +73,19 @@ fun PrivacyDashboardScreen(
             )
         )
 
+        if (malModel.isInstalled) {
+            OutlinedButton(onClick = {
+                if (confirming) {
+                    val success = modelManager.deleteMalayalamModel()
+                    malModel = modelManager.getMalayalamModelStatus()
+                    tempStatus = strings.getString(if (success) "removed" else "fail")
+                    confirming = false
+                } else confirming = true
+            }) { Text(strings.getString(if (confirming) "confirm" else "remove")) }
+            if (confirming) OutlinedButton(onClick = { confirming = false }) {
+                Text(strings.getString("cancel"))
+            }
+        }
         DashboardCard(
             title = if (isMl) "സ്റ്റോറേജ് & സുരക്ഷ (Storage & Security)" else "Storage & Security",
             lines = listOf(

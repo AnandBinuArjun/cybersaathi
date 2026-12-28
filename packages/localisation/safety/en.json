@@ -14,7 +14,7 @@
   "review": "Official guidance reviewed 28 December 2026. Saved copy, no live feed.",
   "checking": "Checking…",
   "invalid": "Unsupported or oversized share. Send text up to 10,000 characters or a smaller JPEG, PNG or WebP image.",
-  "remind": "Set a reminder in your calendar",
+  "remind": "Local reminders",
   "lock": "Review your account security",
   "rules": [
     {
@@ -184,5 +184,19 @@
       "url": "https://www.gov.uk/find-hmrc-contacts/report-suspicious-hmrc-emails-texts-social-media-accounts-and-phone-calls"
     }
   ],
-  "calendarMissing": "No calendar app available."
+  "weekly": "Weekly",
+  "monthly": "Every 30 days",
+  "off": "Turn off reminders",
+  "later": "Snooze for a day",
+  "quiet": "Optional checkup reminders stay on this phone. Quiet hours are 8 pm to 8 am.",
+  "permission": "Enable notifications in Android settings first.",
+  "family": "Agree on how to confirm unusual requests with family",
+  "social": "Review social media sessions and signed-in devices",
+  "permissions": "Review camera, microphone and location permissions",
+  "remove": "Remove offline Malayalam OCR",
+  "removed": "Model removed.",
+  "fail": "Action unavailable. Try again.",
+  "confirm": "Confirm removal",
+  "reset": "Reset learning progress",
+  "cancel": "Cancel"
 }

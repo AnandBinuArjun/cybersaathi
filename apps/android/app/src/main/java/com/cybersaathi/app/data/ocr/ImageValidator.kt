@@ -21,7 +21,15 @@ object ImageValidator {
 
     fun validate(context: Context, uri: Uri): Result<ValidatedImageMeta> {
         val resolver = context.contentResolver
-        val mime = resolver.getType(uri)?.lowercase() ?: ""
+        if (uri.scheme != "content" || uri.authority.isNullOrBlank()) {
+            return Result.failure(IllegalArgumentException("Invalid image URI"))
+        }
+        val mime = runCatching {
+            resolver.openAssetFileDescriptor(uri, "r")?.use {
+                require(it.length <= 20L * 1024 * 1024)
+            }
+            resolver.getType(uri)?.lowercase().orEmpty()
+        }.getOrElse { return Result.failure(IllegalArgumentException("Image unavailable or too large")) }
         if (mime.isNotBlank() && mime !in allowedMimeTypes) {
             return Result.failure(IllegalArgumentException("Unsupported image format: $mime"))
         }
@@ -38,22 +46,22 @@ object ImageValidator {
 
         val w = bounds.outWidth
         val h = bounds.outHeight
-        if (w <= 0 || h <= 0) {
+        if (bounds.outMimeType !in allowedMimeTypes || w !in 1..32768 || h !in 1..32768) {
             return Result.failure(IllegalArgumentException("Invalid or corrupted image file."))
         }
         if (w.toLong() * h.toLong() > MAX_PIXELS) {
             // Compute safe sample size instead of failing large phone screenshots
             var sample = 1
-            while ((w / sample) * (h / sample) > MAX_PIXELS || (w / sample) > MAX_DIMENSION_PX || (h / sample) > MAX_DIMENSION_PX) {
+            while ((w.toLong() / sample) * (h / sample) > MAX_PIXELS || (w / sample) > MAX_DIMENSION_PX || (h / sample) > MAX_DIMENSION_PX) {
                 sample *= 2
             }
-            return Result.success(ValidatedImageMeta(w, h, mime.ifBlank { "image/jpeg" }, sample))
+            return Result.success(ValidatedImageMeta(w, h, bounds.outMimeType.orEmpty(), sample))
         }
 
         var sample = 1
         while (w / sample > MAX_DIMENSION_PX || h / sample > MAX_DIMENSION_PX) {
             sample *= 2
         }
-        return Result.success(ValidatedImageMeta(w, h, mime.ifBlank { "image/jpeg" }, sample))
+        return Result.success(ValidatedImageMeta(w, h, bounds.outMimeType.orEmpty(), sample))
     }
 }

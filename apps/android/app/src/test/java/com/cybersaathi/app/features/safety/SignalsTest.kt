@@ -11,6 +11,10 @@ class SignalsTest {
             findSignals("hello\r\nACT  NOW\nഒടിപി അയക്കൂ\notp ayakku", rules))
     }
 
+    @Test fun quietHoursSpanMidnight() {
+        assertEquals(listOf(true, false, false, true), listOf(7, 8, 19, 20).map(::isQuiet))
+    }
+
     @Test fun boundedResults() {
         assertEquals(20, findSignals("act now\n".repeat(100), rules).size)
         assertEquals(0, findSignals("hello", rules).size)

@@ -122,6 +122,7 @@ fun CyberSaathiAppRoot(
 
     fun navigateTo(next: AppDestination) {
         if (next != destination) {
+            if (destination == AppDestination.ShareReview && next != AppDestination.ScanScreenshot) onClearShared()
             previousDestination = destination
             destination = next
         }
@@ -130,12 +131,15 @@ fun CyberSaathiAppRoot(
     LaunchedEffect(shareEventId, sharedText, sharedImageUri) {
         if (shareEventId > 0L && (!sharedText.isNullOrBlank() || sharedImageUri != null)) {
             onboardingDone = true
+            prefilledUrl = null
+            prefilledMessage = null
             destination = AppDestination.ShareReview
         }
     }
 
     LaunchedEffect(quickAction) {
         when (quickAction) {
+            "checkup" -> { destination = AppDestination.SecurityCheckup; onClearQuickAction() }
             "scan" -> { onboardingDone = true; destination = AppDestination.ScanMessage; onClearQuickAction() }
             "qr" -> { onboardingDone = true; destination = AppDestination.ScanQr; onClearQuickAction() }
             "screenshot" -> { onboardingDone = true; destination = AppDestination.ScanScreenshot; onClearQuickAction() }
@@ -145,6 +149,7 @@ fun CyberSaathiAppRoot(
     }
 
     BackHandler(enabled = onboardingDone && destination != AppDestination.Home) {
+        if (destination == AppDestination.ShareReview) onClearShared()
         destination = if (destination == AppDestination.Explain) previousDestination else AppDestination.Home
     }
 
@@ -349,27 +354,29 @@ fun CyberSaathiAppRoot(
                 }
                 AppDestination.ShareReview -> {
                     val parsed = IncomingContentParser.parse(sharedText, sharedImageUri)
-                    ShareReviewScreen(
-                        parsed = parsed,
-                        language = language,
-                        onCheckMessage = { msg ->
-                            prefilledMessage = msg
-                            onClearShared()
-                            navigateTo(AppDestination.ScanMessage)
-                        },
-                        onCheckWebsite = { url ->
-                            prefilledUrl = url
-                            onClearShared()
-                            navigateTo(AppDestination.ScanQr)
-                        },
-                        onCheckScreenshot = {
-                            navigateTo(AppDestination.ScanScreenshot)
-                        },
-                        onCancel = {
-                            onClearShared()
-                            navigateTo(AppDestination.Home)
-                        }
-                    )
+                    androidx.compose.runtime.key(shareEventId) {
+                        ShareReviewScreen(
+                            parsed = parsed,
+                            language = language,
+                            onCheckMessage = { msg ->
+                                prefilledMessage = msg
+                                onClearShared()
+                                navigateTo(AppDestination.ScanMessage)
+                            },
+                            onCheckWebsite = { url ->
+                                prefilledUrl = url
+                                onClearShared()
+                                navigateTo(AppDestination.ScanQr)
+                            },
+                            onCheckScreenshot = {
+                                navigateTo(AppDestination.ScanScreenshot)
+                            },
+                            onCancel = {
+                                onClearShared()
+                                navigateTo(AppDestination.Home)
+                            }
+                        )
+                    }
                 }
                 AppDestination.ScanMessage -> ScannerScreen(
                     sharedText = prefilledMessage ?: sharedText,

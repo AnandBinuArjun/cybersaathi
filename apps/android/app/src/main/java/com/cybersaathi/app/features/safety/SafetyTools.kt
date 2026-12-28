@@ -1,7 +1,5 @@
 package com.cybersaathi.app.features.safety
 
-import android.content.Intent
-import android.provider.CalendarContract
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -87,6 +85,10 @@ fun SafetyTools(isMl: Boolean) {
                 val lessons = copy.getJSONArray("lessons")
                 val prefs = remember { context.getSharedPreferences("safety_lessons", 0) }
                 var index by remember { mutableIntStateOf(prefs.getInt("next", 0) % lessons.length()) }
+                OutlinedButton(onClick = {
+                    index = 0
+                    prefs.edit().clear().apply()
+                }) { Text(t("reset")) }
                 var choice by remember(index) { mutableIntStateOf(-1) }
                 val lesson = lessons.getJSONObject(index)
                 val options = lesson.getJSONArray("options")
@@ -113,18 +115,7 @@ fun SafetyTools(isMl: Boolean) {
                     SelectionContainer { Text(item.getString("url")) }
                 }
             }
-            else -> {
-                var missing by remember { mutableStateOf(false) }
-                OutlinedButton(onClick = {
-                    val event = Intent(Intent.ACTION_INSERT, CalendarContract.Events.CONTENT_URI)
-                        .putExtra(CalendarContract.Events.TITLE, t("lock"))
-                        .putExtra(CalendarContract.Events.ACCESS_LEVEL, CalendarContract.Events.ACCESS_PRIVATE)
-                        .putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, System.currentTimeMillis() + 604800000L)
-                    try { context.startActivity(event) }
-                    catch (_: android.content.ActivityNotFoundException) { missing = true }
-                }) { Text(t("remind")) }
-                if (missing) Text(t("calendarMissing"))
-            }
+            else -> ReminderControls(copy, isMl)
         }
     }
 }

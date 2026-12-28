@@ -49,7 +49,13 @@ private val checkupQuestions = listOf(
 fun SecurityCheckupScreen(language: LanguageCode) {
     val isMl = language == LanguageCode.ML
     val context = LocalContext.current
-    val deviceLockReady = remember { VaultLockManager.canAuthenticate(context) }
+    val strings = remember(isMl) {
+        context.assets.open(if (isMl) "ml.json" else "en.json").bufferedReader().use { org.json.JSONObject(it.readText()) }
+    }
+    val deviceLockReady = context.getSystemService(android.app.KeyguardManager::class.java)?.isDeviceSecure == true
+    val questions = checkupQuestions + listOf("family", "social", "permissions").map {
+        CheckupQuestion(it, strings.getString(it), strings.getString(it))
+    }
     var checked by remember { mutableStateOf(setOf<String>()) }
 
     Column(
@@ -85,15 +91,15 @@ fun SecurityCheckupScreen(language: LanguageCode) {
 
         Text(
             text = if (isMl)
-                "നിങ്ങളുടെ സ്വയം വിലയിരുത്തൽ (${checked.size}/${checkupQuestions.size} പൂർത്തിയായി):"
+                "നിങ്ങളുടെ സ്വയം വിലയിരുത്തൽ (${checked.size}/${questions.size} പൂർത്തിയായി):"
             else
-                "Self-reported safety habits (${checked.size}/${checkupQuestions.size} completed):",
+                "Self-reported safety habits (${checked.size}/${questions.size} completed):",
             color = KingfisherOrange,
             fontWeight = FontWeight.Bold,
             fontSize = 13.sp
         )
 
-        checkupQuestions.forEach { q ->
+        questions.forEach { q ->
             Card(
                 colors = CardDefaults.cardColors(containerColor = ElevatedSurface),
                 shape = RoundedCornerShape(14.dp),
