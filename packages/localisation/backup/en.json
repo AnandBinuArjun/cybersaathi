@@ -1,0 +1,6 @@
+{
+  "previous": "Recover previous vault",
+  "verify": "Verify the previous vault with its own credentials. Confirming will replace your current records.",
+  "missing": "No previous vault is available on this device.",
+  "unavailable": "Unable to open the saved copy. Close older tabs and try again."
+}

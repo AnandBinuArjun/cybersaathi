@@ -103,4 +103,56 @@ test("an aborted replacement preserves the old key and records across reload", a
     meta: second.meta, rows: second.records,
     rollback: { meta: first.meta, records: first.records },
   });
+  await page.getByRole("button", { name: "Recover previous vault" }).click();
+  await page.getByPlaceholder("Enter passphrase or recovery key").fill(pass);
+  await page.getByRole("button", { name: "Verify Backup" }).click();
+  await page.getByRole("button", { name: "Confirm & Restore Vault" }).click();
+  await expect(page.getByText(/Restored 1 verified/)).toBeVisible();
+  expect(await snapshot()).toMatchObject({ meta: first.meta, rows: first.records });
+});
+
+test("v2 metadata migrates once and a concurrent change invalidates a preview", async ({ page }) => {
+  const pass = "synthetic migration test";
+  const { bundle } = await makeSyntheticBackup(pass);
+  await page.goto("/offline/index.html");
+  await page.evaluate(async (backup) => {
+    function seed(name: string, version: number, write: (db: IDBDatabase) => void) {
+      return new Promise<void>((resolve, reject) => {
+        const req = indexedDB.open(name, version);
+        req.onupgradeneeded = () => write(req.result);
+        req.onsuccess = () => { req.result.close(); resolve(); };
+        req.onerror = () => reject(req.error);
+      });
+    }
+    await seed("cs_vault_meta_db", 1, db => db.createObjectStore("meta").put(backup.meta, "primary"));
+    await seed("cs_encrypted_vault", 2, db => {
+      db.createObjectStore("records", { keyPath: "id" }).put(backup.records[0]);
+      db.createObjectStore("vault_namespaces", { keyPath: "ns" });
+    });
+  }, bundle);
+  await page.goto("/history");
+  await page.locator('input[type="file"]').setInputFiles({
+    name: "migration.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(bundle)),
+  });
+  await page.getByPlaceholder("Enter passphrase or recovery key").fill(pass);
+  await page.getByRole("button", { name: "Verify Backup" }).click();
+  const confirm = page.getByRole("button", { name: "Confirm & Restore Vault" });
+  await expect(confirm).toBeVisible();
+  const state = await page.evaluate(() => new Promise((resolve, reject) => {
+    const req = indexedDB.open("cs_encrypted_vault", 3);
+    req.onsuccess = () => {
+      const db = req.result;
+      const tx = db.transaction(["state", "records"], "readwrite");
+      const store = tx.objectStore("state");
+      const current = store.get("active");
+      const rows = tx.objectStore("records").getAll();
+      current.onsuccess = () => store.put({ ...current.result, revision: 1 }, "active");
+      tx.oncomplete = () => resolve({ ...current.result, records: rows.result });
+      tx.onabort = () => reject(tx.error);
+      db.close();
+    };
+  }));
+  expect(state).toEqual({ revision: 0, meta: bundle.meta, records: bundle.records });
+  await confirm.click();
+  await expect(page.getByText(/Failed to commit/)).toBeVisible();
 });

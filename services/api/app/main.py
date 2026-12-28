@@ -18,6 +18,7 @@ settings = get_settings()
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
+    settings.validate_deployment()
     # Only auto-create tables in local development; production uses Alembic migrations
     if settings.app_env == "development":
         Base.metadata.create_all(bind=engine)
@@ -48,7 +49,7 @@ async def security_and_request_id_middleware(request: Request, call_next):
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
-    if request.url.path.startswith(("/api/v1/analyses", "/api/v1/sync", "/api/v1/vault", "/api/v1/keys", "/api/v1/devices")):
+    if request.url.path.startswith("/api/"):
         response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate"
         response.headers["Pragma"] = "no-cache"
     return response

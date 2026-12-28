@@ -7,8 +7,6 @@ mkdirSync(output, { recursive: true });
 const copy = {};
 for (const lang of ["en", "ml"]) {
   const { offline, results } = JSON.parse(readFileSync("messages/" + lang + ".json", "utf8"));
-  const shared = JSON.parse(readFileSync("../../packages/localisation/offline/" + lang + ".json", "utf8"));
-  if (JSON.stringify(offline) !== JSON.stringify(shared)) throw Error("Offline translations out of sync");
   copy[lang] = { ...offline, results };
 }
 await build({

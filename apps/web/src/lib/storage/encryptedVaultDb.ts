@@ -148,3 +148,17 @@ export async function restoreVault(revision: number, meta: VaultMeta, next: Encr
     state.meta = meta;
   });
 }
+
+export async function previousVault(): Promise<{ meta: VaultMeta; records: EncryptedVaultRecord[]; updatedAt: string } | null> {
+  const db = await openVaultDb();
+  try {
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction("vault_namespaces");
+      const req = tx.objectStore("vault_namespaces").get("rollback");
+      tx.oncomplete = () => resolve(req.result ?? null);
+      tx.onabort = () => reject(tx.error);
+    });
+  } finally {
+    db.close();
+  }
+}

@@ -57,3 +57,32 @@ def test_sync_isolation_and_deletion(client):
     assert res.json()["objects"][0]["encrypted_payload"] == data["encrypted_payload"]
     assert client.delete("/api/v1/vault/objects/" + obj).status_code == 200
     assert client.get("/api/v1/sync/pull").json()["objects"][0]["deleted"]
+
+
+def test_offline_catalogue_matches():
+    import json
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[3]
+    for locale in ["en.json", "ml.json"]:
+        web = json.loads((root / "apps/web/messages" / locale).read_text(encoding="utf8"))
+        for group in ["offline", "backup"]:
+            shared = json.loads((root / "packages/localisation" / group / locale).read_text(encoding="utf8"))
+            assert web[group] == shared
+
+
+def test_deployment_guard(monkeypatch):
+    from app.core.config import Settings
+    settings = Settings(app_env="production", cors_origins="https://web.example.invalid",
+                        supabase_url="https://auth.example.invalid",
+                        supabase_jwks_url="https://auth.example.invalid/auth/v1/.well-known/jwks.json",
+                        database_url="postgresql+psycopg://db/service", supabase_jwt_secret="")
+    monkeypatch.setenv("COMMUNITY_DEDUP_SECRET", "synthetic-fixture-" * 3)
+    settings.validate_deployment()
+    for field, value in [("app_env", "prodution"), ("database_url", "sqlite:///test.db"),
+                         ("cors_origins", "*"), ("cors_origins", "http://localhost:3000"),
+                         ("supabase_jwks_url", ""), ("supabase_jwt_secret", "test")]:
+        with pytest.raises(RuntimeError):
+            settings.model_copy(update={field: value}).validate_deployment()
+    monkeypatch.delenv("COMMUNITY_DEDUP_SECRET")
+    with pytest.raises(RuntimeError):
+        settings.validate_deployment()

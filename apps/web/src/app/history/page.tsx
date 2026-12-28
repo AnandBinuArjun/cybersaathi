@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+import { previousVault } from "@/lib/storage/encryptedVaultDb";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import {
@@ -31,6 +33,7 @@ export default function EncryptedHistoryPage() {
     refreshVaultFromStorage,
   } = useVault();
 
+  const t = useTranslations("backup");
   const [query, setQuery] = useState("");
   const [riskFilter, setRiskFilter] = useState("ALL");
   const [typeFilter, setTypeFilter] = useState("ALL");
@@ -72,6 +75,7 @@ export default function EncryptedHistoryPage() {
     const file = e.target.files?.[0];
     if (!file) return;
     setRestoreError(null);
+    setStatusMsg(null);
     setStagedPreview(null);
     setPendingBundle(null);
     setRestoreCred("");
@@ -95,12 +99,34 @@ export default function EncryptedHistoryPage() {
     }
   };
 
+  const undoRestore = async () => {
+    setStatusMsg(null);
+    setRestoreError(null);
+    setPendingBundle(null);
+    setRestoreCred("");
+    setStagedPreview(null);
+    try {
+      const saved = await previousVault();
+      if (!saved) return setRestoreError(t("missing"));
+      setPendingBundle({
+        format: "cybersaathi-encrypted-backup-v1",
+        exportedAt: saved.updatedAt,
+        meta: saved.meta,
+        records: saved.records,
+      });
+      setStatusMsg(t("verify"));
+    } catch {
+      setRestoreError(t("unavailable"));
+    }
+  };
+
   const handleVerifyBackup = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!pendingBundle) return;
     setRestoreError(null);
     try {
       const preview = await stageAndVerifyBackupRestore(pendingBundle, restoreCred, restoreCredType);
+      setRestoreCred("");
       setStagedPreview(preview);
     } catch {
       setRestoreError("Incorrect passphrase/recovery key or corrupted encrypted record. Original vault preserved.");
@@ -144,6 +170,10 @@ export default function EncryptedHistoryPage() {
               Import Backup
               <input type="file" accept="application/json" onChange={handleImport} className="sr-only" />
             </label>
+            <button type="button" onClick={undoRestore}
+              className="rounded-xl border border-[var(--border)] px-3 py-2 text-xs font-semibold">
+              {t("previous")}
+            </button>
             {status === "UNLOCKED" && (
               <>
                 <button
