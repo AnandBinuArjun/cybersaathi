@@ -17,7 +17,8 @@ permissions:
 
 jobs:
   android-instrumentation:
-    runs-on: macos-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: apps/android
@@ -29,7 +30,7 @@ jobs:
           java-version: "17"
       - uses: android-actions/setup-android@v3
         with:
-          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
+          packages: 'emulator platform-tools platforms;android-35 build-tools;35.0.0'
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.10.2"
@@ -42,18 +43,26 @@ jobs:
       - name: Check Hardware Virtualization Support
         run: |
           uname -a
-          sysctl -n kern.hv_support || true
+          if [[ ! -c /dev/kvm ]]; then
+            echo "::error::KVM unavailable. Use a virtualisation-enabled runner."
+            exit 1
+          fi
+          sudo chgrp "$(id -gn)" /dev/kvm
+          sudo chmod g+rw /dev/kvm
+          test -r /dev/kvm && test -w /dev/kvm
+          "$ANDROID_HOME/emulator/emulator" -accel-check
       - name: Run Compose UI Instrumentation Tests on Android Emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 33
           target: google_apis
-          arch: arm64-v8a
-          emulator-boot-timeout: 600
-          emulator-options: -no-snapshot-save -no-window -noaudio -no-boot-anim
+          arch: x86_64
+          disable-linux-hw-accel: false
+          emulator-boot-timeout: 300
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -accel on -noaudio -no-boot-anim
           disable-animations: true
           working-directory: apps/android
-          script: ./gradlew connectedDebugAndroidTest --no-daemon
+          script: ./gradlew connectedDebugAndroidTest --no-daemon --stacktrace
       - name: Upload Instrumentation Reports
         if: always()
         uses: actions/upload-artifact@v4
