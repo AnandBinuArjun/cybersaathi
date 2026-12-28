@@ -9,9 +9,14 @@ test("local family handoff with no content or key in network requests",async({pa
   await page.getByLabel("Remove private details before sending").fill(sample);
   await page.getByLabel("We agreed to share this text").check();
   await page.getByRole("button",{name:"Encrypt for 24 hours"}).click();
-  const packet=await page.getByLabel("Encrypted message",{exact:true}).inputValue();
+  const output=page.getByTestId("family-output");
+  await expect(output).toBeVisible();
+  const packet=await output.inputValue();
+  expect(packet).not.toContain(sample);
   await page.getByRole("button",{name:"Show key separately"}).click();
-  const key=await page.getByLabel("Separate private key",{exact:true}).inputValue();
+  await expect(output).toHaveAttribute("aria-label","Separate private key");
+  const key=await output.inputValue();
+  expect(key).toHaveLength(43);
   await page.getByRole("button",{name:"Read a message"}).click();
   await page.getByLabel("Encrypted message",{exact:true}).fill(packet);
   await page.getByLabel("Separate private key",{exact:true}).fill(key);

@@ -1,0 +1,13 @@
+import assert from "node:assert/strict";
+import {address,review} from "./inspect.mjs";
+import {readFileSync} from "node:fs";
+import {messages} from "./dist/messages.js";
+const manifest=JSON.parse(readFileSync(new URL("./dist/manifest.json",import.meta.url)));
+assert.deepEqual(manifest.permissions,["activeTab"]);
+assert.equal(manifest.host_permissions,undefined);
+assert.equal(address("file:///document"),null);
+assert.deepEqual(address("http://test:demo@127.0.0.1:8080/path?private=1"),{host:"127.0.0.1",flags:[0,1,3,5]});
+assert.deepEqual(address("https://bit.ly/example").flags,[4]);
+assert.deepEqual(address("https://example.org").flags,[]);
+assert.equal(review("ഒടിപി അയക്കൂ",messages.ml.rules).length,1);
+assert.ok(review("ACT NOW",messages.en.rules).length);

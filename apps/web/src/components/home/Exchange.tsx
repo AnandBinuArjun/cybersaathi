@@ -46,7 +46,7 @@ function Family({t}:{t:Copy}) {
       <button className={button} onClick={run}>{t.open}</button>
     </> : packet ? <>
       <label className="block">{visible?t.key:t.packet}
-        <textarea className={field} readOnly rows={4} onFocus={e=>e.target.select()} value={visible?secret:packet} /></label>
+        <textarea data-testid="family-output" aria-label={visible?t.key:t.packet} className={field} readOnly rows={4} onFocus={e=>e.target.select()} value={visible?secret:packet} /></label>
       <button className={button} onClick={()=>reveal(!visible)}>{visible?t.packet:t.reveal}</button>
     </> : <>
       <label className="block">{t.draft}<textarea className={field} maxLength={3000} rows={5} spellCheck={false}

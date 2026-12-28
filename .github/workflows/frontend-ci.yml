@@ -28,5 +28,10 @@ jobs:
         run: npm run typecheck
       - name: Unit tests (Vitest)
         run: npm run test
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CyberSaathi-Detection-Report
+          path: apps/web/challenge-report.json
+          if-no-files-found: error
       - name: Production build
         run: npm run build

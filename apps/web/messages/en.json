@@ -514,6 +514,19 @@
       "Delivery"
     ],
     "agreeCloud": "I understand this publishes the category.",
-    "mask": "Mask sensitive details and review"
+    "mask": "Mask sensitive details and review",
+    "extension": "CyberSaathi · Quick check",
+    "tab": "Inspect this tab",
+    "webOnly": "Open a regular web page first.",
+    "scope": "This check looks at the address only. It cannot verify the site or its owner.",
+    "urlWarnings": [
+      "Unencrypted HTTP address",
+      "Numeric address",
+      "Internationalised domain — check spelling",
+      "Embedded sign-in details",
+      "Short link hides destination",
+      "Unusual port"
+    ],
+    "urlClear": "No selected address flags. Check the domain yourself."
   }
 }
