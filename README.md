@@ -4,8 +4,10 @@
 
 # CyberSaathi
 
+[Internal beta testing and limits](docs/PHASE_3_7_ACCEPTANCE.md) · [Feature parity](docs/FEATURE_PARITY.md)
+
 **Check the scam. Keep your privacy.**  
-*Your messages are yours. Even we can't read your encrypted data.*  
+*Review messages locally and choose what to save.*  
 **Malayalam:** *തട്ടിപ്പുകൾ തിരിച്ചറിയാം. സ്വകാര്യത സംരക്ഷിക്കാം.*
 
 CyberSaathi is a privacy-first consumer cybersecurity and digital safety platform built for Web (`Next.js`), Native Android (`Kotlin` + `Jetpack Compose`), and REST API (`FastAPI`), with full English (`en`) and Malayalam (`ml`) localisation.

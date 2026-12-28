@@ -374,6 +374,25 @@
     },
     "upi": "Paste a UPI payment link (optional)",
     "unverified": "Payment request · Details supplied by sender, identity unverified.",
-    "malformed": "Unable to read an unambiguous UPI payment link. Verify directly in your bank app."
+    "malformed": "Unable to read an unambiguous UPI payment link. Verify directly in your bank app.",
+    "paymentQuestions": [
+      "Were you expecting this payment request?",
+      "Have you independently verified the recipient via a trusted app or phone number?",
+      "Is someone pressuring you to pay immediately?",
+      "Were you asked to pay a fee or scan a QR code to 'receive' money?",
+      "Is this connected to an unexpected job offer, lottery, or refund?"
+    ],
+    "yes": "Yes",
+    "no": "No",
+    "unsure": "Unsure",
+    "privatePay": "Private Local Payment Review",
+    "intro": "Review a payment request before sending money. CyberSaathi cannot initiate payments or verify account ownership.",
+    "payHint": "Paste a UPI payment link or request message",
+    "list": "Quick Safety Checklist",
+    "submit": "Review Payment Request Locally",
+    "pause": "Pause. Your answers suggest a payment scam. Verify the request independently.",
+    "assessment": "Local assessment",
+    "warning": "CyberSaathi never guarantees a payment is safe.",
+    "help": "Already paid? Get Help →"
   }
 }

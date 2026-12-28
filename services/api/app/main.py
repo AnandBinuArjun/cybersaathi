@@ -3,6 +3,7 @@ import uuid
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.api.v1.advisories import router as advisories_router
 from app.api.v1.assistant_routes import assistant_router
 from app.api.v1.routes import router as v1_router
 from app.api.v1.user_routes import user_router
@@ -56,3 +57,5 @@ app.include_router(v1_router)
 app.include_router(user_router)
 app.include_router(assistant_router)
 app.include_router(zk_router)
+
+app.include_router(advisories_router)

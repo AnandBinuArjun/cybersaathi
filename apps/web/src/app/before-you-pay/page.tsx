@@ -6,15 +6,13 @@ import { AlertTriangle, CheckCircle2, CreditCard, Lock } from "lucide-react";
 import { evaluateMessageLocal, evaluateQrLocal } from "@/lib/localEngine/riskEngine";
 import type { AssessmentResponse } from "@/lib/types";
 
-const PAYMENT_QUESTIONS = [
-  "Were you expecting this payment request?",
-  "Have you independently verified the recipient via a trusted app or phone number?",
-  "Is someone pressuring you to pay immediately?",
-  "Were you asked to pay a fee or scan a QR code to 'receive' money?",
-  "Is this connected to an unexpected job offer, lottery, or refund?",
-];
+import { useLocale, useMessages } from "next-intl";
+import type en from "../../../messages/en.json";
+import { paymentDetails } from "@/components/home/safetySignals";
 
 export default function BeforeYouPayPage() {
+  const lang = useLocale() === "ml" ? "ml" : "en";
+  const t = useMessages().safetyTools as unknown as typeof en.safetyTools;
   const [input, setInput] = useState("");
   const [answers, setAnswers] = useState<Record<number, "yes" | "no" | "unsure">>({});
   const [result, setResult] = useState<AssessmentResponse | null>(null);
@@ -24,11 +22,12 @@ export default function BeforeYouPayPage() {
     if (!input.trim()) return;
     const trimmed = input.trim();
     const res = trimmed.toLowerCase().startsWith("upi://")
-      ? evaluateQrLocal(trimmed, "en", "IN")
-      : evaluateMessageLocal(trimmed, "en", "IN");
+      ? evaluateQrLocal(trimmed, lang, "IN")
+      : evaluateMessageLocal(trimmed, lang, "IN");
     setResult(res);
   };
 
+  const details = result && input.trim().toLowerCase().startsWith("upi:") ? paymentDetails(input) : null;
   const highRiskAnswers =
     answers[0] === "no" ||
     answers[1] === "no" ||
@@ -41,34 +40,34 @@ export default function BeforeYouPayPage() {
       <div className="rounded-[24px] border border-[var(--border)] bg-[var(--surface)] p-6 sm:p-8">
         <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--surface-interactive)] px-3 py-1 text-xs font-bold text-[var(--brand-mint)]">
           <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-          Private Local Payment Review
+          {t.privatePay}
         </span>
         <h1 className="mt-3 font-heading text-2xl font-bold text-[var(--text-primary)] sm:text-3xl flex items-center gap-2">
           <CreditCard className="h-6 w-6 text-[var(--brand-orange)]" aria-hidden="true" />
-          Before You Pay
+          {t.pay}
         </h1>
         <p className="mt-2 text-sm text-[var(--text-secondary)]">
-          Review a suspicious UPI QR link, payment message, or fee request locally before sending money. CyberSaathi never initiates payments or verifies bank account ownership.
+          {t.intro}
         </p>
 
         <form onSubmit={handleCheck} className="mt-5 space-y-4">
           <textarea
             rows={3}
             value={input}
-            onChange={(e) => setInput(e.target.value)}
-            placeholder="Paste UPI QR payload (upi://pay?pa=...), payment link, or payment request message..."
+            onChange={(e) => { setInput(e.target.value); setResult(null); }}
+            placeholder={t.payHint} aria-label={t.payHint} spellCheck={false} autoComplete="off"
             className="w-full rounded-[14px] border border-[var(--border)] bg-[var(--background-secondary)] p-4 text-sm text-[var(--text-primary)]"
           />
 
           <div className="space-y-2.5 rounded-[18px] border border-[var(--border)] bg-[var(--background-secondary)] p-4">
-            <p className="text-xs font-bold text-[var(--text-primary)]">Quick Safety Checklist</p>
-            {PAYMENT_QUESTIONS.map((q, idx) => (
+            <p className="text-xs font-bold text-[var(--text-primary)]">{t.list}</p>
+            {t.paymentQuestions.map((q, idx) => (
               <div key={idx} className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between text-xs">
                 <span className="text-[var(--text-secondary)]">{q}</span>
                 <div className="flex gap-1.5">
                   {(["yes", "no", "unsure"] as const).map((opt) => (
                     <button
-                      key={opt}
+                      key={t[opt]}
                       type="button"
                       onClick={() => setAnswers((prev) => ({ ...prev, [idx]: opt }))}
                       className={`rounded-lg px-2.5 py-1 font-semibold capitalize border ${
@@ -89,7 +88,7 @@ export default function BeforeYouPayPage() {
             type="submit"
             className="min-h-[48px] rounded-xl bg-[var(--brand-blue)] px-6 py-2.5 text-sm font-bold text-white hover:bg-[var(--brand-blue-hover)]"
           >
-            Review Payment Request Locally
+            {t.submit}
           </button>
         </form>
 
@@ -98,13 +97,21 @@ export default function BeforeYouPayPage() {
             {highRiskAnswers && (
               <p className="flex items-center gap-2 text-sm font-bold text-[var(--risk-critical)]">
                 <AlertTriangle className="h-4 w-4 shrink-0" />
-                Pause! Your checklist answers indicate high payment scam risk. Do not proceed until independently verified.
+                {t.pause}
               </p>
             )}
             {result && (
               <div className="text-sm text-[var(--text-primary)]">
-                <p className="font-bold">Local Assessment: {result.risk_level}</p>
+                <p className="font-bold">{t.assessment} · {result.risk_level}</p>
                 <p className="mt-1 text-[var(--text-secondary)]">{result.summary}</p>
+                {input.trim().toLowerCase().startsWith("upi:") && (
+                  <div className="my-2 break-words">
+                    <strong>{details ? t.unverified : t.malformed}</strong>
+                    {details && Object.entries(details).map(([k,v]) => (
+                      <p key={k}>{t.fields[k as keyof typeof t.fields]} · <bdi>{v}</bdi></p>
+                    ))}
+                  </div>
+                )}
                 {result.qr_details && (
                   <p className="mt-2 font-mono-tech text-xs text-[var(--brand-mint)]">
                     {result.qr_details.preview_summary}
@@ -114,9 +121,9 @@ export default function BeforeYouPayPage() {
             )}
             <p className="flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
               <CheckCircle2 className="h-3.5 w-3.5 text-[var(--brand-mint)]" />
-              CyberSaathi never guarantees a payment is safe.{" "}
+              {t.warning}{" "}
               <Link href="/emergency" className="font-semibold text-[var(--brand-orange)] hover:underline">
-                Already paid? Get Help →
+                {t.help}
               </Link>
             </p>
           </div>

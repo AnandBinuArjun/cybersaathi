@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased · Android 0.4.0-beta.2
+
+- Added English and Malayalam conversation review, UPI field previews, five exercises and two dated advisories.
+- Added optional local Android reminders, editable text shares and OCR removal.
+- Changed OCR activation, offline voice selection and Android emulator setup. CI signs internal artifacts with development keys only.
+
 ## [0.2.0] - 2026-12-26
 ### Added
 - Reengineered modular risk engine (`normalisation.py`, `language_detector.py`, `context_analyser.py`, `evidence_aggregator.py`, `confidence_engine.py`, `rules/*`) with sentence-level context & negation handling.
