@@ -11,6 +11,12 @@ from app.db.models import (
     UserSecurityProgress,
 )
 from app.db.session import get_db
+from app.core.config import get_settings
+from app.db import models as data, zk_models as vault
+from app.api.v1.community import Contribution, current_month
+import os
+import hmac
+from typing import Literal
 
 user_router = APIRouter(prefix="/api/v1", tags=["user"])
 
@@ -69,6 +75,8 @@ def save_history_item(
     user_id: str = Depends(get_authenticated_user_id),
     db: Session = Depends(get_db),
 ) -> dict:
+    if get_settings().app_env not in {"development", "test"}:
+        raise HTTPException(410, "Use encrypted vault transfers instead of server history.")
     record = SavedAssessment(
         user_id=user_id,
         input_type=payload.input_type,
@@ -154,31 +162,53 @@ def save_security_assessment(
     return {"updated": True}
 
 
+def _account_queries(db: Session, user_id: str):
+    # Children first so deleting records works even with SQLite cascades disabled.
+    conversations = db.query(data.AssistantConversation.id).filter_by(user_id=user_id)
+    assessments = db.query(SavedAssessment.id).filter_by(user_id=user_id)
+    yield "messages", db.query(data.AssistantMessage).filter(data.AssistantMessage.conversation_id.in_(conversations))
+    yield "indicators", db.query(data.AssessmentIndicator).filter(data.AssessmentIndicator.assessment_id.in_(assessments))
+    for model in (data.AssistantConversation, data.AssessmentFeedback, data.Notification,
+                  data.ConsentRecord, data.UserPreference, SavedAssessment, UserSecurityProgress):
+        yield model.__tablename__, db.query(model).filter_by(user_id=user_id)
+    for model in (vault.EncryptedAssessment, vault.EncryptedKeyEnvelope, vault.EncryptedRecoveryMaterial,
+                  vault.SynchronisationEvent, vault.DeviceRevocation, vault.UserDevice):
+        yield model.__tablename__, db.query(model).filter_by(owner_id=user_id)
+    yield "profiles", db.query(Profile).filter_by(auth_user_id=user_id)
+    secret = os.environ.get("COMMUNITY_DEDUP_SECRET", "")
+    if len(secret) >= 32:
+        month = current_month()
+        tags = [hmac.digest(secret.encode(), f"{month}/{category}/{user_id}".encode(), "sha256").hex()
+                for category in ("banking", "jobs", "delivery", "impersonation", "investments")]
+        yield "community", db.query(Contribution).filter(Contribution.month == month, Contribution.contributor.in_(tags))
+
+
 @user_router.post("/privacy/export")
-def export_user_data(
-    user_id: str = Depends(get_authenticated_user_id),
-    db: Session = Depends(get_db),
-) -> dict:
-    profile = db.query(Profile).filter(Profile.auth_user_id == user_id).first()
-    history = db.query(SavedAssessment).filter(SavedAssessment.user_id == user_id).all()
+def export_user_data(user_id: str = Depends(get_authenticated_user_id), db: Session = Depends(get_db)) -> dict:
+    records = {}
+    for name, query in _account_queries(db, user_id):
+        records[name] = [
+            {column.key: getattr(row, column.key) for column in row.__table__.columns
+             if column.key not in {"contributor", "user_id", "auth_user_id", "owner_id"}}
+            for row in query.all()
+        ]
     db.add(PrivacyRequest(user_id=user_id, request_type="export"))
     db.add(AuditLog(actor_id=user_id, action="PRIVACY_EXPORT"))
     db.commit()
-    return {
-        "profile": {"preferred_language": profile.preferred_language, "preferred_region": profile.preferred_region} if profile else None,
-        "saved_assessments_count": len(history),
-    }
+    return {"profile": next(iter(records["profiles"]), None),
+            "saved_assessments_count": len(records["saved_assessments"]), "records": records}
+
+
+class DeleteAppData(BaseModel):
+    confirmation: Literal["DELETE_APP_DATA"]
 
 
 @user_router.post("/privacy/delete")
-def delete_user_account_data(
-    user_id: str = Depends(get_authenticated_user_id),
-    db: Session = Depends(get_db),
-) -> dict:
-    db.query(SavedAssessment).filter(SavedAssessment.user_id == user_id).delete()
-    db.query(UserSecurityProgress).filter(UserSecurityProgress.user_id == user_id).delete()
-    db.query(Profile).filter(Profile.auth_user_id == user_id).delete()
+def delete_user_account_data(payload: DeleteAppData, user_id: str = Depends(get_authenticated_user_id),
+                             db: Session = Depends(get_db)) -> dict:
+    for _, query in _account_queries(db, user_id):
+        query.delete(synchronize_session=False)
     db.add(PrivacyRequest(user_id=user_id, request_type="delete"))
     db.add(AuditLog(actor_id=user_id, action="PRIVACY_DELETE"))
     db.commit()
-    return {"deleted": True}
+    return {"deleted": True, "scope": "application_data", "identity_deleted": False}

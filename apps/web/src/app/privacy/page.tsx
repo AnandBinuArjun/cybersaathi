@@ -1,3 +1,4 @@
+import { AccountData } from "./AccountData";
 import { getTranslations } from "next-intl/server";
 import { Lock } from "lucide-react";
 
@@ -45,6 +46,7 @@ export default async function PrivacyPage() {
           ))}
         </div>
 
+        <AccountData />
         <p className="mt-8 border-t border-[var(--border)] pt-5 text-xs leading-relaxed text-[var(--text-muted)]">
           {tFooter("disclaimer")}
         </p>

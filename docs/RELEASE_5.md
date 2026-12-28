@@ -30,3 +30,17 @@ Pass NEXT_PUBLIC_API_URL, NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBL
 Close older browser tabs before upgrading. Export an encrypted backup first. IndexedDB version 3 imports the legacy key metadata on upgrade. A restore keeps one encrypted previous vault on the device. Recover previous vault requires the previous credentials and confirmation. Clearing all records also clears the rollback copy. A stale preview requires fresh verification. Avoid downgrading the client after migration. A rollback deployment must keep support for v3.
 
 After initial service worker installation, offline navigation to / or /emergency provides a local English and Malayalam message and URL checker and immediate guidance. Private routes, uploads, live services and complete emergency guides require a connection. Recheck each locale and verify offline behaviour on the target browser before advertising support.
+
+## Data rights checks
+
+Use the privacy page to export application records or confirm online data deletion. Use only disposable test accounts. The export is sensitive JSON and includes encrypted transfers without decryption keys. The privacy delete API requires a JSON confirmation field equal to DELETE_APP_DATA. This is an intentional change from the previous empty request. The operation removes owned application data, including cloud objects and current-month community tags under the configured secret. It retains privacy request and audit history. Previous-month reports follow the community cleanup policy. This operation does not delete the sign-in identity, offline data, downloaded exports or backups. Set the support contact, retention schedule and a verified identity deletion process with the auth provider before public registration. Legacy plaintext history creation is disabled in staging and production.
+
+## Store copy for review
+
+**CyberSaathi**
+
+Check messages, links and QR codes for scam warning signs on your phone.
+
+Review a suspicious message before you send money or share a code. CyberSaathi explains warning signs, offers a payment checklist and lets you practise with examples. Pick a screenshot to read its text, correct any mistakes and review the result. English and Malayalam are available, with selected quick checks in other regional languages. Some features require extra downloads. A check can miss scams or flag legitimate content. Verify requests independently before acting.
+
+Confirm feature descriptions against the signed candidate. Capture screenshots on the actual devices with fictional inputs. Review camera, notifications, biometric access, model downloads and network traffic. Do not claim complete end-to-end encryption, verified fraud detection accuracy or official government affiliation.

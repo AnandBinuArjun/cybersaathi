@@ -65,7 +65,7 @@ def test_offline_catalogue_matches():
     root = Path(__file__).resolve().parents[3]
     for locale in ["en.json", "ml.json"]:
         web = json.loads((root / "apps/web/messages" / locale).read_text(encoding="utf8"))
-        for group in ["offline", "backup"]:
+        for group in ["offline", "backup", "account"]:
             shared = json.loads((root / "packages/localisation" / group / locale).read_text(encoding="utf8"))
             assert web[group] == shared
 
@@ -86,3 +86,27 @@ def test_deployment_guard(monkeypatch):
     monkeypatch.delenv("COMMUNITY_DEDUP_SECRET")
     with pytest.raises(RuntimeError):
         settings.validate_deployment()
+
+
+def test_account_export_and_confirmed_erasure(client):
+    for user in ["alpha", "beta"]:
+        account(user)
+        item = {"client_object_id": user, "encrypted_payload": "synthetic-ciphertext-" + user,
+                "iv_b64": "abcdefghijklmnop", "aad_b64": "context", "encryption_format_version": "transfer-v1"}
+        assert client.post("/api/v1/sync/push", json=[item]).status_code == 200
+        assert client.post("/api/v1/community", json={"category": "jobs"}).status_code == 200
+
+    account("alpha")
+    assert client.post("/api/v1/privacy/delete").status_code == 422
+    export = client.post("/api/v1/privacy/export")
+    assert "no-store" in export.headers["cache-control"]
+    rows = export.json()["records"]
+    assert [x["client_object_id"] for x in rows["encrypted_assessments"]] == ["alpha"]
+    assert len(rows["community"]) == 1
+    confirm = {"confirmation": "DELETE_APP_DATA"}
+    assert client.post("/api/v1/privacy/delete", json=confirm).json()["identity_deleted"] is False
+    assert not any(client.post("/api/v1/privacy/export").json()["records"].values())
+    account("beta")
+    other = client.post("/api/v1/privacy/export").json()["records"]
+    assert len(other["community"]) == 1
+    assert other["encrypted_assessments"][0]["client_object_id"] == "beta"
