@@ -123,24 +123,29 @@ class MainActivity : FragmentActivity() {
             intent.removeExtra("quick_action")
         }
         if (intent?.action != Intent.ACTION_SEND) return
-        val type = intent.type ?: return
+        sharedTextState = null
+        sharedImageUriState = null
+        setIntent(Intent())
+        val type = intent.type.orEmpty()
         if (type == "text/plain") {
-            val text = intent.getStringExtra(Intent.EXTRA_TEXT)?.take(10_000)
-            if (!text.isNullOrBlank()) {
-                sharedTextState = text
-                sharedImageUriState = null
-                shareEventIdState += 1L
-                intent.action = null
-            }
+            sharedTextState = runCatching {
+                intent.getCharSequenceExtra(Intent.EXTRA_TEXT)
+                    ?.takeIf { it.length in 1..10_000 }?.toString()?.takeIf { it.isNotBlank() }
+            }.getOrNull()
         } else if (type.startsWith("image/")) {
             @Suppress("DEPRECATION")
-            val uri = intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)
-            if (uri != null) {
-                sharedImageUriState = uri
-                sharedTextState = null
-                shareEventIdState += 1L
-                intent.action = null
-            }
+            sharedImageUriState = runCatching {
+                intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)
+                    ?.takeIf { it.scheme == "content" && !it.authority.isNullOrBlank() &&
+                        it.authority != "$packageName.fileprovider" }
+            }.getOrNull()
         }
+        if (sharedTextState == null && sharedImageUriState == null) {
+            val file = if (settingsViewModel.preferences.value.languageCode == "ml") "ml.json" else "en.json"
+            val message = assets.open(file).bufferedReader().use { org.json.JSONObject(it.readText()).getString("invalid") }
+            android.widget.Toast.makeText(this, message, android.widget.Toast.LENGTH_LONG).show()
+            return
+        }
+        shareEventIdState += 1L
     }
 }

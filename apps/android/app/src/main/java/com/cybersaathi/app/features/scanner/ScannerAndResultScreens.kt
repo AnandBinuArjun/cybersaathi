@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.platform.testTag
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -192,7 +193,7 @@ fun AssessmentResultCardView(
                     color = MidnightNavy,
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 12.sp,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+                    modifier = Modifier.testTag("assessment_risk").padding(horizontal = 12.dp, vertical = 4.dp)
                 )
             }
 

@@ -1,6 +1,8 @@
 package com.cybersaathi.app
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -25,11 +27,11 @@ class MessageAssessmentTest {
         composeRule.onNodeWithText("Scan").performClick()
         composeRule.onNodeWithText("Paste suspicious message, SMS, or WhatsApp text")
             .performTextInput("Please send me your OTP: 482910 immediately or your account will be blocked.")
-        composeRule.onNodeWithText("Check for Scam").performClick()
-        composeRule.onNodeWithText("Critical warning", substring = true).assertIsDisplayed()
+        composeRule.onNodeWithText("Check for Scam").performScrollTo().performClick()
+        composeRule.onNodeWithTag("assessment_risk").performScrollTo().assertIsDisplayed().assertTextEquals("Critical warning")
 
         composeRule.onNodeWithText("Paste suspicious message, SMS, or WhatsApp text")
-            .performTextReplacement("I completed my interview today.")
-        composeRule.onNodeWithText("Critical warning").assertDoesNotExist()
+            .performScrollTo().performTextReplacement("I completed my interview today.")
+        composeRule.onNodeWithTag("assessment_risk").assertDoesNotExist()
     }
 }

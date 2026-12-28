@@ -30,4 +30,4 @@ jobs:
           python -m alembic downgrade base
           python -m alembic upgrade head
       - name: Run pytest
-        run: python -m pytest tests/test_regression_and_privacy.py tests/test_intel_ocr_redaction.py tests/test_auth_and_ai.py -v
+        run: python -m pytest tests/test_regression_and_privacy.py tests/test_intel_ocr_redaction.py tests/test_auth_and_ai.py tests/test_advisories.py tests/test_release.py -v

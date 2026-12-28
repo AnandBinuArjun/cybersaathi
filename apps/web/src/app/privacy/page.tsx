@@ -10,6 +10,8 @@ export default async function PrivacyPage() {
     { title: t("card2Title"), desc: t("card2Desc") },
     { title: t("card3Title"), desc: t("card3Desc") },
     { title: t("card4Title"), desc: t("card4Desc") },
+    { title: t("card5Title"), desc: t("card5Desc") },
+    { title: t("card6Title"), desc: t("card6Desc") },
   ];
 
   return (

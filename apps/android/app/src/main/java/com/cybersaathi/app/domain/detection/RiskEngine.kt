@@ -126,6 +126,23 @@ object RiskEngine {
             val isUserReport = userReportPatterns.any { it.containsMatchIn(s) }
             if (isProtective) protectiveFound = true
 
+            if (!isProtective && !Regex("""(?:\b(?:do not|don't|never|avoid|beware of)\b|ചെയ്യരുത്|അയക്കരുത്|നൽകരുത്|വേണ്ട|ചെയ്യല്ലേ|cheyyaruth|ayakkaruth)""", RegexOption.IGNORE_CASE).containsMatchIn(s)) {
+                if (!Regex("""\b(?:online class|lecture|presentation|classroom)\b""", RegexOption.IGNORE_CASE).containsMatchIn(s) && Regex("""(?:\b(?:share|show|broadcast)\s+(?:your|the|my)\s+screen\b|\b(?:allow|grant|give)\b.{0,20}\bremote access\b|(?:screen\s*share|സ്ക്രീൻ ഷെയർ).{0,18}(?:cheyy|ചെയ്യ)|(?:റീഫണ്ട്|തിരികെ|refund).{0,40}(?:ആപ്പ് ഇൻസ്റ്റാൾ|install.{0,10}app))""", RegexOption.IGNORE_CASE).containsMatchIn(s)) {
+                    addHit("REMOTE_TAKEOVER", "ACCOUNT_TAKEOVER", 40, Indicator(
+                        type = "REMOTE_SUPPORT_REQUEST", severity = "high",
+                        descriptionEn = "A request to share your screen or give remote access can expose private information.",
+                        descriptionMl = "സ്ക്രീനോ റിമോട്ട് ആക്സസോ നൽകുന്നത് സ്വകാര്യ വിവരങ്ങൾ പുറത്താക്കാം."
+                    ))
+                }
+                if (Regex("""(?:\bguaranteed\s+(?:returns|profits|income)\b|\bdouble\s+(?:your|the)\s+(?:cash|money|investment)\b|(?:ഇരട്ടി|ഉറപ്പായ)\s*ലാഭം|(?:മുൻകൂർ|ജോലി).{0,34}(?:പണം|തുക|ഫീസ്)|(?:പണം|തുക)\s*അയ(?:ക്ക|യ്ക്ക)(?!ാൻ|ാ[ൻം])|\b(?:registration|processing|recruitment)\s+fee\s+(?:adakk|ayakk|pay|required))""", RegexOption.IGNORE_CASE).containsMatchIn(s)) {
+                    addHit("FINANCIAL", "FINANCIAL_SCAM", 28, Indicator(
+                        type = "ADVANCE_OR_RETURN", severity = "high",
+                        descriptionEn = "An upfront fee, a money request or a promise of unusually high returns needs independent verification.",
+                        descriptionMl = "മുൻകൂർ തുകയോ അമിത ലാഭ വാഗ്ദാനമോ പണം ആവശ്യപ്പെടുന്നതോ പ്രത്യേകം പരിശോധിക്കുക."
+                    ))
+                }
+            }
+
             if (!isProtective && !isInfoOtp) {
                 val credReq =
                     Regex("\\b(share|send|give|verify|confirm|enter|update|tell)\\b.{0,30}\\b(otp|pin|cvv|password|passcode|mpin)\\b", RegexOption.IGNORE_CASE).containsMatchIn(s) ||
@@ -144,8 +161,8 @@ object RiskEngine {
                 }
             }
 
-            if (Regex("\\b(registration\\s*fee|training\\s*fee|security\\s*deposit|processing\\s*fee|visa\\s*fee|advance\\s*registration\\s*fee)\\b", RegexOption.IGNORE_CASE).containsMatchIn(s) ||
-                Regex("(രജിസ്ട്രേഷൻ ഫീസ്|ട്രെയിനിംഗ് ഫീസ്)", RegexOption.IGNORE_CASE).containsMatchIn(s)
+            if (!Regex("""\b(?:fee reimbursement|fee waiver|deposit refunded)\b""", RegexOption.IGNORE_CASE).containsMatchIn(s) && (Regex("\\b(registration\\s*fee|training\\s*fee|security\\s*deposit|processing\\s*fee|visa\\s*fee|advance\\s*registration\\s*fee)\\b", RegexOption.IGNORE_CASE).containsMatchIn(s) ||
+                Regex("(രജിസ്ട്രേഷൻ ഫീസ്|ട്രെയിനിംഗ് ഫീസ്)", RegexOption.IGNORE_CASE).containsMatchIn(s))
             ) {
                 addHit(
                     "RECRUITMENT_FEE", "RECRUITMENT_FRAUD", 40,
@@ -182,6 +199,55 @@ object RiskEngine {
                         descriptionMl = "നിങ്ങളുടെ ബാങ്ക് അക്കൗണ്ട് അല്ലെങ്കിൽ KYC ബ്ലോക്ക് ആകുമെന്ന് ഭീഷണിപ്പെടുത്തുന്നു."
                     )
                 )
+            }
+        }
+
+        val window = norm.take(750)
+        if (!Regex("""\b(?:never|do not|avoid)\s+(?:send|give|pay|share|read|buy|transfer)\b""", RegexOption.IGNORE_CASE).containsMatchIn(window)) {
+            if (Regex("""(?:\b(?:room|rental|flat|house|viewing|വീട്)|വീട്|(?:holding|rent)\s+deposit)""", RegexOption.IGNORE_CASE).containsMatchIn(window) &&
+                Regex("""(?:deposit|advance|ടോക്കൺ തുക|മുൻകൂർ)""", RegexOption.IGNORE_CASE).containsMatchIn(window) &&
+                Regex("""(?:before|without|ippo|kaanikkilla|മുമ്പ്|കാണിക്കില്ല)""", RegexOption.IGNORE_CASE).containsMatchIn(window)) {
+                addHit("RENTAL_ADVANCE", "FINANCIAL_SCAM", 35, Indicator(
+                    type = "RENTAL_ADVANCE", severity = "high",
+                    descriptionEn = "Advance rent or a deposit is being requested before a viewing.",
+                    descriptionMl = "വീട് കാണിക്കും മുമ്പ് അഡ്വാൻസ് ആവശ്യപ്പെടുന്നു."
+                ))
+            }
+            if (Regex("""(?:new number|phone.{0,15}(?:lost|broken|poyi)|lost.{0,12}phone|ഫോൺ.{0,12}(?:പോയി|നഷ്ട)|പുതിയ നമ്പർ)""", RegexOption.IGNORE_CASE).containsMatchIn(window) &&
+                Regex("""(?:money|account|transfer|ayakka|പണം|രൂപ|അയക്ക|pay\b)""", RegexOption.IGNORE_CASE).containsMatchIn(window) &&
+                Regex("""(?:dad|mum|mom|amme|acha|അമ്മ|അച്ഛ|don.t call|vilikkalle|വിളിക്കേണ്ട)""", RegexOption.IGNORE_CASE).containsMatchIn(window)) {
+                addHit("FAMILY_REQUEST", "FINANCIAL_SCAM", 35, Indicator(
+                    type = "FAMILY_REQUEST", severity = "high",
+                    descriptionEn = "A changed phone story accompanies a request for money. Call the person's usual number.",
+                    descriptionMl = "ഫോൺ മാറിയെന്ന് പറഞ്ഞ് പണം ആവശ്യപ്പെടുന്നു. പരിചിതമായ നമ്പറിൽ വിളിക്കുക."
+                ))
+            }
+            if (Regex("""(?:withdraw|wallet|courier|parcel|trading|shipment|പാഴ്സൽ)""", RegexOption.IGNORE_CASE).containsMatchIn(window) &&
+                Regex("""(?:release|unlock|frozen|hold|വിട്ടുകിട്ടാൻ)""", RegexOption.IGNORE_CASE).containsMatchIn(window) &&
+                Regex("""(?:fee|tax|payment|പണം|തുക)""", RegexOption.IGNORE_CASE).containsMatchIn(window)) {
+                addHit("FUND_RELEASE", "FINANCIAL_SCAM", 35, Indicator(
+                    type = "FUND_RELEASE", severity = "high",
+                    descriptionEn = "A demand for payment to unlock money or a delivery needs independent verification.",
+                    descriptionMl = "പണമോ സാധനമോ വിട്ടുകിട്ടാൻ ആവശ്യപ്പെടുന്ന തുക പ്രത്യേകം പരിശോധിക്കുക."
+                ))
+            }
+            if (Regex("""\bgift\s*cards?\b""", RegexOption.IGNORE_CASE).containsMatchIn(window) &&
+                Regex("""\b(?:send|share|read|text|forward)\b""", RegexOption.IGNORE_CASE).containsMatchIn(window) &&
+                Regex("""\b(?:numbers?|codes?|pins?|photos?)\b""", RegexOption.IGNORE_CASE).containsMatchIn(window)) {
+                addHit("GIFT_CODE", "FINANCIAL_SCAM", 35, Indicator(
+                    type = "GIFT_CODE", severity = "high",
+                    descriptionEn = "Someone is asking for gift cards and their codes. Check with them separately.",
+                    descriptionMl = "ഗിഫ്റ്റ് കാർഡ് കോഡുകൾ ആവശ്യപ്പെടുന്നു. നേരിട്ട് ഉറപ്പാക്കുക."
+                ))
+            }
+            if (Regex("""\b(?:tell|share|forward|read|send)\b.{0,26}\bcode\b""", RegexOption.IGNORE_CASE).containsMatchIn(window) &&
+                Regex("""\b(?:phone|texted|received|sms|verification)\b""", RegexOption.IGNORE_CASE).containsMatchIn(window) &&
+                Regex("""\b(?:withdrawal|security|payment|bank|transaction|fraud)\b""", RegexOption.IGNORE_CASE).containsMatchIn(window)) {
+                addHit("PHONE_CODE", "FINANCIAL_SCAM", 35, Indicator(
+                    type = "PHONE_CODE", severity = "high",
+                    descriptionEn = "A caller wants a code from your phone. Do not disclose it.",
+                    descriptionMl = "ഫോണിൽ ലഭിച്ച കോഡ് ആവശ്യപ്പെടുന്നു. നൽകരുത്."
+                ))
             }
         }
 

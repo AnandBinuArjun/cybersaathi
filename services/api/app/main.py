@@ -3,6 +3,8 @@ import uuid
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.api.v1.community import router as community_router
+from app.api.v1.advisories import router as advisories_router
 from app.api.v1.assistant_routes import assistant_router
 from app.api.v1.routes import router as v1_router
 from app.api.v1.user_routes import user_router
@@ -34,7 +36,7 @@ app.add_middleware(
     allow_origins=settings.cors_origin_list,
     allow_credentials=False,
     allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
-    allow_headers=["Content-Type", "X-Assessment-Token", "X-Request-ID"],
+    allow_headers=["Content-Type", "Authorization", "X-Device-ID", "X-Assessment-Token", "X-Request-ID"],
 )
 
 
@@ -46,7 +48,7 @@ async def security_and_request_id_middleware(request: Request, call_next):
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
-    if request.url.path.startswith("/api/v1/analyses"):
+    if request.url.path.startswith(("/api/v1/analyses", "/api/v1/sync", "/api/v1/vault", "/api/v1/keys", "/api/v1/devices")):
         response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate"
         response.headers["Pragma"] = "no-cache"
     return response
@@ -56,3 +58,7 @@ app.include_router(v1_router)
 app.include_router(user_router)
 app.include_router(assistant_router)
 app.include_router(zk_router)
+
+app.include_router(advisories_router)
+
+app.include_router(community_router)

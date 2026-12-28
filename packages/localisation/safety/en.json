@@ -1,0 +1,376 @@
+{
+  "title": "Personal safety tools",
+  "chat": "Check a conversation",
+  "pay": "Before you pay",
+  "learn": "Practise spotting scams",
+  "radar": "India and UK alerts",
+  "clear": "Clear and close",
+  "hint": "Paste up to 10,000 characters, one message per line. Remove private details first. This check uses local phrase matching.",
+  "check": "Review warning signs",
+  "none": "No matching phrases. There is too little evidence to judge this conversation.",
+  "caution": "Check the context of each match. Confirm the request through a contact you already trust.",
+  "verify": "Select anything that applies. Verify the recipient and amount independently. This checklist cannot confirm identity.",
+  "next": "Next exercise",
+  "review": "Official guidance reviewed 28 December 2026. Saved copy, no live feed.",
+  "checking": "Checking…",
+  "invalid": "Unsupported or oversized share. Send text up to 10,000 characters or a smaller JPEG, PNG or WebP image.",
+  "remind": "Local reminders",
+  "lock": "Review your account security",
+  "rules": [
+    {
+      "label": "Urgency",
+      "terms": [
+        "act now",
+        "immediately",
+        "last chance",
+        "urgent payment",
+        "ഉടൻ",
+        "ഇപ്പോൾ തന്നെ",
+        "ippo thanne"
+      ]
+    },
+    {
+      "label": "Secrecy",
+      "terms": [
+        "keep this secret",
+        "do not tell",
+        "don’t tell",
+        "ആരോടും പറയ",
+        "aarodum paraya"
+      ]
+    },
+    {
+      "label": "Claimed authority",
+      "terms": [
+        "digital arrest",
+        "police officer",
+        "customs officer",
+        "സൈബർ പോലീസ്",
+        "ഡിജിറ്റൽ അറസ്റ്റ്"
+      ]
+    },
+    {
+      "label": "Request for credentials",
+      "terms": [
+        "send otp",
+        "share your otp",
+        "tell me your pin",
+        "password please",
+        "ഒടിപി അയ",
+        "otp ayakku",
+        "otp parayu"
+      ]
+    },
+    {
+      "label": "Advance payment",
+      "terms": [
+        "registration fee",
+        "pay first",
+        "processing fee",
+        "advance payment",
+        "മുൻകൂർ",
+        "പണം അയ",
+        "panam ayakku"
+      ]
+    },
+    {
+      "label": "Remote access",
+      "terms": [
+        "install this app",
+        "share your screen",
+        "remote access",
+        "സ്ക്രീൻ ഷെയർ",
+        "ആപ്പ് ഇൻസ്റ്റാൾ"
+      ]
+    },
+    {
+      "label": "Threat",
+      "terms": [
+        "will be blocked",
+        "legal action",
+        "account suspended",
+        "അക്കൗണ്ട് ബ്ലോക്ക്",
+        "കേസ് എടുക്കും"
+      ]
+    },
+    {
+      "label": "Investment promise",
+      "terms": [
+        "guaranteed return",
+        "double your money",
+        "risk free profit",
+        "ഇരട്ടി ലാഭം"
+      ]
+    }
+  ],
+  "payments": [
+    {
+      "question": "I expect to receive money",
+      "advice": "Do not enter a UPI PIN to receive money."
+    },
+    {
+      "question": "Someone sent a QR for a refund",
+      "advice": "Stop and check the refund in the original app."
+    },
+    {
+      "question": "I am being rushed",
+      "advice": "Pause and call a known number independently."
+    },
+    {
+      "question": "I have not verified the recipient",
+      "advice": "Confirm the payee through another channel before paying."
+    },
+    {
+      "question": "A recruiter wants an upfront fee",
+      "advice": "Contact the employer directly before sending anything."
+    }
+  ],
+  "lessons": [
+    {
+      "question": "A caller needs your OTP to prevent a bank freeze.",
+      "options": [
+        "Read the OTP",
+        "Call the bank yourself"
+      ],
+      "answer": 1,
+      "why": "An OTP can authorise an action. Keep it private."
+    },
+    {
+      "question": "A buyer sends a QR to pay you.",
+      "options": [
+        "Check your bank balance",
+        "Scan and enter PIN"
+      ],
+      "answer": 0,
+      "why": "A UPI PIN can authorise a debit."
+    },
+    {
+      "question": "A new number claims to be your child asking for rent.",
+      "options": [
+        "Pay immediately",
+        "Call their usual number"
+      ],
+      "answer": 1,
+      "why": "A familiar name alone cannot confirm who sent a message."
+    },
+    {
+      "question": "A courier text asks you to pay via a short link.",
+      "options": [
+        "Use the courier’s own app",
+        "Open the link"
+      ],
+      "answer": 0,
+      "why": "Check the tracking number independently."
+    },
+    {
+      "question": "A recruiter wants a fee to unlock an interview.",
+      "options": [
+        "Transfer the fee",
+        "Verify with the employer"
+      ],
+      "answer": 1,
+      "why": "A job offer can be impersonated. Verify the vacancy."
+    }
+  ],
+  "sources": [
+    {
+      "name": "India · NPCI",
+      "body": "Never share your UPI PIN with callers.",
+      "url": "https://www.npci.org.in/what-we-do/upi/faqs"
+    },
+    {
+      "name": "UK · HMRC",
+      "body": "Report suspected tax impersonation through GOV.UK.",
+      "url": "https://www.gov.uk/find-hmrc-contacts/report-suspicious-hmrc-emails-texts-social-media-accounts-and-phone-calls"
+    }
+  ],
+  "weekly": "Weekly",
+  "monthly": "Every 30 days",
+  "off": "Turn off reminders",
+  "later": "Snooze for a day",
+  "quiet": "Optional checkup reminders stay on this phone. Quiet hours are 8 pm to 8 am.",
+  "permission": "Enable notifications in Android settings first.",
+  "family": "Agree on how to confirm unusual requests with family",
+  "social": "Review social media sessions and signed-in devices",
+  "permissions": "Review camera, microphone and location permissions",
+  "remove": "Remove offline Malayalam OCR",
+  "removed": "Model removed.",
+  "fail": "Action unavailable. Try again.",
+  "confirm": "Confirm removal",
+  "reset": "Reset learning progress",
+  "cancel": "Cancel",
+  "fields": {
+    "pn": "Payee name",
+    "pa": "UPI ID",
+    "am": "Amount",
+    "cu": "Currency",
+    "tn": "Note"
+  },
+  "upi": "Paste a UPI payment link (optional)",
+  "unverified": "Payment request · Details supplied by sender, identity unverified.",
+  "malformed": "Unable to read an unambiguous UPI payment link. Verify directly in your bank app.",
+  "paymentQuestions": [
+    "Were you expecting this payment request?",
+    "Have you independently verified the recipient via a trusted app or phone number?",
+    "Is someone pressuring you to pay immediately?",
+    "Were you asked to pay a fee or scan a QR code to 'receive' money?",
+    "Is this connected to an unexpected job offer, lottery, or refund?"
+  ],
+  "yes": "Yes",
+  "no": "No",
+  "unsure": "Unsure",
+  "privatePay": "Private Local Payment Review",
+  "intro": "Review a payment request before sending money. CyberSaathi cannot initiate payments or verify account ownership.",
+  "payHint": "Paste a UPI payment link or request message",
+  "list": "Quick Safety Checklist",
+  "submit": "Review Payment Request Locally",
+  "pause": "Pause. Your answers suggest a payment scam. Verify the request independently.",
+  "assessment": "Local assessment",
+  "warning": "CyberSaathi never guarantees a payment is safe.",
+  "help": "Already paid? Get Help →",
+  "languages": [
+    {
+      "code": "hi",
+      "name": "हिन्दी",
+      "hint": "संदेश यहाँ लिखें",
+      "check": "जाँचें",
+      "match": "दबाव या भुगतान की भाषा मिली। रुकें और किसी परिचित नंबर पर पुष्टि करें।",
+      "none": "कोई परिचित संकेत नहीं मिला। इससे सुरक्षा प्रमाणित नहीं होती।",
+      "advice": "पैसे पाने के लिए UPI पिन न डालें। OTP किसी को न बताएं।",
+      "terms": [
+        "तुरंत",
+        "अभी भेजें",
+        "ओटीपी बताएं",
+        "किसी को मत बताना",
+        "पंजीकरण शुल्क",
+        "खाता बंद",
+        "पैसे भेजें",
+        "दोगुना मुनाफा"
+      ]
+    },
+    {
+      "code": "ta",
+      "name": "தமிழ்",
+      "hint": "செய்தியை இங்கே உள்ளிடவும்",
+      "check": "சரிபார்",
+      "match": "அவசரம் அல்லது பணம் கேட்கும் சொற்கள் உள்ளன. நிறுத்தி, தெரிந்த எண்ணில் உறுதி செய்யவும்.",
+      "none": "அறிந்த அறிகுறி எதுவும் இல்லை. இது பாதுகாப்புக்கான உத்தரவாதம் அல்ல.",
+      "advice": "பணம் பெற UPI PIN உள்ளிட வேண்டாம். OTP யாரிடமும் சொல்ல வேண்டாம்.",
+      "terms": [
+        "உடனே",
+        "உடனடியாக",
+        "ஓடிபி சொல்ல",
+        "யாரிடமும் சொல்லாதே",
+        "பதிவு கட்டணம்",
+        "கணக்கு முடக்க",
+        "பணம் அனுப்பு",
+        "இரட்டிப்பு லாபம்"
+      ]
+    },
+    {
+      "code": "kn",
+      "name": "ಕನ್ನಡ",
+      "hint": "ಸಂದೇಶವನ್ನು ಇಲ್ಲಿ ನಮೂದಿಸಿ",
+      "check": "ಪರಿಶೀಲಿಸಿ",
+      "match": "ಅವಸರ ಅಥವಾ ಹಣ ಕೇಳುವ ಪದಗಳಿವೆ. ನಿಲ್ಲಿಸಿ, ಪರಿಚಿತ ಸಂಖ್ಯೆಗೆ ಕರೆ ಮಾಡಿ ಖಚಿತಪಡಿಸಿಕೊಳ್ಳಿ.",
+      "none": "ಪರಿಚಿತ ಲಕ್ಷಣಗಳು ಸಿಗಲಿಲ್ಲ. ಸುರಕ್ಷತೆಯ ಖಾತರಿ ಇಲ್ಲ.",
+      "advice": "ಹಣ ಪಡೆಯಲು UPI ಪಿನ್ ಹಾಕಬೇಡಿ. OTP ಯಾರಿಗೂ ಹೇಳಬೇಡಿ.",
+      "terms": [
+        "ತಕ್ಷಣ",
+        "ಈಗಲೇ",
+        "ಒಟಿಪಿ ಹೇಳಿ",
+        "ಯಾರಿಗೂ ಹೇಳಬೇಡಿ",
+        "ನೋಂದಣಿ ಶುಲ್ಕ",
+        "ಖಾತೆ ಸ್ಥಗಿತ",
+        "ಹಣ ಕಳುಹಿಸಿ",
+        "ದುಪ್ಪಟ್ಟು ಲಾಭ"
+      ]
+    },
+    {
+      "code": "te",
+      "name": "తెలుగు",
+      "hint": "సందేశాన్ని ఇక్కడ నమోదు చేయండి",
+      "check": "తనిఖీ చేయండి",
+      "match": "తొందరపెట్టే లేదా డబ్బు అడిగే పదాలు ఉన్నాయి. ఆగి, తెలిసిన నంబరుకు కాల్ చేసి నిర్ధారించుకోండి.",
+      "none": "తెలిసిన సంకేతాలు కనిపించలేదు. ఇది భద్రతకు హామీ కాదు.",
+      "advice": "డబ్బు పొందడానికి UPI పిన్ నమోదు చేయవద్దు. OTP ఎవరికీ చెప్పవద్దు.",
+      "terms": [
+        "వెంటనే",
+        "ఇప్పుడే",
+        "ఓటీపీ చెప్పండి",
+        "ఎవరికీ చెప్పొద్దు",
+        "రిజిస్ట్రేషన్ ఫీజు",
+        "ఖాతా నిలిపి",
+        "డబ్బు పంపండి",
+        "రెట్టింపు లాభం"
+      ]
+    }
+  ],
+  "regional": "More languages",
+  "trusted": "Ask a trusted person",
+  "guide": "Agree first. Share only the text below. Send the encrypted message and its key through separate trusted channels. Anyone with both can read it. Copies cannot be recalled.",
+  "draft": "Remove private details before sending",
+  "seal": "Encrypt for 24 hours",
+  "open": "Open locally",
+  "key": "Separate private key",
+  "packet": "Encrypted message",
+  "deny": "Wrong key, expired or invalid message.",
+  "consent": "We agreed to share this text",
+  "reveal": "Show key separately",
+  "receive": "Read a message",
+  "compose": "Write a message",
+  "photos": "Read 1–5 screenshots in order",
+  "ocrNote": "Review order and correct mistakes before checking. Malayalam requires the optional model.",
+  "resetMsg": "Clear message",
+  "testPanel": "Try a sample check",
+  "feedback": "Was this useful? Export your choice only.",
+  "sync": "Encrypted vault sync",
+  "cloudHelp": "Sign in and allow cloud sync in privacy settings. Unlock your vault. Send one selected record, including notes, to your own account. Keep the generated key separate. On your other device, sign in, load the list and enter the key.",
+  "syncErr": "Check your sign-in, privacy mode, key and connection. No automatic retry.",
+  "send": "Encrypt and upload this record",
+  "pull": "Load my encrypted records",
+  "saveCopy": "Save as a new local copy",
+  "empty": "No available records",
+  "deleteCloud": "Delete cloud copy",
+  "saved": "Saved locally",
+  "signals": "Community alerts",
+  "communityHelp": "Optional public contribution. Only the category is submitted. The service uses your signed-in account to limit reports. No scan is attached. Results require five distinct accounts in the current UTC month. Reports are unverified.",
+  "report": "Submit category only",
+  "refresh": "Load public counts",
+  "received": "Contribution recorded",
+  "privacy": "Cloud features require permission in privacy settings.",
+  "noData": "No published groups yet",
+  "topics": [
+    "Banking",
+    "Jobs",
+    "Impersonation",
+    "Investments",
+    "Delivery"
+  ],
+  "agreeCloud": "I understand this publishes the category.",
+  "mask": "Mask sensitive details and review",
+  "extension": "CyberSaathi · Quick check",
+  "tab": "Inspect this tab",
+  "webOnly": "Open a regular web page first.",
+  "scope": "This check looks at the address only. It cannot verify the site or its owner.",
+  "urlWarnings": [
+    "Unencrypted HTTP address",
+    "Numeric address",
+    "Internationalised domain — check spelling",
+    "Embedded sign-in details",
+    "Short link hides destination",
+    "Unusual port"
+  ],
+  "urlClear": "No selected address flags. Check the domain yourself.",
+  "shareSummary": "Review summary for sharing",
+  "offlineNotice": "A generated key protects each message. The app checks the time on this device. After 24 hours it refuses to open the message. Expiry cannot revoke copies or keys.",
+  "trial": "Help test CyberSaathi",
+  "trialInfo": "Try the payment checklist and a sample conversation. Export only your answers to share voluntarily. No messages, identifiers or scan results are included.",
+  "tasks": [
+    "I found the payment checklist",
+    "I understood the warning",
+    "I knew what to do next",
+    "I could clear my input"
+  ],
+  "download": "Download feedback JSON"
+}

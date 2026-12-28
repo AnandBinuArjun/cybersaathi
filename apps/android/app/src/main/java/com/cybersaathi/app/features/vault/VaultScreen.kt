@@ -52,6 +52,10 @@ fun VaultScreen(
     val isMl = language == LanguageCode.ML
     val context = LocalContext.current
     val state by vaultViewModel.uiState.collectAsState()
+    val copy = remember(isMl) {
+        context.assets.open(if (isMl) "ml.json" else "en.json").bufferedReader().use { org.json.JSONObject(it.readText()) }
+    }
+    var sharing by remember(isUnlocked) { mutableStateOf<String?>(null) }
     var searchQuery by remember { mutableStateOf("") }
     var authError by remember { mutableStateOf<String?>(null) }
     var pendingDeleteId by remember { mutableStateOf<String?>(null) }
@@ -252,6 +256,12 @@ fun VaultScreen(
                             fontSize = 14.sp,
                             fontWeight = FontWeight.SemiBold
                         )
+                        OutlinedButton(onClick = { sharing = if (sharing == entry.id) null else entry.id }) {
+                            Text(copy.getString(if (sharing == entry.id) "clear" else "shareSummary"))
+                        }
+                        if (sharing == entry.id) androidx.compose.runtime.key(entry.id) {
+                            com.cybersaathi.app.features.safety.FamilyReview(copy, entry.payload.assessment.localizedSummary(language))
+                        }
                         if (entry.payload.note.isNotBlank()) {
                             Text(text = entry.payload.note, fontSize = 12.sp)
                         }

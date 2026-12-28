@@ -1,0 +1,21 @@
+name: Browser extension
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm test --prefix apps/extension
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CyberSaathi-MV3
+          path: apps/extension/dist/
+          if-no-files-found: error

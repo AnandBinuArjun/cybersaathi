@@ -4,13 +4,21 @@
 
 # CyberSaathi
 
+[Release candidate and remaining gates](docs/RELEASE_5.md) · [Feature parity](docs/FEATURE_PARITY.md)
+
 **Check the scam. Keep your privacy.**  
-*Your messages are yours. Even we can't read your encrypted data.*  
+*Review messages locally and choose what to save.*  
 **Malayalam:** *തട്ടിപ്പുകൾ തിരിച്ചറിയാം. സ്വകാര്യത സംരക്ഷിക്കാം.*
 
-CyberSaathi is a privacy-first consumer cybersecurity and digital safety platform built for Web (`Next.js`), Native Android (`Kotlin` + `Jetpack Compose`), and REST API (`FastAPI`), with full English (`en`) and Malayalam (`ml`) localisation.
+CyberSaathi is a privacy-first consumer cybersecurity and digital safety platform built for Web (`Next.js`), Native Android (`Kotlin` + `Jetpack Compose`), and REST API (`FastAPI`), with English and Malayalam interfaces and four additional regional quick checks.
 
 ---
+
+## Trying the release candidate
+
+Open **Personal safety tools** to review a conversation, check a payment or practise spotting scams. **Ask a trusted person** encrypts only the text you approve. Supply the key separately using a trusted channel. The optional web vault sync and community contributions require configured services.
+
+[Browser extension](apps/extension/README.md) · [Testing protocol](docs/CONSUMER_TESTS.md) · [Sharing and sync](docs/EXCHANGE.md) · [Community reporting](docs/COMMUNITY.md)
 
 ## Ecosystem Architecture
 

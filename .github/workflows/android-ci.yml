@@ -41,29 +41,30 @@ jobs:
           chmod +x ./gradlew
           ./gradlew --version
       - name: Run Android Lint, Unit Tests & Debug/Beta APK Assembly
-        run: ./gradlew lintDebug testDebugUnitTest assembleDebug assembleBeta --no-daemon
-      - name: Verify Debug APK and Generate SHA-256 Checksum
+        run: ./gradlew lintDebug lintBeta testDebugUnitTest testBetaUnitTest assembleDebug assembleBeta --no-daemon
+      - name: Verify both APKs and generate checksums
         run: |
-          APK_PATH="app/build/outputs/apk/debug/app-debug.apk"
-          if [ ! -f "$APK_PATH" ]; then
-            echo "ERROR: Expected debug APK missing at $APK_PATH"
-            exit 1
-          fi
-          sha256sum "$APK_PATH" > "$APK_PATH.sha256"
-          echo "=== CyberSaathi Android Debug APK ==="
-          echo "Filename: $(basename "$APK_PATH")"
-          echo "Size (bytes): $(wc -c < "$APK_PATH")"
-          echo "SHA-256: $(cat "$APK_PATH.sha256")"
-          echo "Git Commit: ${{ github.sha }}"
-          echo "Build Timestamp (UTC): $(date -u +%Y-%m-%dT%H:%M:%SZ)"
-      - name: Upload Debug & Beta APKs
-        uses: actions/upload-artifact@v4
+          cd app/build/outputs/apk
+          for variant in debug beta; do
+            (
+              cd "$variant"
+              apk="app-$variant.apk"
+              test -s "$apk"
+              "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$apk"
+              sha256sum "$apk" > "$apk.sha256"
+              sha256sum -c "$apk.sha256"
+              echo "$GITHUB_SHA" > commit.txt
+            )
+          done
+      - uses: actions/upload-artifact@v4
         with:
           name: CyberSaathi-Android-Debug
-          path: |
-            apps/android/app/build/outputs/apk/debug/app-debug.apk
-            apps/android/app/build/outputs/apk/debug/app-debug.apk.sha256
-            apps/android/app/build/outputs/apk/beta/*.apk
+          path: apps/android/app/build/outputs/apk/debug/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CyberSaathi-Android-Beta-Development
+          path: apps/android/app/build/outputs/apk/beta/
           if-no-files-found: error
       - name: Upload Lint and Unit Test Reports
         if: always()
@@ -71,7 +72,20 @@ jobs:
         with:
           name: CyberSaathi-Android-Reports
           path: |
-            apps/android/app/build/reports/lint-results-debug.html
-            apps/android/app/build/reports/lint-results-debug.xml
-            apps/android/app/build/reports/tests/testDebugUnitTest/
+            apps/android/app/build/reports/lint-results-*.html
+            apps/android/app/build/reports/lint-results-*.xml
+            apps/android/app/build/reports/tests/test*UnitTest/
           if-no-files-found: ignore
+      - name: Verify unsigned release bundle
+        run: |
+          ./gradlew testReleaseUnitTest bundleRelease --no-daemon
+          cd app/build/outputs/bundle/release
+          test -s app-release.aab
+          unzip -tq app-release.aab
+          sha256sum app-release.aab > app-release.aab.sha256
+          echo "$GITHUB_SHA" > revision.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CyberSaathi-Unsigned-Release
+          path: apps/android/app/build/outputs/bundle/release/
+          if-no-files-found: error

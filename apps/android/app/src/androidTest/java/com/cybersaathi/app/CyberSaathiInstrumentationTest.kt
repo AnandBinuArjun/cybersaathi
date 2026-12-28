@@ -1,6 +1,8 @@
 package com.cybersaathi.app
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -34,17 +36,17 @@ class CyberSaathiInstrumentationTest {
         composeRule.onNodeWithText("Scan").performClick()
         composeRule.onNodeWithText("Paste suspicious message, SMS, or WhatsApp text")
             .performTextInput("Please send me your OTP: 482910 immediately or your account will be blocked.")
-        composeRule.onNodeWithText("Check for Scam").performClick()
-        composeRule.onNodeWithText("Critical warning", substring = true).assertIsDisplayed()
+        composeRule.onNodeWithText("Check for Scam").performScrollTo().performClick()
+        composeRule.onNodeWithTag("assessment_risk").performScrollTo().assertIsDisplayed().assertTextEquals("Critical warning")
 
         // Toggle Malayalam explanation without re-running
-        composeRule.onNodeWithText("Explain in Malayalam").performClick()
-        composeRule.onNodeWithText("ഗുരുതരമായ മുന്നറിയിപ്പ്").assertIsDisplayed()
+        composeRule.onNodeWithText("Explain in Malayalam").performScrollTo().performClick()
+        composeRule.onNodeWithTag("assessment_risk").performScrollTo().assertIsDisplayed().assertTextEquals("ഗുരുതരമായ മുന്നറിയിപ്പ്")
 
         // Switch back to English and edit input -> clears stale result
-        composeRule.onNodeWithText("View in English").performClick()
+        composeRule.onNodeWithText("View in English").performScrollTo().performClick()
         composeRule.onNodeWithText("Paste suspicious message, SMS, or WhatsApp text")
-            .performTextReplacement("Hello friend")
-        composeRule.onNodeWithText("Critical warning").assertDoesNotExist()
+            .performScrollTo().performTextReplacement("Hello friend")
+        composeRule.onNodeWithTag("assessment_risk").assertDoesNotExist()
     }
 }

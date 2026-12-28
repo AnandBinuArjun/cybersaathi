@@ -13,6 +13,11 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -39,14 +44,22 @@ fun OfflineCapabilitiesScreen(
 ) {
     val context = LocalContext.current
     val isMl = language == LanguageCode.ML
-    val malInstalled = remember { OcrModelManager(context.applicationContext).getMalayalamModelStatus().isInstalled }
-    val biometricReady = remember { VaultLockManager.canAuthenticate(context) }
-    val voiceStatus = remember {
-        val mgr = OfflineVoiceManager(context)
-        val avail = mgr.checkAvailability(language)
-        mgr.shutdown()
-        avail.offlineVoiceAvailable
+    val refresh = remember { mutableIntStateOf(0) }
+    DisposableEffect(context) {
+        val lifecycle = (context as? androidx.lifecycle.LifecycleOwner)?.lifecycle
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) refresh.intValue++
+        }
+        lifecycle?.addObserver(observer)
+        onDispose { lifecycle?.removeObserver(observer) }
     }
+    val revision = refresh.intValue
+    val malInstalled = remember(revision) { OcrModelManager(context.applicationContext).getMalayalamModelStatus().isInstalled }
+    val biometricReady = remember(revision) { VaultLockManager.canAuthenticate(context) }
+    val mgr = remember(revision) { OfflineVoiceManager(context) }
+    DisposableEffect(mgr) { onDispose { mgr.shutdown() } }
+    val initialized = mgr.initialization.collectAsState().value
+    val voiceStatus = initialized == true && mgr.checkAvailability(language).offlineVoiceAvailable
 
     val items = listOf(
         OfflineCapabilityItem("Message Scam Checker (EN / ML / Manglish)", "Available offline", true),
@@ -66,7 +79,7 @@ fun OfflineCapabilitiesScreen(
         ),
         OfflineCapabilityItem(
             "Offline Text-to-Speech Guidance",
-            if (voiceStatus) "Available offline" else "Requires offline device TTS voice",
+            if (initialized == null) "…" else if (voiceStatus) "Available offline" else "Requires offline device TTS voice",
             voiceStatus
         )
     )

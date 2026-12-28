@@ -12,7 +12,10 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -34,8 +37,10 @@ fun ShareReviewScreen(
 ) {
     val isMl = language == LanguageCode.ML
 
+    var input by remember(parsed) { mutableStateOf(parsed.text.orEmpty()) }
+    val review = remember(input, parsed) { IncomingContentParser.parse(input, parsed.imageUri) }
     Column(
-        modifier = Modifier.padding(16.dp),
+        modifier = Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Text(
@@ -58,7 +63,7 @@ fun ShareReviewScreen(
         ) {
             Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
-                    text = when (parsed.type) {
+                    text = when (review.type) {
                         IncomingContentType.IMAGE -> if (isMl) "ചിത്രം / സ്ക്രീൻഷോട്ട്" else "Shared Screenshot / Image"
                         IncomingContentType.URL_ONLY -> if (isMl) "വെബ്സൈറ്റ് ലിങ്ക്" else "Shared Website Link"
                         IncomingContentType.MIXED_TEXT_AND_URL -> if (isMl) "സന്ദേശവും ലിങ്കും" else "Message + Website Link"
@@ -68,16 +73,14 @@ fun ShareReviewScreen(
                     fontWeight = FontWeight.Bold,
                     fontSize = 13.sp
                 )
-                parsed.text?.let {
-                    Text(text = it.take(400), fontSize = 13.sp)
-                }
-                parsed.imageUri?.let {
-                    Text(text = it.lastPathSegment ?: "image", fontSize = 13.sp)
+                if (parsed.text != null) {
+                    OutlinedTextField(value = input, onValueChange = { if (it.length <= 10_000) input = it },
+                        modifier = Modifier.fillMaxWidth(), maxLines = 7)
                 }
             }
         }
 
-        when (parsed.type) {
+        when (review.type) {
             IncomingContentType.IMAGE -> {
                 Button(
                     onClick = onCheckScreenshot,
@@ -89,7 +92,7 @@ fun ShareReviewScreen(
             }
             IncomingContentType.URL_ONLY -> {
                 Button(
-                    onClick = { onCheckWebsite(parsed.extractedUrl ?: parsed.text.orEmpty()) },
+                    onClick = { onCheckWebsite(review.extractedUrl ?: parsed.text.orEmpty()) },
                     colors = ButtonDefaults.buttonColors(containerColor = ElectricBlue),
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -99,14 +102,14 @@ fun ShareReviewScreen(
             IncomingContentType.MIXED_TEXT_AND_URL -> {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                     Button(
-                        onClick = { onCheckMessage(parsed.text.orEmpty()) },
+                        onClick = { onCheckMessage(input) },
                         colors = ButtonDefaults.buttonColors(containerColor = ElectricBlue),
                         modifier = Modifier.weight(1f)
                     ) {
                         Text(if (isMl) "സന്ദേശം പരിശോധിക്കുക" else "Check Full Message")
                     }
                     Button(
-                        onClick = { onCheckWebsite(parsed.extractedUrl.orEmpty()) },
+                        onClick = { onCheckWebsite(review.extractedUrl.orEmpty()) },
                         colors = ButtonDefaults.buttonColors(containerColor = AquaMint, contentColor = MidnightNavy),
                         modifier = Modifier.weight(1f)
                     ) {
@@ -116,7 +119,7 @@ fun ShareReviewScreen(
             }
             IncomingContentType.TEXT_ONLY -> {
                 Button(
-                    onClick = { onCheckMessage(parsed.text.orEmpty()) },
+                    onClick = { onCheckMessage(input) },
                     colors = ButtonDefaults.buttonColors(containerColor = ElectricBlue),
                     modifier = Modifier.fillMaxWidth()
                 ) {

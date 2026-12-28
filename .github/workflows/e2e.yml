@@ -67,6 +67,8 @@ jobs:
           fi
 
           cd "$GITHUB_WORKSPACE/apps/web"
+          node ../extension/build.mjs
+          test -s ../extension/dist/manifest.json
           npm run test:e2e
       - name: Upload Playwright report on failure
         if: failure()

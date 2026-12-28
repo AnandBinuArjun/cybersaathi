@@ -1,0 +1,38 @@
+[
+  {
+    "id": "upi-pin",
+    "country": "IN",
+    "category": "banking",
+    "published": null,
+    "reviewed": "2026-12-28",
+    "translations": {
+      "en": {
+        "title": "India · NPCI",
+        "action": "Never share your UPI PIN with callers."
+      },
+      "ml": {
+        "title": "ഇന്ത്യ · NPCI",
+        "action": "വിളിക്കുന്നവരോട് UPI പിൻ പറയരുത്."
+      }
+    },
+    "url": "https://www.npci.org.in/what-we-do/upi/faqs"
+  },
+  {
+    "id": "hmrc-contact",
+    "country": "GB",
+    "category": "impersonation",
+    "published": "2025-05-14",
+    "reviewed": "2026-12-28",
+    "translations": {
+      "en": {
+        "title": "UK · HMRC",
+        "action": "Report suspected tax impersonation through GOV.UK."
+      },
+      "ml": {
+        "title": "യുകെ · HMRC",
+        "action": "നികുതി വകുപ്പിന്റെ പേരിലുള്ള തട്ടിപ്പ് GOV.UK വഴി അറിയിക്കുക."
+      }
+    },
+    "url": "https://www.gov.uk/find-hmrc-contacts/report-suspicious-hmrc-emails-texts-social-media-accounts-and-phone-calls"
+  }
+]

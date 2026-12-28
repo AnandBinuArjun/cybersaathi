@@ -19,17 +19,22 @@ data class OfflineVoiceAvailability(
  */
 class OfflineVoiceManager(context: Context) {
     private var tts: TextToSpeech? = null
-    private var isInitialized = false
+    val initialization = kotlinx.coroutines.flow.MutableStateFlow<Boolean?>(null)
+    private fun offline(engine: TextToSpeech, locale: Locale) =
+        engine.voices.orEmpty().filter {
+            it.locale.language == locale.language && !it.isNetworkConnectionRequired &&
+                TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED !in it.features.orEmpty()
+        }.maxByOrNull { if (it.locale == locale) 1 else 0 }
 
     init {
         tts = TextToSpeech(context.applicationContext) { status ->
-            isInitialized = (status == TextToSpeech.SUCCESS)
+            initialization.value = (status == TextToSpeech.SUCCESS)
         }
     }
 
     fun checkAvailability(language: LanguageCode): OfflineVoiceAvailability {
         val engine = tts
-        if (!isInitialized || engine == null) {
+        if (initialization.value != true || engine == null) {
             return OfflineVoiceAvailability(
                 engineReady = false,
                 languageSupported = false,
@@ -41,9 +46,7 @@ class OfflineVoiceManager(context: Context) {
         val locale = if (language == LanguageCode.ML) Locale("ml", "IN") else Locale.ENGLISH
         val langResult = engine.isLanguageAvailable(locale)
         val supported = langResult >= TextToSpeech.LANG_AVAILABLE
-        val offlineVoice = engine.voices?.any { voice ->
-            voice.locale.language == locale.language && !voice.isNetworkConnectionRequired
-        } ?: false
+        val offlineVoice = supported && offline(engine, locale) != null
 
         return OfflineVoiceAvailability(
             engineReady = true,
@@ -74,7 +77,20 @@ class OfflineVoiceManager(context: Context) {
 
         val engine = tts ?: return availability
         val locale = if (language == LanguageCode.ML) Locale("ml", "IN") else Locale.ENGLISH
-        engine.language = locale
+        if (privateMode) {
+            val selected = offline(engine, locale)
+            if (selected == null || engine.setVoice(selected) != TextToSpeech.SUCCESS ||
+                engine.voice?.name != selected.name || engine.voice?.isNetworkConnectionRequired != false
+            ) {
+                return availability.copy(
+                    offlineVoiceAvailable = false,
+                    statusMessageEn = "Offline voice unavailable.",
+                    statusMessageMl = "ഓഫ്‌ലൈൻ ശബ്ദം ലഭ്യമല്ല."
+                )
+            }
+        } else {
+            engine.language = locale
+        }
         engine.setSpeechRate(speechRate.coerceIn(0.7f, 1.4f))
         engine.speak(guidanceText, TextToSpeech.QUEUE_FLUSH, null, "cybersaathi_guidance")
         return availability
@@ -90,6 +106,6 @@ class OfflineVoiceManager(context: Context) {
             tts?.shutdown()
         }
         tts = null
-        isInitialized = false
+        initialization.value = null
     }
 }

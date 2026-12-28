@@ -1,3 +1,4 @@
+import { SafetyTools } from "@/components/home/SafetyTools";
 import { getTranslations } from "next-intl/server";
 import { CheckCircle2 } from "lucide-react";
 import { ScamChecker } from "@/components/scanner/ScamChecker";
@@ -70,6 +71,7 @@ export default async function HomePage() {
         </div>
       </section>
 
+      <SafetyTools />
       <HomepageSections />
     </div>
   );

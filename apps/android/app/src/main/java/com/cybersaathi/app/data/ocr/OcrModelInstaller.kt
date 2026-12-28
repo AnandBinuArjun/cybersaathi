@@ -5,6 +5,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import java.io.File
 import java.io.FileOutputStream
 import java.net.HttpURLConnection
@@ -23,8 +25,9 @@ sealed class OcrDownloadState {
  * in an isolated staging directory before activating it. Preserves any existing model on failure.
  */
 class OcrModelInstaller(private val context: Context) {
+    private companion object { val installLock = kotlinx.coroutines.sync.Mutex() }
     private val activeDir = File(context.filesDir, "tessdata").apply { mkdirs() }
-    private val stagingRoot = File(context.cacheDir, "ocr_staging").apply { mkdirs() }
+    private val stagingRoot = File(context.filesDir, "ocr_staging").apply { mkdirs() }
     private val stagingTessDir = File(stagingRoot, "tessdata").apply { mkdirs() }
 
     private val targetFile = File(activeDir, "mal.traineddata")
@@ -35,7 +38,9 @@ class OcrModelInstaller(private val context: Context) {
         val spec = OcrModelManifest.MALAYALAM_4_1_0
         emit(OcrDownloadState.Downloading(0, 0L, spec.expectedBytes))
         var conn: HttpURLConnection? = null
+        installLock.lock()
         try {
+            stagingTessDir.mkdirs()
             val url = URL(spec.url)
             conn = (url.openConnection() as HttpURLConnection).apply {
                 connectTimeout = 15_000
@@ -56,13 +61,15 @@ class OcrModelInstaller(private val context: Context) {
                         val read = input.read(buf)
                         if (read <= 0) break
                         downloaded += read
-                        if (downloaded > spec.expectedBytes + 65_536L) {
+                        if (downloaded > spec.expectedBytes) {
                             throw IllegalStateException("Download exceeded expected model size limit.")
                         }
+                        currentCoroutineContext().ensureActive()
                         output.write(buf, 0, read)
                         val pct = ((downloaded * 100L) / total).toInt().coerceIn(0, 99)
                         emit(OcrDownloadState.Downloading(pct, downloaded, total))
                     }
+                    output.fd.sync()
                 }
             }
 
@@ -86,15 +93,27 @@ class OcrModelInstaller(private val context: Context) {
             }
 
             // Atomically activate verified model without deleting active model before verification
-            stagingFile.copyTo(targetFile, overwrite = true)
-            stagingFile.delete()
+            currentCoroutineContext().ensureActive()
+            java.nio.file.Files.move(
+                stagingFile.toPath(), targetFile.toPath(),
+                java.nio.file.StandardCopyOption.ATOMIC_MOVE,
+                java.nio.file.StandardCopyOption.REPLACE_EXISTING
+            )
             emit(OcrDownloadState.Completed(hash))
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             partFile.delete()
             stagingFile.delete()
             emit(OcrDownloadState.Failed(e.message ?: "Failed to download Malayalam OCR model."))
         } finally {
-            conn?.disconnect()
+            try {
+                partFile.delete()
+                stagingFile.delete()
+                conn?.disconnect()
+            } finally {
+                installLock.unlock()
+            }
         }
     }.flowOn(Dispatchers.IO)
 }
