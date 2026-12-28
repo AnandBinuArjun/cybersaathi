@@ -1,3 +1,4 @@
+import type { VaultMeta } from "../vault/vaultService";
 import type { EncryptedEnvelopeV1 } from "@/lib/crypto/vaultCrypto";
 
 export interface EncryptedVaultRecord {
@@ -6,21 +7,18 @@ export interface EncryptedVaultRecord {
   envelope: EncryptedEnvelopeV1;
 }
 
-const DB_NAME = "cs_encrypted_vault";
-const DB_VERSION = 2;
-const STORE_NAME = "records";
-const NS_STORE = "vault_namespaces";
 
-function openVaultDb(): Promise<IDBDatabase> {
+const META_DB = "cs_vault_meta_db";
+const META_STORE = "meta";
+const META_KEY = "primary";
+
+
+function openMetaDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
-    const req = indexedDB.open(DB_NAME, DB_VERSION);
+    const req = indexedDB.open(META_DB, 1);
     req.onupgradeneeded = () => {
-      const db = req.result;
-      if (!db.objectStoreNames.contains(STORE_NAME)) {
-        db.createObjectStore(STORE_NAME, { keyPath: "id" });
-      }
-      if (!db.objectStoreNames.contains(NS_STORE)) {
-        db.createObjectStore(NS_STORE, { keyPath: "ns" });
+      if (!req.result.objectStoreNames.contains(META_STORE)) {
+        req.result.createObjectStore(META_STORE);
       }
     };
     req.onsuccess = () => resolve(req.result);
@@ -28,94 +26,125 @@ function openVaultDb(): Promise<IDBDatabase> {
   });
 }
 
-export async function saveEncryptedRecord(record: EncryptedVaultRecord): Promise<void> {
-  const db = await openVaultDb();
+async function readLegacyMeta(): Promise<VaultMeta | null> {
+  const db = await openMetaDb();
   return new Promise((resolve, reject) => {
-    const tx = db.transaction(STORE_NAME, "readwrite");
-    tx.objectStore(STORE_NAME).put(record);
-    tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error);
-  });
-}
-
-export async function listEncryptedRecords(): Promise<EncryptedVaultRecord[]> {
-  const db = await openVaultDb();
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(STORE_NAME, "readonly");
-    const req = tx.objectStore(STORE_NAME).getAll();
-    req.onsuccess = () => resolve((req.result as EncryptedVaultRecord[]) || []);
+    const tx = db.transaction(META_STORE, "readonly");
+    db.close();
+    const req = tx.objectStore(META_STORE).get(META_KEY);
+    tx.oncomplete = () => resolve(req.result ?? null);
+    tx.onabort = () => reject(tx.error);
     req.onerror = () => reject(req.error);
   });
 }
 
-export async function deleteEncryptedRecord(id: string): Promise<void> {
-  const db = await openVaultDb();
+
+interface State {
+  meta: VaultMeta | null;
+  revision: number;
+}
+
+let initialized = false;
+async function openVaultDb(): Promise<IDBDatabase> {
+  // Read outside the upgrade transaction. Only the tab winning the upgrade imports it.
+  const legacy = initialized ? null : await readLegacyMeta();
   return new Promise((resolve, reject) => {
-    const tx = db.transaction(STORE_NAME, "readwrite");
-    tx.objectStore(STORE_NAME).delete(id);
-    tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error);
+    const req = indexedDB.open("cs_encrypted_vault", 3);
+    let blocked = false;
+    req.onblocked = () => {
+      blocked = true;
+      reject(new Error("Close older CyberSaathi tabs and retry."));
+    };
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains("records")) db.createObjectStore("records", { keyPath: "id" });
+      if (!db.objectStoreNames.contains("vault_namespaces")) db.createObjectStore("vault_namespaces", { keyPath: "ns" });
+      db.createObjectStore("state").add({ meta: legacy, revision: 0 }, "active");
+    };
+    req.onsuccess = () => {
+      initialized = true;
+      if (blocked) return req.result.close();
+      resolve(req.result);
+    };
+    req.onerror = () => reject(req.error);
   });
 }
 
-export async function clearAllEncryptedRecords(): Promise<void> {
-  const db = await openVaultDb();
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(STORE_NAME, "readwrite");
-    tx.objectStore(STORE_NAME).clear();
-    tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error);
-  });
-}
-
-export interface NamespaceSnapshot {
-  ns: "staging" | "rollback";
-  meta: unknown;
+interface Snapshot extends State {
   records: EncryptedVaultRecord[];
-  updatedAt: string;
 }
 
-export async function writeNamespaceSnapshot(snap: NamespaceSnapshot): Promise<void> {
+// Keep every read and dependent write inside the same transaction. Throwing
+// synchronously after clear() must also cancel all previously queued requests.
+async function transact(
+  includeRecords: boolean,
+  mutate?: (snapshot: Snapshot, records: IDBObjectStore, namespaces: IDBObjectStore) => void
+): Promise<Snapshot> {
   const db = await openVaultDb();
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(NS_STORE, "readwrite");
-    tx.objectStore(NS_STORE).put(snap);
-    tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error);
+  try {
+    return await new Promise<Snapshot>((resolve, reject) => {
+      const tx = db.transaction(["state", "records", "vault_namespaces"], mutate ? "readwrite" : "readonly");
+      const states = tx.objectStore("state");
+      const records = tx.objectStore("records");
+      const rows = includeRecords ? records.getAll() : null;
+      const current = states.get("active");
+      let snapshot: Snapshot;
+      let failure: unknown;
+      tx.oncomplete = () => resolve(snapshot);
+      tx.onabort = () => reject(failure ?? tx.error ?? new Error("Vault transaction aborted."));
+      current.onsuccess = () => {
+        try {
+          if (!current.result) throw new Error("Missing vault state.");
+          snapshot = { ...current.result, records: rows?.result ?? [] };
+          if (mutate) {
+            mutate(snapshot, records, tx.objectStore("vault_namespaces"));
+            states.put({ meta: snapshot.meta, revision: snapshot.revision + 1 }, "active");
+          }
+        } catch (error) {
+          failure = error;
+          tx.abort();
+        }
+      };
+    });
+  } finally {
+    db.close();
+  }
+}
+
+export const readVault = (includeRecords = false) => transact(includeRecords);
+
+export async function changeMeta(meta: VaultMeta, expected: VaultMeta | null, creating: boolean) {
+  await transact(creating, (state) => {
+    if (state.meta?.passphraseWrappedMck.ciphertext !== expected?.passphraseWrappedMck.ciphertext ||
+        (creating && state.records.length)) throw new Error("Vault changed or contains saved records.");
+    state.meta = meta;
   });
 }
 
-export async function readNamespaceSnapshot(ns: "staging" | "rollback"): Promise<NamespaceSnapshot | null> {
-  const db = await openVaultDb();
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(NS_STORE, "readonly");
-    const req = tx.objectStore(NS_STORE).get(ns);
-    req.onsuccess = () => resolve((req.result as NamespaceSnapshot) || null);
-    req.onerror = () => reject(req.error);
+export async function changeRecords(expectedKey: string, change: EncryptedVaultRecord | string | null) {
+  await transact(false, (state, records, namespaces) => {
+    if (state.meta?.passphraseWrappedMck.ciphertext !== expectedKey) throw new Error("Unlock the updated vault.");
+    if (change === null) {
+      records.clear();
+      namespaces.clear();
+    } else if (typeof change === "string") {
+      records.delete(change);
+    } else {
+      records.put(change);
+    }
   });
 }
 
-export async function atomicSwapRecords(
-  newRecords: EncryptedVaultRecord[],
-  rollbackSnapshot: NamespaceSnapshot | null
-): Promise<void> {
-  const db = await openVaultDb();
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction([STORE_NAME, NS_STORE], "readwrite");
-    const recStore = tx.objectStore(STORE_NAME);
-    const nsStore = tx.objectStore(NS_STORE);
-
-    if (rollbackSnapshot) {
-      nsStore.put(rollbackSnapshot);
+export async function restoreVault(revision: number, meta: VaultMeta, next: EncryptedVaultRecord[]) {
+  await transact(true, (state, records, namespaces) => {
+    if (state.revision !== revision) throw new Error("Vault changed during preview.");
+    if (!state.meta && state.records.length) throw new Error("Cannot replace records without metadata.");
+    if (state.meta) {
+      namespaces.put({ ns: "rollback", meta: state.meta, records: state.records, updatedAt: new Date().toISOString() });
     }
-    recStore.clear();
-    for (const r of newRecords) {
-      recStore.put(r);
-    }
-    nsStore.delete("staging");
-
-    tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error);
-    tx.onabort = () => reject(tx.error || new Error("IndexedDB transaction aborted."));
+    namespaces.delete("staging");
+    records.clear();
+    for (const row of next) records.add(row);
+    state.meta = meta;
   });
 }

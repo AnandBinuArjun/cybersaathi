@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import { useVault } from "@/lib/vault/VaultProvider";
 import type { EncryptedBackupBundle } from "@/lib/vault/vaultService";
-import { validateBackupBundle } from "@/lib/vault/backupValidator";
+import { MAX_BACKUP_BYTES, validateBackupBundle } from "@/lib/vault/backupValidator";
 import {
   commitStagedRestore,
   stageAndVerifyBackupRestore,
@@ -73,6 +73,13 @@ export default function EncryptedHistoryPage() {
     if (!file) return;
     setRestoreError(null);
     setStagedPreview(null);
+    setPendingBundle(null);
+    setRestoreCred("");
+    e.target.value = "";
+    if (file.size > MAX_BACKUP_BYTES) {
+      setRestoreError(validateBackupBundle(null, file.size).error ?? null);
+      return;
+    }
     try {
       const text = await file.text();
       const parsed = JSON.parse(text) as EncryptedBackupBundle;
@@ -111,6 +118,8 @@ export default function EncryptedHistoryPage() {
       await refreshVaultFromStorage();
       setStatusMsg(`Restored ${stagedPreview.recordCount} verified records. Unlock your vault to view them.`);
     } catch {
+      setStagedPreview(null);
+      setRestoreCred("");
       setRestoreError("Failed to commit restored backup. Original vault preserved.");
     }
   };

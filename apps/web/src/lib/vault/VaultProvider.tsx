@@ -52,7 +52,7 @@ export function VaultProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     try {
-      const saved = Number(localStorage.getItem(AUTOLOCK_PREF_KEY));
+      const saved = Number(localStorage.getItem(AUTOLOCK_PREF_KEY) ?? "300");
       if (saved === 0 || saved === 60 || saved === 300 || saved === 900) {
         setAutoLockSecondsState(saved);
       }
@@ -197,17 +197,19 @@ export function VaultProvider({ children }: { children: React.ReactNode }) {
   };
 
   const deleteEntry = async (id: string) => {
-    await removeVaultEntry(id);
+    if (!masterKeyRef.current) throw new Error("Vault is locked.");
+    await removeVaultEntry(masterKeyRef.current, id);
     setEntries((prev) => prev.filter((e) => e.id !== id));
   };
 
   const deleteAllEntries = async () => {
-    await wipeAllVaultEntries();
+    if (!masterKeyRef.current) throw new Error("Vault is locked.");
+    await wipeAllVaultEntries(masterKeyRef.current);
     setEntries([]);
   };
 
   const refreshVaultFromStorage = async () => {
-    performLocalLock(false);
+    performLocalLock(true);
   };
 
   return (
