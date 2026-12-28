@@ -72,6 +72,8 @@ cybersaathi/
 
 ## Quick Start (Local Development)
 
+Start each command block in the repository root. Use separate terminals for the API and web development servers so both can stay running while you test.
+
 ### 1. Backend API (`services/api`)
 
 ```powershell
@@ -88,7 +90,7 @@ API docs are available at `http://localhost:8000/docs`.
 
 ```powershell
 cd apps/web
-npm.cmd install
+npm.cmd ci
 npm.cmd run dev
 ```
 
@@ -100,21 +102,27 @@ Open `apps/android` in Android Studio (AGP `8.7.3`, JDK `17`, `minSdk = 26`, `ta
 
 ### 4. Running Tests
 
+Run the setup steps above first. In a fresh PowerShell terminal, use the API virtual environment directly and point npm and Gradle at their project directories.
+
 ```powershell
-# Backend unit & API tests
-cd services/api
-pytest
+# Backend unit and API tests
+Push-Location services/api
+try {
+    .\.venv\Scripts\python.exe -m pytest
+} finally {
+    Pop-Location
+}
 
-# Web typecheck, unit tests & production build
-cd apps/web
-npm.cmd run typecheck
-npm.cmd test
-npm.cmd run build
+# Web typecheck, unit tests and production build
+npm.cmd --prefix apps/web run typecheck
+npm.cmd --prefix apps/web test
+npm.cmd --prefix apps/web run build
 
-# Android lint, unit tests & APK assembly
-cd apps/android
-./gradlew lintDebug testDebugUnitTest assembleDebug
+# Android lint, unit tests and debug APK (requires Gradle on PATH)
+gradle -p apps/android lintDebug testDebugUnitTest assembleDebug
 ```
+
+For the Android command, install Gradle 8.10.2 (the version in [gradle-wrapper.properties](apps/android/gradle/wrapper/gradle-wrapper.properties)) and configure the Android SDK and JDK 17. This checkout does not include the Gradle launcher scripts. Alternatively, open `apps/android` in Android Studio and run the three tasks from the Gradle tool window.
 
 ---
 
