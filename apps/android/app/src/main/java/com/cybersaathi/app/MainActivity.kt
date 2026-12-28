@@ -123,23 +123,25 @@ class MainActivity : FragmentActivity() {
             intent.removeExtra("quick_action")
         }
         if (intent?.action != Intent.ACTION_SEND) return
+        sharedTextState = null
+        sharedImageUriState = null
         val type = intent.type ?: return
         if (type == "text/plain") {
-            val text = intent.getStringExtra(Intent.EXTRA_TEXT)?.take(10_000)
+            val text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()?.takeIf { it.length <= 10_000 }
             if (!text.isNullOrBlank()) {
                 sharedTextState = text
                 sharedImageUriState = null
                 shareEventIdState += 1L
-                intent.action = null
+                setIntent(Intent())
             }
         } else if (type.startsWith("image/")) {
             @Suppress("DEPRECATION")
             val uri = intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)
-            if (uri != null) {
+            if (uri != null && uri.scheme == "content" && !uri.authority.isNullOrBlank()) {
                 sharedImageUriState = uri
                 sharedTextState = null
                 shareEventIdState += 1L
-                intent.action = null
+                setIntent(Intent())
             }
         }
     }
