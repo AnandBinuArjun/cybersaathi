@@ -37,14 +37,16 @@ class OcrModelManager(private val context: Context) {
     private val malModelFile = File(tessdataDir, "mal.traineddata")
 
     fun getMalayalamModelStatus(): OcrModelStatus {
-        val installed = malModelFile.exists() && malModelFile.length() > 100_000L
+        val spec = OcrModelManifest.MALAYALAM_4_1_0
+        val verified = OcrModelVerifier.verifyChecksumAndSize(malModelFile, spec)
+        val installed = verified.isSuccess
         return OcrModelStatus(
             languageCode = "ml",
-            displayName = "Malayalam (tessdata_fast)",
-            version = "4.1.0",
-            approxSizeMb = 4.2f,
+            displayName = spec.displayName,
+            version = spec.version,
+            approxSizeMb = spec.expectedBytes / (1024f * 1024f),
             isInstalled = installed,
-            sha256 = if (installed) OcrModelIntegrityVerifier.sha256Hex(malModelFile) else null
+            sha256 = verified.getOrNull()
         )
     }
 

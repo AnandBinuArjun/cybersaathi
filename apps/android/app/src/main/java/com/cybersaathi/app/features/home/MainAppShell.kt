@@ -174,7 +174,8 @@ fun CyberSaathiAppRoot(
         AppDestination.BeforeYouPay,
         AppDestination.PrivacyCheck,
         AppDestination.Emergency,
-        AppDestination.Vault
+        AppDestination.Vault,
+        AppDestination.SecurityCheckup
     )
 
     val saveAssessmentToVault: (AssessmentResult) -> Unit = { assessment ->
@@ -315,6 +316,11 @@ fun CyberSaathiAppRoot(
                         onClick = { navigateTo(AppDestination.Emergency) },
                         label = { Text(if (isMl) "സഹായം" else "Emergency", fontSize = 11.sp) }
                     )
+                    FilterChip(
+                        selected = destination == AppDestination.SecurityCheckup,
+                        onClick = { navigateTo(AppDestination.SecurityCheckup) },
+                        label = { Text(if (isMl) "ചെക്കപ്പ്" else "Checkup", fontSize = 11.sp) }
+                    )
                 }
             }
 
@@ -444,10 +450,16 @@ fun CyberSaathiAppRoot(
                     onUnlockSuccess = { onVaultUnlockChanged(true) },
                     onLockNow = { onVaultUnlockChanged(false) }
                 )
+                AppDestination.SecurityCheckup -> com.cybersaathi.app.features.checkup.SecurityCheckupScreen(language = language)
+                AppDestination.OfflineCapabilities -> com.cybersaathi.app.features.privacy.OfflineCapabilitiesScreen(
+                    language = language,
+                    onBack = { destination = AppDestination.PrivacyDashboard }
+                )
                 AppDestination.PrivacyDashboard -> com.cybersaathi.app.features.privacy.PrivacyDashboardScreen(
                     preferences = preferences,
                     vaultUnlocked = vaultUnlocked,
-                    onOpenVault = { navigateTo(AppDestination.Vault) }
+                    onOpenVault = { navigateTo(AppDestination.Vault) },
+                    onOpenOfflineCapabilities = { navigateTo(AppDestination.OfflineCapabilities) }
                 )
                 AppDestination.Settings -> SettingsScreen(
                     preferences = preferences,

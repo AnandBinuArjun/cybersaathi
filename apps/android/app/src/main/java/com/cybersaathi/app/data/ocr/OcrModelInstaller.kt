@@ -13,30 +13,30 @@ import java.net.URL
 sealed class OcrDownloadState {
     data object Idle : OcrDownloadState()
     data class Downloading(val progressPercent: Int, val downloadedBytes: Long, val totalBytes: Long) : OcrDownloadState()
+    data object Verifying : OcrDownloadState()
     data class Completed(val sha256: String) : OcrDownloadState()
-    data class Failed(val reason: String) : OcrDownloadState()
+    data class Failed(val reason: String, val state: OcrModelInstallationState = OcrModelInstallationState.FAILED) : OcrDownloadState()
 }
 
 /**
- * Downloads and verifies the official tesseract-ocr/tessdata_fast Malayalam model (~4.2 MB)
- * ONLY after explicit user consent. Uses staged .part download and atomic rename.
+ * Downloads, checksum-verifies, and engine-validates the pinned Malayalam tessdata_fast 4.1.0 model
+ * in an isolated staging directory before activating it. Preserves any existing model on failure.
  */
 class OcrModelInstaller(private val context: Context) {
-    companion object {
-        const val MAL_MODEL_URL =
-            "https://github.com/tesseract-ocr/tessdata_fast/raw/main/mal.traineddata"
-        const val MIN_VALID_BYTES = 500_000L
-    }
+    private val activeDir = File(context.filesDir, "tessdata").apply { mkdirs() }
+    private val stagingRoot = File(context.cacheDir, "ocr_staging").apply { mkdirs() }
+    private val stagingTessDir = File(stagingRoot, "tessdata").apply { mkdirs() }
 
-    private val tessdataDir = File(context.filesDir, "tessdata").apply { mkdirs() }
-    private val targetFile = File(tessdataDir, "mal.traineddata")
-    private val stagingFile = File(tessdataDir, "mal.traineddata.part")
+    private val targetFile = File(activeDir, "mal.traineddata")
+    private val stagingFile = File(stagingTessDir, "mal.traineddata")
+    private val partFile = File(stagingTessDir, "mal.traineddata.part")
 
     fun downloadMalayalamModel(): Flow<OcrDownloadState> = flow {
-        emit(OcrDownloadState.Downloading(0, 0L, 0L))
+        val spec = OcrModelManifest.MALAYALAM_4_1_0
+        emit(OcrDownloadState.Downloading(0, 0L, spec.expectedBytes))
         var conn: HttpURLConnection? = null
         try {
-            val url = URL(MAL_MODEL_URL)
+            val url = URL(spec.url)
             conn = (url.openConnection() as HttpURLConnection).apply {
                 connectTimeout = 15_000
                 readTimeout = 30_000
@@ -44,37 +44,53 @@ class OcrModelInstaller(private val context: Context) {
             }
             val code = conn.responseCode
             if (code !in 200..299) {
-                emit(OcrDownloadState.Failed("HTTP $code while fetching Malayalam OCR model."))
+                emit(OcrDownloadState.Failed("HTTP $code while downloading Malayalam OCR model."))
                 return@flow
             }
-            val total = conn.contentLengthLong
+            val total = if (conn.contentLengthLong > 0) conn.contentLengthLong else spec.expectedBytes
             var downloaded = 0L
             conn.inputStream.use { input ->
-                FileOutputStream(stagingFile).use { output ->
+                FileOutputStream(partFile).use { output ->
                     val buf = ByteArray(16_384)
                     while (true) {
                         val read = input.read(buf)
                         if (read <= 0) break
-                        output.write(buf, 0, read)
                         downloaded += read
-                        val pct = if (total > 0) ((downloaded * 100L) / total).toInt().coerceIn(0, 99) else 50
+                        if (downloaded > spec.expectedBytes + 65_536L) {
+                            throw IllegalStateException("Download exceeded expected model size limit.")
+                        }
+                        output.write(buf, 0, read)
+                        val pct = ((downloaded * 100L) / total).toInt().coerceIn(0, 99)
                         emit(OcrDownloadState.Downloading(pct, downloaded, total))
                     }
                 }
             }
-            if (!stagingFile.exists() || stagingFile.length() < MIN_VALID_BYTES) {
-                stagingFile.delete()
-                emit(OcrDownloadState.Failed("Downloaded model file was incomplete or invalid."))
+
+            emit(OcrDownloadState.Verifying)
+            val hash = OcrModelVerifier.verifyChecksumAndSize(partFile, spec).getOrElse { err ->
+                partFile.delete()
+                emit(OcrDownloadState.Failed(err.message ?: "Checksum verification failed.", OcrModelInstallationState.CORRUPTED))
                 return@flow
             }
-            if (targetFile.exists()) targetFile.delete()
-            if (!stagingFile.renameTo(targetFile)) {
-                stagingFile.copyTo(targetFile, overwrite = true)
-                stagingFile.delete()
+
+            if (stagingFile.exists()) stagingFile.delete()
+            if (!partFile.renameTo(stagingFile)) {
+                partFile.copyTo(stagingFile, overwrite = true)
+                partFile.delete()
             }
-            val hash = OcrModelIntegrityVerifier.sha256Hex(targetFile)
+
+            OcrModelVerifier.verifyEngineCanLoad(stagingRoot, spec.languageCode).getOrElse { err ->
+                stagingFile.delete()
+                emit(OcrDownloadState.Failed(err.message ?: "Engine validation failed.", OcrModelInstallationState.CORRUPTED))
+                return@flow
+            }
+
+            // Atomically activate verified model without deleting active model before verification
+            stagingFile.copyTo(targetFile, overwrite = true)
+            stagingFile.delete()
             emit(OcrDownloadState.Completed(hash))
         } catch (e: Exception) {
+            partFile.delete()
             stagingFile.delete()
             emit(OcrDownloadState.Failed(e.message ?: "Failed to download Malayalam OCR model."))
         } finally {

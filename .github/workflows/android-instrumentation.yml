@@ -17,7 +17,7 @@ permissions:
 
 jobs:
   android-instrumentation:
-    runs-on: ubuntu-latest
+    runs-on: macos-latest
     defaults:
       run:
         working-directory: apps/android
@@ -39,14 +39,18 @@ jobs:
             gradle wrapper --gradle-version 8.10.2 --distribution-type bin --no-daemon
           fi
           chmod +x ./gradlew
+      - name: Check Hardware Virtualization Support
+        run: |
+          uname -a
+          sysctl -n kern.hv_support || true
       - name: Run Compose UI Instrumentation Tests on Android Emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 29
-          target: default
-          arch: x86_64
+          api-level: 33
+          target: google_apis
+          arch: arm64-v8a
           emulator-boot-timeout: 600
-          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          emulator-options: -no-snapshot-save -no-window -noaudio -no-boot-anim
           disable-animations: true
           working-directory: apps/android
           script: ./gradlew connectedDebugAndroidTest --no-daemon

@@ -32,21 +32,50 @@ class MixedLanguageOcrEngine(context: Context) : OcrEngine {
             latinRes.isSuccess && malRes.isSuccess -> {
                 val lat = latinRes.getOrThrow()
                 val mal = malRes.getOrThrow()
-                val combinedText = listOf(mal.fullText, lat.fullText)
-                    .filter { it.isNotBlank() }
-                    .distinct()
-                    .joinToString("\n\n")
+                val mergedWords = reconcileWords(mal.words, lat.words)
+                val groupedText = mergedWords
+                    .groupBy { (it.box.top / 28f).toInt() }
+                    .toSortedMap()
+                    .values
+                    .joinToString("\n") { lineWords ->
+                        lineWords.sortedBy { it.box.left }.joinToString(" ") { it.text }
+                    }
                 Result.success(
                     lat.copy(
-                        fullText = combinedText,
-                        words = mal.words + lat.words,
-                        limitationNote = "Combined offline Malayalam (Tesseract) + English (ML Kit) recognition."
+                        fullText = groupedText.ifBlank { lat.fullText },
+                        words = mergedWords,
+                        limitationNote = "Combined offline Malayalam (Tesseract) + English (ML Kit) with line-grouped deduplication."
                     )
                 )
             }
             malRes.isSuccess -> malRes
             else -> latinRes
         }
+    }
+
+    private fun reconcileWords(
+        malWords: List<com.cybersaathi.app.domain.ocr.OcrWord>,
+        latWords: List<com.cybersaathi.app.domain.ocr.OcrWord>
+    ): List<com.cybersaathi.app.domain.ocr.OcrWord> {
+        val result = malWords.toMutableList()
+        for (lw in latWords) {
+            val overlaps = result.any { mw ->
+                val ix1 = maxOf(mw.box.left, lw.box.left)
+                val iy1 = maxOf(mw.box.top, lw.box.top)
+                val ix2 = minOf(mw.box.right, lw.box.right)
+                val iy2 = minOf(mw.box.bottom, lw.box.bottom)
+                if (ix2 <= ix1 || iy2 <= iy1) false
+                else {
+                    val inter = (ix2 - ix1) * (iy2 - iy1)
+                    val areaA = (mw.box.right - mw.box.left) * (mw.box.bottom - mw.box.top)
+                    val areaB = (lw.box.right - lw.box.left) * (lw.box.bottom - lw.box.top)
+                    val union = areaA + areaB - inter
+                    union > 0f && (inter / union) > 0.45f && mw.text.equals(lw.text, ignoreCase = true)
+                }
+            }
+            if (!overlaps) result.add(lw)
+        }
+        return result
     }
 }
 

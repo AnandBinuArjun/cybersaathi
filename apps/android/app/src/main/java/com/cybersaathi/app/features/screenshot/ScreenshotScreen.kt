@@ -190,7 +190,14 @@ fun ScreenshotScreen(
                                         modifier = Modifier.fillMaxWidth()
                                     )
                                     Text(
-                                        text = if (isMl) "ഡൗൺലോഡ് ചെയ്യുന്നു: ${dl.progressPercent}%" else "Downloading Malayalam OCR (~4.2 MB): ${dl.progressPercent}%",
+                                        text = if (isMl) "ഡൗൺലോഡ് ചെയ്യുന്നു: ${dl.progressPercent}%" else "Downloading Malayalam OCR (~5.0 MB): ${dl.progressPercent}%",
+                                        fontSize = 11.sp
+                                    )
+                                }
+                                is OcrDownloadState.Verifying -> {
+                                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                                    Text(
+                                        text = if (isMl) "SHA-256 & എഞ്ചിൻ പരിശോധിക്കുന്നു..." else "Verifying checksum and engine...",
                                         fontSize = 11.sp
                                     )
                                 }

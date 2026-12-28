@@ -114,4 +114,20 @@ class BetaFeaturesTest {
         assertTrue(manager.canRedo)
         assertEquals(1, manager.redo().size)
     }
+
+    @Test
+    fun ocrModelManifestAndVerifierRejectInvalidModel() {
+        val spec = com.cybersaathi.app.data.ocr.OcrModelManifest.MALAYALAM_4_1_0
+        assertEquals(64, spec.expectedSha256.length)
+        assertEquals(5_275_996L, spec.expectedBytes)
+
+        val temp = kotlin.io.path.createTempFile("bad_mal", ".traineddata").toFile()
+        try {
+            temp.writeText("not a valid traineddata file")
+            val res = com.cybersaathi.app.data.ocr.OcrModelVerifier.verifyChecksumAndSize(temp, spec)
+            assertTrue(res.isFailure)
+        } finally {
+            temp.delete()
+        }
+    }
 }

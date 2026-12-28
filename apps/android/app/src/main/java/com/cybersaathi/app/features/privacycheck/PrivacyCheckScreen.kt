@@ -46,9 +46,10 @@ import com.cybersaathi.app.core.designsystem.ElectricBlue
 import com.cybersaathi.app.core.designsystem.ElevatedSurface
 import com.cybersaathi.app.core.designsystem.KingfisherOrange
 import com.cybersaathi.app.core.designsystem.MidnightNavy
-import com.cybersaathi.app.data.ocr.AndroidOcrRepository
 import com.cybersaathi.app.data.ocr.ImagePreprocessor
 import com.cybersaathi.app.data.ocr.ImageValidator
+import com.cybersaathi.app.data.ocr.LocalLanguageManager
+import com.cybersaathi.app.data.ocr.OcrEngineFactory
 import com.cybersaathi.app.domain.models.LanguageCode
 import com.cybersaathi.app.domain.ocr.OcrLanguage
 import kotlinx.coroutines.Dispatchers
@@ -101,6 +102,7 @@ fun PrivacyCheckScreen(
 
     // Screenshot Privacy Check state
     var imageUri by remember(initialImageUri) { mutableStateOf(initialImageUri) }
+    var ocrLanguage by remember { mutableStateOf(OcrLanguage.ENGLISH) }
     var sourceBitmap by remember { mutableStateOf<Bitmap?>(null) }
     var isScanning by remember { mutableStateOf(false) }
     var ocrCompleted by remember { mutableStateOf(false) }
@@ -110,8 +112,6 @@ fun PrivacyCheckScreen(
     var ocrHeight by remember { mutableIntStateOf(0) }
     var pendingExport by remember { mutableStateOf<ExportedRedactionResult?>(null) }
     var errorMsg by remember { mutableStateOf<String?>(null) }
-
-    val ocrRepo = remember { AndroidOcrRepository(context.applicationContext) }
 
     val picker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia()
@@ -127,7 +127,7 @@ fun PrivacyCheckScreen(
         }
     }
 
-    LaunchedEffect(imageUri) {
+    LaunchedEffect(imageUri, ocrLanguage) {
         val uri = imageUri ?: return@LaunchedEffect
         isScanning = true
         ocrCompleted = false
@@ -146,11 +146,12 @@ fun PrivacyCheckScreen(
         }
         sourceBitmap = bmp
 
-        val ocr = ocrRepo.recognize(
+        val engine = OcrEngineFactory.forLanguage(context.applicationContext, ocrLanguage)
+        val ocr = engine.recognize(
             imageUriString = uri.toString(),
             rotationDegrees = 0,
             enhanceContrast = false,
-            language = OcrLanguage.ENGLISH
+            language = ocrLanguage
         )
         isScanning = false
         ocr.fold(
@@ -281,6 +282,19 @@ fun PrivacyCheckScreen(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(if (isMl) "സ്ക്രീൻഷോട്ട് തിരഞ്ഞെടുക്കുക" else "Choose Screenshot to Redact", fontWeight = FontWeight.Bold)
+            }
+
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OcrLanguage.entries.forEach { lang ->
+                    FilterChip(
+                        selected = ocrLanguage == lang,
+                        onClick = { ocrLanguage = lang },
+                        label = { Text(if (isMl) lang.labelMl else lang.labelEn, fontSize = 11.sp) }
+                    )
+                }
+            }
+            LocalLanguageManager.statusMessage(ocrLanguage, isMl)?.let { note ->
+                Text(text = note, color = KingfisherOrange, fontSize = 11.sp)
             }
 
             if (isScanning) {

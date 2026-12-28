@@ -56,12 +56,30 @@ class AndroidVaultRepository(context: Context) {
     fun loadDecryptedEntries(): Result<List<DecryptedVaultEntry>> = runCatching {
         db.listAll().map { rec ->
             val plaintext = AndroidVaultManager.decrypt(rec.ciphertextB64, rec.ivB64)
-            val payload = json.decodeFromString<VaultEntryPayload>(plaintext)
+            val rawPayload = json.decodeFromString<VaultEntryPayload>(plaintext)
+            val effectiveResolved = rawPayload.resolved || rec.resolved
+
+            // Complete pending legacy v1-v3 metadata migration after authorised vault unlock
+            if (rec.migrationPending || rec.resolved || rec.riskLevel != "ENCRYPTED" || rec.category != "ENCRYPTED") {
+                val migratedPayload = rawPayload.copy(resolved = effectiveResolved)
+                val (newCiphertext, newIv) = AndroidVaultManager.encrypt(json.encodeToString(migratedPayload))
+                db.insertOrReplace(
+                    rec.copy(
+                        riskLevel = "ENCRYPTED",
+                        category = "ENCRYPTED",
+                        resolved = false,
+                        ciphertextB64 = newCiphertext,
+                        ivB64 = newIv,
+                        migrationPending = false
+                    )
+                )
+            }
+
             DecryptedVaultEntry(
                 id = rec.id,
                 createdAtEpochMs = rec.createdAtEpochMs,
-                resolved = payload.resolved,
-                payload = payload
+                resolved = effectiveResolved,
+                payload = rawPayload.copy(resolved = effectiveResolved)
             )
         }
     }

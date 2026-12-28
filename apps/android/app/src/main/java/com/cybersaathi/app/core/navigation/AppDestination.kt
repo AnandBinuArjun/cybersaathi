@@ -17,6 +17,8 @@ sealed class AppDestination(val route: String) {
     data object IncidentFollowUp : AppDestination("incident_followup")
     data object Assistant : AppDestination("assistant")
     data object Vault : AppDestination("vault")
+    data object SecurityCheckup : AppDestination("security_checkup")
+    data object OfflineCapabilities : AppDestination("offline_capabilities")
     data object PrivacyDashboard : AppDestination("privacy_dashboard")
     data object Settings : AppDestination("settings")
 }

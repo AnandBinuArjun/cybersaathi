@@ -12,18 +12,22 @@ data class EncryptedAssessmentRecord(
     val category: String,
     val resolved: Boolean,
     val ciphertextB64: String,
-    val ivB64: String
+    val ivB64: String,
+    val migrationPending: Boolean = false
 )
 
 /**
  * Local SQLite store containing ONLY AES-256-GCM encrypted assessment payloads and minimal operational metadata
  * (id and created_at_ms). Sensitive risk_level, category, summaries, notes, and resolution status stay encrypted.
+ *
+ * v4 Migration: Preserves legacy `resolved` flags by flagging `migration_pending = 1` instead of wiping them,
+ * completing encryption of legacy metadata only after authorised vault unlock.
  */
 class CyberSaathiDatabase(context: Context) : SQLiteOpenHelper(
     context,
     "cybersaathi_encrypted_vault.db",
     null,
-    3
+    4
 ) {
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
@@ -35,18 +39,35 @@ class CyberSaathiDatabase(context: Context) : SQLiteOpenHelper(
                 category TEXT NOT NULL DEFAULT 'ENCRYPTED',
                 resolved INTEGER NOT NULL DEFAULT 0,
                 ciphertext_b64 TEXT NOT NULL,
-                iv_b64 TEXT NOT NULL
+                iv_b64 TEXT NOT NULL,
+                migration_pending INTEGER NOT NULL DEFAULT 0
             )
             """.trimIndent()
         )
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        if (oldVersion < 3) {
-            // Safely scrub legacy plaintext metadata columns while preserving encrypted ciphertext/iv rows
+        if (oldVersion < 4) {
             db.beginTransaction()
             try {
-                db.execSQL("UPDATE encrypted_assessments SET risk_level = 'ENCRYPTED', category = 'ENCRYPTED', resolved = 0")
+                val hasCol = db.rawQuery("PRAGMA table_info(encrypted_assessments)", null).use { c ->
+                    var found = false
+                    while (c.moveToNext()) {
+                        if (c.getString(1) == "migration_pending") found = true
+                    }
+                    found
+                }
+                if (!hasCol) {
+                    db.execSQL("ALTER TABLE encrypted_assessments ADD COLUMN migration_pending INTEGER NOT NULL DEFAULT 0")
+                }
+                // Preserve legacy resolved/risk_level/category until authorised unlock migrates them into ciphertext
+                db.execSQL(
+                    """
+                    UPDATE encrypted_assessments
+                    SET migration_pending = 1
+                    WHERE risk_level != 'ENCRYPTED' OR category != 'ENCRYPTED' OR resolved != 0
+                    """.trimIndent()
+                )
                 db.setTransactionSuccessful()
             } finally {
                 db.endTransaction()
@@ -63,6 +84,7 @@ class CyberSaathiDatabase(context: Context) : SQLiteOpenHelper(
             put("resolved", if (record.resolved) 1 else 0)
             put("ciphertext_b64", record.ciphertextB64)
             put("iv_b64", record.ivB64)
+            put("migration_pending", if (record.migrationPending) 1 else 0)
         }
         writableDatabase.insertWithOnConflict(
             "encrypted_assessments",
@@ -75,7 +97,7 @@ class CyberSaathiDatabase(context: Context) : SQLiteOpenHelper(
     fun listAll(): List<EncryptedAssessmentRecord> {
         val out = mutableListOf<EncryptedAssessmentRecord>()
         readableDatabase.rawQuery(
-            "SELECT id, created_at_ms, risk_level, category, resolved, ciphertext_b64, iv_b64 FROM encrypted_assessments ORDER BY created_at_ms DESC",
+            "SELECT id, created_at_ms, risk_level, category, resolved, ciphertext_b64, iv_b64, migration_pending FROM encrypted_assessments ORDER BY created_at_ms DESC",
             null
         ).use { cursor ->
             while (cursor.moveToNext()) {
@@ -87,7 +109,8 @@ class CyberSaathiDatabase(context: Context) : SQLiteOpenHelper(
                         category = cursor.getString(3),
                         resolved = cursor.getInt(4) == 1,
                         ciphertextB64 = cursor.getString(5),
-                        ivB64 = cursor.getString(6)
+                        ivB64 = cursor.getString(6),
+                        migrationPending = cursor.getInt(7) == 1
                     )
                 )
             }
@@ -95,14 +118,9 @@ class CyberSaathiDatabase(context: Context) : SQLiteOpenHelper(
         return out
     }
 
-    fun markResolved(id: String, resolved: Boolean) {
-        val values = ContentValues().apply { put("resolved", if (resolved) 1 else 0) }
-        writableDatabase.update("encrypted_assessments", values, "id = ?", arrayOf(id))
-    }
-
     fun getById(id: String): EncryptedAssessmentRecord? {
         readableDatabase.rawQuery(
-            "SELECT id, created_at_ms, risk_level, category, resolved, ciphertext_b64, iv_b64 FROM encrypted_assessments WHERE id = ? LIMIT 1",
+            "SELECT id, created_at_ms, risk_level, category, resolved, ciphertext_b64, iv_b64, migration_pending FROM encrypted_assessments WHERE id = ? LIMIT 1",
             arrayOf(id)
         ).use { cursor ->
             if (!cursor.moveToFirst()) return null
@@ -113,7 +131,8 @@ class CyberSaathiDatabase(context: Context) : SQLiteOpenHelper(
                 category = cursor.getString(3),
                 resolved = cursor.getInt(4) == 1,
                 ciphertextB64 = cursor.getString(5),
-                ivB64 = cursor.getString(6)
+                ivB64 = cursor.getString(6),
+                migrationPending = cursor.getInt(7) == 1
             )
         }
     }

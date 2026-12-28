@@ -34,7 +34,8 @@ import java.io.File
 fun PrivacyDashboardScreen(
     preferences: UserPreferences,
     vaultUnlocked: Boolean,
-    onOpenVault: () -> Unit
+    onOpenVault: () -> Unit,
+    onOpenOfflineCapabilities: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val isMl = preferences.languageCode == LanguageCode.ML.code
@@ -104,6 +105,9 @@ fun PrivacyDashboardScreen(
 
         OutlinedButton(onClick = onOpenVault, modifier = Modifier.fillMaxWidth()) {
             Text(if (isMl) "എൻക്രിപ്റ്റഡ് വോൾട്ട് തുറക്കുക" else "Manage Encrypted Vault")
+        }
+        OutlinedButton(onClick = onOpenOfflineCapabilities, modifier = Modifier.fillMaxWidth()) {
+            Text(if (isMl) "ഓഫ്‌ലൈൻ ശേഷികൾ പരിശോധിക്കുക" else "Inspect Verified Offline Capabilities")
         }
     }
 }
