@@ -64,7 +64,8 @@ jobs:
             adb shell am start -W -n com.cybersaathi.app/.MainActivity
             sleep 6
             adb exec-out screencap -p > "$RUNNER_TEMP/onboarding.png"
-            ./gradlew connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.cybersaathi.app.MessageAssessmentTest
+            adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+            adb shell am instrument -w -e class com.cybersaathi.app.MessageAssessmentTest com.cybersaathi.app.test/androidx.test.runner.AndroidJUnitRunner
             adb shell am force-stop com.cybersaathi.app
             adb shell am start -W -n com.cybersaathi.app/.MainActivity
             sleep 6
@@ -72,12 +73,12 @@ jobs:
       - name: Collect emulator screenshots
         if: always()
         run: |
-          sudo apt-get install -y imagemagick
+          python -m pip install Pillow
           mkdir -p captures
           for name in onboarding android; do
             if test -s "$RUNNER_TEMP/$name.png"; then
-              convert "$RUNNER_TEMP/$name.png" -resize '540x1080>' -quality 90 "captures/$name.webp"
-              echo "DOCIMAGE-$name $(base64 -w0 captures/$name.webp)"
+              python -c 'import sys;from PIL import Image; a=Image.open(sys.argv[1]);a.thumbnail((540,1080));a.save(sys.argv[2],quality=92)' "$RUNNER_TEMP/$name.png" "captures/$name.webp"
+              base64 -w 3000 "captures/$name.webp" | sed "s/^/DOCIMAGE-$name /"
             fi
           done
       - uses: actions/upload-artifact@v4
