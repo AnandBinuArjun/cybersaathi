@@ -1,10 +1,28 @@
-# CyberSaathi UI/UX Redesign Specification
+# Web screen walkthrough
 
-## Overview
-The CyberSaathi frontend (`apps/web`) has been redesigned around a calm, midnight-navy consumer cybersecurity identity derived from the Kingfisher brand mark (`#050D20`, `#0757FF`, `#24EACB`, `#FF8800`), with deliberate Dark (primary) and Light themes plus System preference persistence.
+[CyberSaathi](../README.md) / [Documentation](README.md) / Design and accessibility
 
-## Key Improvements
-1. **Kingfisher Brand System (`components/brand/`):** Replaced generic initials with the supplied Kingfisher logo (`cybersaathi-dark.jpg` and `cybersaathi-logo.png`), adding `KingfisherMark` state feedback (`idle`, `ready`, `analyzing`, `complete`, `warning`, `error`).
-2. **Signature Scam Checker (`components/scanner/ScamChecker.tsx`):** 860px centered workspace with segmented tabs (`Message`, `Website`, `Screenshot`, `QR Code`, `Document [Soon]`), clipboard paste, character counter, illustrative example loader, branded `AnalysisProgress` stages, and direct emergency link.
-3. **5-Section Result Hierarchy (`components/assessment/AssessmentResultCard.tsx`):** Primary Assessment → What Should I Do? → Why Was This Flagged? & What to Avoid → What Remains Unknown? (with progressive technical disclosure) → Result Actions (`Explain in Malayalam`, `Check another message`, `Ask Saathi AI`, `Delete result`, `Get emergency help`).
-4. **Homepage & Trust Pages:** Editorial 3-step How It Works, interactive Common Scams example loader, bilingual English/Malayalam showcase, Kingfisher-orange Emergency Assistance banner, Privacy Trust Centre, and keyboard-accessible FAQ accordion.
+The homepage puts the checker first. The navigation gives access to language choices, privacy information and emergency guidance. On a phone, the same input workspace fits a narrow screen.
+
+![Desktop checker with its input tabs and main action](screenshots/web-home.png)
+
+## From input to action
+
+```mermaid
+flowchart TD
+    A["Choose message, website, screenshot or QR"] --> B["Review the input"]
+    B --> C["Run the check"]
+    C --> D["Read risk, confidence and immediate actions"]
+    D --> E["Inspect evidence and limitations"]
+    E --> F["Change language, clear or save"]
+    A -.->|Already acted| G["Open emergency guidance"]
+```
+
+## Review points
+
+- [Scanner](../apps/web/src/components/scanner/ScamChecker.tsx) — keep the input type and selected region clear. Mark unavailable controls explicitly.
+- [Assessment](../apps/web/src/components/assessment/AssessmentResultCard.tsx) — show an action before technical details, with visible evidence and uncertainty.
+- [Privacy page](../apps/web/src/app/privacy/page.tsx) — explain the consequences of online data removal independently of local vault controls.
+- [Offline page](../apps/web/offline/index.html) — present the smaller set of available checks without advertising access to live services.
+
+[Mobile and desktop screenshots](SCREENSHOTS.md) · [Accessibility review](ACCESSIBILITY_REPORT.md)

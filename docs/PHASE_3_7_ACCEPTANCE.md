@@ -1,4 +1,8 @@
-# Internal beta verification
+# Phase 3.7 · Internal beta verification
+
+[CyberSaathi](../README.md) / [Documentation](README.md) / Historical acceptance reports
+
+> **Historical acceptance record.** Versions, test counts, contact details and outstanding items below belong to this milestone. For current guidance use the [maintained guide](RELEASE_5.md) and [candidate status](../IMPLEMENTATION_STATUS.md).
 
 The branch is for development testing. No public release or production signing is included. Check the workflows on the pull request for the exact revision under test.
 

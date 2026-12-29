@@ -1,58 +1,71 @@
-# CyberSaathi Native Android Architecture
+# Native Android app
 
-<p align="center">
-  <img src="../apps/web/public/brand/apple-touch-icon.png" alt="CyberSaathi Kingfisher Symbol" width="96" />
-</p>
+[CyberSaathi](../README.md) / [Documentation](README.md) / Understand the system
 
-## Overview
-`apps/android` (`com.cybersaathi.app`) is a native Kotlin + Jetpack Compose + Material 3 application following Clean Architecture + MVVM (`core/`, `domain/`, `data/`, `features/`), targeting Android 8.0+ (`minSdk = 26`, `compileSdk = 35`, `targetSdk = 35`).
+[Open the Android project](../apps/android) in Android Studio. The application ID is `com.cybersaathi.app`. The beta variant adds `.beta` and uses development signing.
 
-## Module & Navigation Flow
+| Build setting | Value | Definition |
+| --- | --- | --- |
+| Minimum Android | 8.0 / API 26 | [Application Gradle file](../apps/android/app/build.gradle.kts) |
+| Compile and target SDK | 36 | [Application Gradle file](../apps/android/app/build.gradle.kts) |
+| JDK and Gradle | 17 and 8.13 | [Wrapper properties](../apps/android/gradle/wrapper/gradle-wrapper.properties) |
+| Android Gradle Plugin | 8.11.1 | [Version catalogue](../apps/android/gradle/libs.versions.toml) |
 
-```mermaid
-flowchart TB
-    Main["MainActivity (FragmentActivity + FLAG_SECURE + Auto-Lock)"] --> Shell["MainAppShell (Typed AppDestination)"]
-    Shell --> Home["HomeOverviewScreen / SimpleModeHomeScreen"]
-    Shell --> Share["ShareReviewScreen (ACTION_SEND Text/URL/Image)"]
-    Shell --> Scan["ScannerScreen / ScreenshotScreen / QrAndUrlScreen"]
-    Shell --> Explain["SaathiExplainScreen / IncidentFollowUpScreen"]
-    Shell --> Protect["BeforeYouPayScreen / PrivacyCheckScreen / EmergencyScreen"]
-    Shell --> Vault["VaultScreen (VaultViewModel + BiometricPrompt)"]
-    Shell --> Privacy["PrivacyDashboardScreen & SettingsScreen"]
-    Quick["Quick Settings Tile / Home Widget / App Shortcuts"] --> Main
-```
+| First launch | Home after onboarding |
+| --- | --- |
+| ![Language choice on the Android 16 emulator](screenshots/onboarding.webp) | ![Private Mode on the Android 16 emulator](screenshots/android.webp) |
 
-## Screenshot OCR & Privacy Redaction Pipeline
+See the [small-screen findings](ACCESSIBILITY_REPORT.md) for the two layout issues visible in these captures.
+
+## Entry points
 
 ```mermaid
-flowchart LR
-    Input["Photo Picker / Sharesheet URI"] --> Val["ImageValidator (MIME & Dimensions)"]
-    Val --> Prep["ImagePreprocessor (EXIF + Rotate + Contrast)"]
-    Prep --> Factory{"OcrEngineFactory"}
-    Factory -- "English / Manglish" --> MLKit["ML Kit Latin OCR"]
-    Factory -- "Malayalam" --> Tess["MalayalamOcrEngine (Tesseract4Android tessdata_fast)"]
-    Factory -- "Mixed" --> Mixed["MixedLanguageOcrEngine"]
-    MLKit & Tess & Mixed --> Editor["RedactionCanvas (Auto PII Boxes + Manual Draw + Undo/Redo)"]
-    Editor --> Export["RedactionExporter (Flattened Opaque PNG + FileProvider)"]
+flowchart TD
+    A["Launcher, widget, shortcut or tile"] --> M["MainActivity"]
+    B["Sharesheet text or image"] --> M
+    M --> O{"Onboarding complete?"}
+    O -->|No| L["Language and initial preferences"]
+    L --> H["Compose home"]
+    O -->|Yes| H
+    H --> R["Review a share or start a check"]
+    H --> S["Safety tools and emergency guidance"]
+    H --> V["Unlock local history"]
+    R --> E["Risk explanation and next steps"]
 ```
 
-## Encrypted Local Vault State Machine
+[MainActivity](../apps/android/app/src/main/java/com/cybersaathi/app/MainActivity.kt) coordinates incoming shares, theme, preferences and locking. [Feature screens](../apps/android/app/src/main/java/com/cybersaathi/app/features) use Kotlin domain logic and local repositories. Share review starts from an explicit user action.
+
+## Screenshot review
+
+```mermaid
+flowchart TD
+    A["Selected or shared image"] --> B["Validate type and dimensions"]
+    B --> C["Prepare orientation and contrast"]
+    C --> D{"Recognition language"}
+    D -->|Latin text| E["ML Kit"]
+    D -->|Malayalam| F["Optional Tesseract model"]
+    D -->|Mixed| G["Mixed language recognition"]
+    E --> H["Review and correct text"]
+    F --> H
+    G --> H
+    H --> I["Check text or inspect redactions"]
+```
+
+The [OCR package](../apps/android/app/src/main/java/com/cybersaathi/app/data/ocr) includes model installation and validation. The [model checklist](MALAYALAM_OCR_VERIFICATION.md) explains how to test interrupted downloads. Review image masks manually before exporting.
+
+## Vault lifecycle
 
 ```mermaid
 stateDiagram-v2
-    [*] --> LOCKED
-    LOCKED --> AUTHENTICATING: User taps Unlock (BiometricPrompt / PIN)
-    AUTHENTICATING --> LOADING: Authentication succeeded
-    AUTHENTICATING --> LOCKED: Cancelled / Failed
-    LOADING --> UNLOCKED: Decrypted records loaded (FLAG_SECURE ON)
-    LOADING --> EMPTY: 0 records
-    LOADING --> KEY_UNAVAILABLE: KeyPermanentlyInvalidatedException
-    LOADING --> RECORD_ERROR: AEADBadTagException
-    UNLOCKED --> LOCKED: Manual Lock / Background onStop() / Inactivity Timeout
+    [*] --> Locked
+    Locked --> Authenticating: Request unlock
+    Authenticating --> Locked: Cancel or fail
+    Authenticating --> Unlocked: Device authorises access
+    Unlocked --> Locked: Lock, background or timeout
+    Unlocked --> RecordError: Cannot open a record
+    RecordError --> Locked: Close vault
 ```
 
-## Key Architectural Guarantees
-1. **Local-First by Default:** `RiskEngine.kt` and `UrlAnalyser.kt` execute offline on-device in Kotlin, maintaining parity with Python (`services/api`) and TypeScript (`apps/web`).
-2. **Android Sharesheet (`ACTION_SEND`):** Handles `text/plain` and `image/*` URIs via `ShareReviewScreen` with `shareEventId` deduplication so repeated shares work and rotation never replays old shares.
-3. **Minimum Permissions:** Never requests `READ_SMS`, `READ_CALL_LOG`, `QUERY_ALL_PACKAGES`, `BIND_ACCESSIBILITY_SERVICE`, or background location. `CAMERA` is requested only for live QR scanning.
-4. **Encrypted Local Storage:** Uses `Android Keystore` (`AES/GCM/NoPadding`) + SQLite v3 (`CyberSaathiDatabase`) where `risk_level`, `category`, `resolved`, notes, and assessment payloads remain encrypted.
+The [database](../apps/android/app/src/main/java/com/cybersaathi/app/data/local/CyberSaathiDatabase.kt) uses schema v4. The [vault repository](../apps/android/app/src/main/java/com/cybersaathi/app/data/repositories/AndroidVaultRepository.kt) coordinates local data with [Android Keystore](../apps/android/app/src/main/java/com/cybersaathi/app/core/security/AndroidVaultManager.kt). The activity applies `FLAG_SECURE` while the vault is unlocked. Browser vault sync is a separate feature.
+
+[Sharing](SMART_SHARE.md) · [Permissions](ANDROID_PERMISSIONS.md) · [Migration evidence](VAULT_MIGRATION_VERIFICATION.md) · [Hardware checks](ANDROID_DEVICE_TEST_PLAN.md)

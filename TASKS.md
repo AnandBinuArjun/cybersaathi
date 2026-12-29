@@ -1,19 +1,32 @@
-# CyberSaathi Task Tracker
+# Release work queue
 
-## Phase 0
-- [x] Inspect workspace and available tooling (`node` 26.13, `python` 3.12, `git`)
-- [x] Create monorepo root configuration (`.gitignore`, `.env.example`, `docker-compose.yml`, `README.md`)
-- [x] Create `IMPLEMENTATION_STATUS.md`, `TASKS.md`, `DECISIONS.md`, `KNOWN_ISSUES.md`, `ROADMAP.md`, `CHANGELOG.md`, `AGENTS.md`
-- [x] Create `docs/ARCHITECTURE.md`, `docs/RISK_ENGINE.md`, `docs/THREAT_MODEL.md`, `docs/API_CONTRACTS.md`, `docs/DESIGN_SYSTEM.md`
+[CyberSaathi](README.md) / [Documentation](docs/README.md) / Project records
 
-## Phase 1 (First Functional Milestone)
-- [ ] Create `packages/design-tokens` and `packages/localisation` (`en`, `ml`)
-- [ ] Build `services/api` FastAPI modular monolith with `/api/v1` endpoints
-- [ ] Implement deterministic risk assessment engine (`v1.0.0`) with PII redaction & prompt-injection isolation
-- [ ] Implement URL safety checker with SSRF protection and punycode/lookalike detection
-- [ ] Implement QR payload safety analyzer (UPI, URL, Wi-Fi, vCard, plain text)
-- [ ] Implement Emergency Centre data & endpoints for India, UK, UAE
-- [ ] Write `pytest` unit & API integration tests for all representative scenarios
-- [ ] Scaffold `apps/web` (Next.js App Router, TypeScript strict, Tailwind CSS, `next-intl` for `en`/`ml`)
-- [ ] Build Hero Scam Checker, Result View (with "Explain in Malayalam" & "Clear submitted data"), and `/emergency` pages
-- [ ] Run backend tests, frontend typecheck, production build, and live end-to-end verification
+Use this list to record deliverables. Link test reports to a commit and keep personal data out of evidence.
+
+## Implemented in the candidate
+
+- [x] Local text, URL and QR checks with explanations.
+- [x] Android share review, encrypted local history and optional Malayalam OCR.
+- [x] Family text exchange, manual browser transfers and community counts.
+- [x] Transactional web restore, previous-vault recovery and an offline checker.
+- [x] Android SDK 36 build, emulator matrix and container smoke workflow.
+
+## Before wider distribution
+
+- [ ] Correct Android welcome contrast and emergency action clearance on small screens. Recheck both languages.
+- [ ] Test two disposable accounts against staging, including export, deletion and isolation.
+- [ ] Establish identity closure, retention periods and support procedures.
+- [ ] Check the signed build on the [hardware matrix](docs/ANDROID_DEVICE_TEST_PLAN.md).
+- [ ] Review Malayalam and other regional text with speakers. Record accessibility findings.
+- [ ] Evaluate fresh, consented examples and document missed scams and false alarms.
+- [ ] Review official resources, privacy statements, permissions and Play declarations.
+- [ ] Exercise restore and rollback. Record release approval and halt criteria.
+
+## Follow-up engineering
+
+- [ ] Separate account data controls from the web cloud sync permission.
+- [ ] Scope Android transfer interoperability using synthetic fixtures.
+- [ ] Assess full translations for the four quick-check languages.
+
+See [known limitations](KNOWN_ISSUES.md) and [release instructions](docs/RELEASE_5.md).

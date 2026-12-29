@@ -1,4 +1,8 @@
-# CyberSaathi — Phase 3.2 Android Beta Acceptance Report
+# Phase 3.2 · Android beta storage and OCR
+
+[CyberSaathi](../README.md) / [Documentation](README.md) / Historical acceptance reports
+
+> **Historical acceptance record.** Versions, test counts, contact details and outstanding items below belong to this milestone. For current guidance use the [maintained guide](MALAYALAM_OCR_VERIFICATION.md) and [candidate status](../IMPLEMENTATION_STATUS.md).
 
 | Feature | Status | Key Files |
 |---|---|---|

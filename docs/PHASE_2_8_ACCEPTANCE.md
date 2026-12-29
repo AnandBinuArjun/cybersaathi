@@ -1,4 +1,8 @@
-# CyberSaathi Phase 2.8 — Web Beta Acceptance Matrix
+# Phase 2.8 · Web beta and recovery
+
+[CyberSaathi](../README.md) / [Documentation](README.md) / Historical acceptance reports
+
+> **Historical acceptance record.** Versions, test counts, contact details and outstanding items below belong to this milestone. For current guidance use the [maintained guide](VAULT_RECOVERY.md) and [candidate status](../IMPLEMENTATION_STATUS.md).
 
 | Feature | Expected Behaviour | Test Identifier | Result | Remaining Limitation |
 |---|---|---|---|---|

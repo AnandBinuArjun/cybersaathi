@@ -1,8 +1,8 @@
-# CyberSaathi — Phase 3.5 Closed Beta Release Candidate Report
+# Phase 3.5 · Internal build and migration evidence
 
-<p align="center">
-  <img src="../apps/web/public/brand/cybersaathi-logo.png" alt="CyberSaathi Logo" width="110" />
-</p>
+[CyberSaathi](../README.md) / [Documentation](README.md) / Historical acceptance reports
+
+> **Historical acceptance record.** Versions, test counts, contact details and outstanding items below belong to this milestone. For current guidance use the [maintained guide](TESTING.md) and [candidate status](../IMPLEMENTATION_STATUS.md).
 
 ## Release Candidate Architecture
 

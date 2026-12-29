@@ -1,145 +1,155 @@
 <p align="center">
-  <img src="apps/web/public/brand/cybersaathi-logo.png" alt="CyberSaathi Kingfisher Logo" width="140" />
+  <img src="apps/web/public/brand/apple-touch-icon.png" width="88" alt="CyberSaathi kingfisher">
 </p>
 
 # CyberSaathi
 
-[Release candidate and remaining gates](docs/RELEASE_5.md) · [Feature parity](docs/FEATURE_PARITY.md)
+**Check a suspicious request before you click, pay or reply.**
 
-**Check the scam. Keep your privacy.**  
-*Review messages locally and choose what to save.*  
-**Malayalam:** *തട്ടിപ്പുകൾ തിരിച്ചറിയാം. സ്വകാര്യത സംരക്ഷിക്കാം.*
+CyberSaathi helps people spot warning signs in messages, links, QR codes and screenshots. It explains what triggered the warning and what to do next. The default message check runs on your device without an account.
 
-CyberSaathi is a privacy-first consumer cybersecurity and digital safety platform built for Web (`Next.js`), Native Android (`Kotlin` + `Jetpack Compose`), and REST API (`FastAPI`), with English and Malayalam interfaces and four additional regional quick checks.
+**മലയാളം** · സംശയകരമായ സന്ദേശം പരിശോധിക്കാം. സ്വകാര്യത കാത്തുസൂക്ഷിക്കാം.
 
----
+[![Web checks](https://github.com/AnandBinuArjun/cybersaathi/actions/workflows/frontend-ci.yml/badge.svg?branch=main)](https://github.com/AnandBinuArjun/cybersaathi/actions/workflows/frontend-ci.yml)
+[![Android checks](https://github.com/AnandBinuArjun/cybersaathi/actions/workflows/android-ci.yml/badge.svg?branch=main)](https://github.com/AnandBinuArjun/cybersaathi/actions/workflows/android-ci.yml)
+[![API tests](https://github.com/AnandBinuArjun/cybersaathi/actions/workflows/backend-ci.yml/badge.svg?branch=main)](https://github.com/AnandBinuArjun/cybersaathi/actions/workflows/backend-ci.yml)
+[![Browser tests](https://github.com/AnandBinuArjun/cybersaathi/actions/workflows/e2e.yml/badge.svg?branch=main)](https://github.com/AnandBinuArjun/cybersaathi/actions/workflows/e2e.yml)
 
-## Trying the release candidate
+[Try a check](#try-a-check) · [Run locally](#run-locally) · [Screenshots](docs/SCREENSHOTS.md) · [Documentation](docs/README.md) · [Release status](IMPLEMENTATION_STATUS.md)
 
-Open **Personal safety tools** to review a conversation, check a payment or practise spotting scams. **Ask a trusted person** encrypts only the text you approve. Supply the key separately using a trusted channel. The optional web vault sync and community contributions require configured services.
+![CyberSaathi desktop checker with message, website, screenshot and QR code options](docs/screenshots/web-home.png)
 
-[Browser extension](apps/extension/README.md) · [Testing protocol](docs/CONSUMER_TESTS.md) · [Sharing and sync](docs/EXCHANGE.md) · [Community reporting](docs/COMMUNITY.md)
+> **Release candidate** · Android 0.5.0-rc.2 is intended for controlled testing. The [release guide](docs/RELEASE_5.md) explains what remains before public distribution.
 
-## Ecosystem Architecture
+## Try a check
+
+1. Open the web app and choose **Message**. Use this fictional example.
+
+   > URGENT! Share your OTP immediately or your account will be blocked.
+
+2. Choose **Check for Scam**. Read the reasons and recommended actions. The request for a secret and the threat of losing access are separate clues.
+3. Choose **Explain in Malayalam** to review the result in Malayalam. Use **Delete result** when finished.
+
+| English assessment | Malayalam explanation |
+| --- | --- |
+| [![Critical warning with actions and evidence in English](docs/screenshots/web-assessment.png)](docs/screenshots/web-assessment.png) | [![Malayalam explanation for the same synthetic message](docs/screenshots/web-malayalam.png)](docs/screenshots/web-malayalam.png) |
+
+**Low observed risk cannot establish trust.** CyberSaathi cannot confirm who sent a message or owns a payment address. If you already acted, open **I Need Help** and select what happened.
+
+## Choose a client
+
+| Client | Good for | Start here |
+| --- | --- | --- |
+| [Web and PWA](apps/web) | Message checks, screenshot review, encrypted history and manual transfers between browsers | [User walkthrough](docs/USER_GUIDE.md) |
+| [Android](apps/android) | Share a message into the app, scan a QR code or review several screenshots | [Android guide](docs/ANDROID_ARCHITECTURE.md) |
+| [Chromium extension](apps/extension/README.md) | Inspect an active tab address on request or review pasted text | [Load unpacked](apps/extension/README.md) |
+| [FastAPI](services/api) | Integrate with the optional service or test server-side analysis | [API reference](docs/API_CONTRACTS.md) |
+
+English and Malayalam are the main interface languages. Hindi, Kannada, Tamil and Telugu have limited quick checks. [Compare features by platform](docs/FEATURE_PARITY.md).
+
+## Android and offline web
+
+| Android · Private Mode | Mobile web · Offline checker |
+| --- | --- |
+| <img src="docs/screenshots/android.webp" width="285" alt="Android home on an API 36 emulator"> | <img src="docs/screenshots/web-offline.png" width="262" alt="Mobile browser after reloading offline"> |
+
+[Full gallery and capture conditions](docs/SCREENSHOTS.md) · [Small-screen findings](docs/ACCESSIBILITY_REPORT.md)
+
+## Where does a message go?
 
 ```mermaid
-flowchart LR
-    User["Consumer (Web / Android)"] --> LocalEngine["On-Device Risk Engine (TS / Kotlin)"]
-    User --> LocalOCR["On-Device OCR (ML Kit + Tesseract Mal)"]
-    User --> Vault["Encrypted Local Vault (WebCrypto / Android Keystore)"]
-    User -. "Optional Explicit Opt-In" .-> API["Central REST API (FastAPI)"]
-    API --> PyEngine["Python Reference Risk Engine"]
-    API --> Intel["Threat Intel (Web Risk / VirusTotal / URLhaus)"]
-    API --> ZK["Zero-Knowledge Sync Store (PostgreSQL)"]
+flowchart TD
+    A["Text you choose to check"] --> B["Local rules on web or Android"]
+    B --> C["Warning signs, confidence and next steps"]
+    C --> D{"What do you choose next?"}
+    D -->|Clear| E["Dismiss the result"]
+    D -->|Save| F["Encrypted local vault"]
+    D -->|Share| G["Review selected text and encrypt it"]
+    F -.->|Manual web transfer| H["Account-linked encrypted copy"]
 ```
 
----
+A family message and a web vault transfer use separate keys. Keep each key away from its encrypted message. Online services can see operational metadata. Direct analysis API calls send their input to the service. [Read the privacy guide](docs/PRIVACY_ARCHITECTURE.md) before enabling online features.
 
-## Application Screenshots (Live Web Build)
+## Run locally
 
-| Home & Scam Checker | Critical Assessment Result |
-|---|---|
-| ![CyberSaathi Web Home](docs/screenshots/web-home.png) | ![CyberSaathi Assessment Result](docs/screenshots/web-assessment.png) |
+Use Node.js 22, npm and Python 3.12. Start each block from the repository root. Keep the API and web app running in separate terminals.
 
-| Saathi Privacy Check | Digital Emergency Centre |
-|---|---|
-| ![CyberSaathi Privacy Check](docs/screenshots/web-privacy-check.png) | ![CyberSaathi Emergency Centre](docs/screenshots/web-emergency.png) |
-
----
-
-## Repository Structure
-
-```text
-cybersaathi/
-├── apps/
-│   ├── web/                # Consumer Web App & PWA (Next.js App Router, TypeScript, Tailwind, next-intl)
-│   └── android/            # Native Android App (Kotlin, Jetpack Compose, Material 3, Keystore, CameraX, Tesseract4Android)
-├── services/
-│   └── api/                # Central REST API (FastAPI, Pydantic v2, SQLAlchemy, Alembic, Pytest)
-├── packages/
-│   ├── design-tokens/      # Shared CyberSaathi color, typography, and spacing tokens
-│   ├── api-contracts/      # Shared OpenAPI / JSON schema contracts
-│   ├── localisation/       # Shared translation dictionaries (en, ml)
-│   └── shared-types/       # Shared TypeScript domain types
-├── database/
-│   └── migrations/         # Alembic database migrations
-├── knowledge-base/         # Curated country-specific safety & recovery guides (India, UK, UAE)
-├── tests/                  # Integration, E2E, security, and accessibility tests
-└── docs/                   # Architecture, Threat Model, Privacy, Risk Engine, Acceptance Reports
+```sh
+git clone https://github.com/AnandBinuArjun/cybersaathi.git
+cd cybersaathi
 ```
 
----
+### Web
 
-## Quick Start (Local Development)
+```sh
+npm --prefix apps/web ci
+npm --prefix apps/web run dev
+```
 
-Start each command block in the repository root. Use separate terminals for the API and web development servers so both can stay running while you test.
+Open [localhost:3000](http://localhost:3000). On Windows, use `npm.cmd` if PowerShell blocks the npm shim. The basic checker works without provider credentials.
 
-### 1. Backend API (`services/api`)
+### API
+
+```sh
+cd services/api
+python3.12 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -m uvicorn app.main:app --reload --port 8000
+```
+
+<details>
+<summary>Windows PowerShell setup</summary>
 
 ```powershell
 cd services/api
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-uvicorn app.main:app --reload --port 8000
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8000
 ```
 
-API docs are available at `http://localhost:8000/docs`.
+</details>
 
-### 2. Web Application (`apps/web`)
+Check [API health](http://localhost:8000/api/v1/health) and the [interactive contract](http://localhost:8000/docs). Local development uses SQLite. See the [deployment guide](docs/RELEASE_5.md) for PostgreSQL, Supabase and public build variables.
 
-```powershell
-cd apps/web
-npm.cmd ci
-npm.cmd run dev
-```
+### Android
 
-Open `http://localhost:3000`.
+Open `apps/android` in Android Studio. Use JDK 17, Gradle 8.13, Android Gradle Plugin 8.11.1 and SDK 36. The minimum API is 26. This checkout includes [wrapper properties](apps/android/gradle/wrapper/gradle-wrapper.properties) without launcher scripts. The command below uses Gradle on your path.
 
-### 3. Native Android Application (`apps/android`)
-
-Open `apps/android` in Android Studio (AGP `8.7.3`, JDK `17`, `minSdk = 26`, `targetSdk = 35`) or download the latest CI-built `app-debug.apk` (`CyberSaathi-Android-Debug` artifact) from GitHub Actions.
-
-### 4. Running Tests
-
-Run the setup steps above first. In a fresh PowerShell terminal, use the API virtual environment directly and point npm and Gradle at their project directories.
-
-```powershell
-# Backend unit and API tests
-Push-Location services/api
-try {
-    .\.venv\Scripts\python.exe -m pytest
-} finally {
-    Pop-Location
-}
-
-# Web typecheck, unit tests and production build
-npm.cmd --prefix apps/web run typecheck
-npm.cmd --prefix apps/web test
-npm.cmd --prefix apps/web run build
-
-# Android lint, unit tests and debug APK (requires Gradle on PATH)
+```sh
 gradle -p apps/android lintDebug testDebugUnitTest assembleDebug
 ```
 
-For the Android command, install Gradle 8.10.2 (the version in [gradle-wrapper.properties](apps/android/gradle/wrapper/gradle-wrapper.properties)) and configure the Android SDK and JDK 17. This checkout does not include the Gradle launcher scripts. Alternatively, open `apps/android` in Android Studio and run the three tasks from the Gradle tool window.
+Use the debug APK under `apps/android/app/build/outputs/apk/debug/` on a disposable test profile. For beta packages, review the [Android workflow](https://github.com/AnandBinuArjun/cybersaathi/actions/workflows/android-ci.yml).
 
----
+## Verify a change
 
-## Key Documentation
+Run the following from the repository root after setup.
 
-- [System Architecture](docs/ARCHITECTURE.md)
-- [Native Android Architecture](docs/ANDROID_ARCHITECTURE.md)
-- [Privacy Architecture](docs/PRIVACY_ARCHITECTURE.md)
-- [Risk Assessment Engine](docs/RISK_ENGINE.md)
-- [Threat Model](docs/THREAT_MODEL.md)
-- [Implementation Status](IMPLEMENTATION_STATUS.md)
-- [Phase 3.4 Closed Beta Readiness](docs/PHASE_3_4_ACCEPTANCE.md)
-- [Android Physical Device Test Plan](docs/ANDROID_DEVICE_TEST_PLAN.md)
+```sh
+(cd services/api && .venv/bin/python -m pytest tests)
+npm --prefix apps/web run typecheck
+npm --prefix apps/web test
+npm --prefix apps/web run build
+npm --prefix apps/extension test
+```
 
-## Core Principles
+<details>
+<summary>PowerShell verification</summary>
 
-- **Privacy by design:** Anonymous checks execute locally by default and are not retained on the server.
-- **No fabricated certainty:** CyberSaathi never guarantees a message or website is safe; `risk_level` is separated from `confidence`.
-- **Honest coverage:** Missing intelligence sources and OCR limitations are disclosed explicitly.
-- **Accessible & multilingual:** Built for English and Malayalam (`Noto Sans Malayalam`) with Saathi Simple Mode and offline TTS verification.
+```powershell
+Push-Location services/api
+try {
+    .\.venv\Scripts\python.exe -m pytest tests
+} finally {
+    Pop-Location
+}
+npm.cmd --prefix apps/web run typecheck
+npm.cmd --prefix apps/web test
+npm.cmd --prefix apps/web run build
+npm.cmd --prefix apps/extension test
+gradle -p apps/android lintDebug testDebugUnitTest assembleDebug
+```
+
+</details>
+
+[Browser test setup](docs/TESTING.md) · [Contributing](CONTRIBUTING.md) · [Architecture](docs/ARCHITECTURE.md) · [Limitations](KNOWN_ISSUES.md) · [Changelog](CHANGELOG.md)

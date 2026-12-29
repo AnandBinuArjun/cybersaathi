@@ -1,8 +1,8 @@
-# CyberSaathi — Phase 3.4 Closed Beta Readiness Report
+# Phase 3.4 · Vault metadata and Malayalam OCR
 
-<p align="center">
-  <img src="../apps/web/public/brand/cybersaathi-logo.png" alt="CyberSaathi Logo" width="110" />
-</p>
+[CyberSaathi](../README.md) / [Documentation](README.md) / Historical acceptance reports
+
+> **Historical acceptance record.** Versions, test counts, contact details and outstanding items below belong to this milestone. For current guidance use the [maintained guide](VAULT_MIGRATION_VERIFICATION.md) and [candidate status](../IMPLEMENTATION_STATUS.md).
 
 ## Closed Beta Architecture Overview
 

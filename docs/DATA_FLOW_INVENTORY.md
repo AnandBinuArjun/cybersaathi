@@ -1,21 +1,24 @@
-# CyberSaathi Data Flow Inventory
+# Data flow inventory
 
-Last Updated: 2026-12-26
+[CyberSaathi](../README.md) / [Documentation](README.md) / Review privacy and security
 
-## 1. Anonymous Scam Checking (Target: Local-Only Processing)
-- **Before E2EE Redesign:** `ScamChecker.tsx` sent raw message text, URLs, and QR payloads to `POST /api/v1/analyses/*` on FastAPI (`services/api`), which processed them transiently in memory and returned a token-gated ephemeral result.
-- **After Phase E2 Redesign:**
-  - **Message, URL, QR, and reviewed Screenshot text** execute **100% locally in the browser** via `apps/web/src/lib/localEngine/`.
-  - **Zero bytes** of anonymous user input are transmitted to CyberSaathi servers or third-party providers by default.
-  - **Language switching** (`en` ↔ `ml`) happens locally on-device.
+Use the action a person chooses to determine what can leave the device. The table distinguishes the standard client experience from calling an API directly.
 
-## 2. Saved Assessment History (Target: End-to-End Encrypted)
-- **Before E2EE Redesign:** `POST /api/v1/history` stored `redacted_preview`, `summary_en`, `risk_level`, and `category` in plaintext SQLite/PostgreSQL columns.
-- **After Phase E3/E4 Redesign:**
-  - Assessments are encrypted client-side with **Web Crypto API `AES-256-GCM`** before upload to `/api/v1/vault/objects` or local IndexedDB storage.
-  - Server stores only opaque `encrypted_payload`, `iv`, `encryption_format_version`, and operational metadata (`owner_id`, `created_at`, `deleted_at`).
+| Action | Destination | Retention and user control |
+| --- | --- | --- |
+| Check text locally | Browser or Android memory | Clear the result. Saving is a separate action. |
+| Request an API analysis | FastAPI process | Temporary result, default 30 minutes. Use the separate assessment token to remove it. |
+| Install OCR resources | Model host receives a download request | Android users can remove the optional Malayalam model. Review generated text before sharing. |
+| Save a web assessment | Encrypted IndexedDB records | Delete entries or clear history. A restore can preserve one previous snapshot. |
+| Save an Android assessment | Keystore-backed local vault and SQLite | Local deletion is independent of web records. |
+| Send a family message | Delivery channels chosen by sender | The recipient may keep a copy. The client checks a 24-hour deadline. |
+| Transfer a web record | Account-linked encrypted object on the API | Removing the object clears ciphertext and retains a deletion marker. Other copies survive. |
+| Contribute to community counts | API receives a category and authenticated request | A monthly pseudonymous tag limits repeated contributions. |
+| Export online records | JSON file on the device | Protect and delete the downloaded file separately. |
+| Remove online app data | Account-scoped database transaction | Sign-in identity, audit and privacy records, external backups and local copies have separate lifecycles. |
 
-## 3. External Threat Intelligence & Cloud AI (Target: Explicit Opt-In Only)
-- Never invoked automatically or silently.
-- Private auth/reset/internal URLs are blocked by `privacy_filter.py` (`SKIPPED_FOR_PRIVACY`).
-- Cloud AI / external reputation lookups require explicit user permission and are disabled in **CyberSaathi Private Mode**.
+## Optional services
+
+The processing policy limits cloud AI and reputation requests. The selected service can read the input sent to it. Avoid submitting sensitive text or private links. Operators must review infrastructure logs, provider retention and backups separately.
+
+[Classification](DATA_CLASSIFICATION.md) · [Metadata fields](METADATA_EXPOSURE.md) · [Transfer protocol](EXCHANGE.md)
