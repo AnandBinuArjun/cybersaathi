@@ -1,4 +1,8 @@
-# CyberSaathi — Phase 3.3 Closed Beta Readiness Report
+# Phase 3.3 · Accessibility, feedback and device checks
+
+[CyberSaathi](../README.md) / [Documentation](README.md) / Historical acceptance reports
+
+> **Historical acceptance record.** Versions, test counts, contact details and outstanding items below belong to this milestone. For current guidance use the [maintained guide](ANDROID_DEVICE_TEST_PLAN.md) and [candidate status](../IMPLEMENTATION_STATUS.md).
 
 | Milestone / Feature | Status | Source Files | Notes & Limitations |
 |---|---|---|---|

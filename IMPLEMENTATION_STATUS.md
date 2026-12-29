@@ -1,37 +1,29 @@
-# CyberSaathi Implementation Status
+# What ships in RC2
 
-Last Updated: 2026-12-27 (Phase 3.4)
+[CyberSaathi](README.md) / [Documentation](docs/README.md) / Project records
 
-```mermaid
-flowchart LR
-    P1["Phase 0-1.5: Core Engine & Privacy"] --> P2["Phase 2-2.8: Web PWA, E2EE Vault & OCR"]
-    P2 --> P3["Phase 3.0-3.3: Native Android MVP & Hardening"]
-    P3 --> P4["Phase 3.4: Malayalam OCR, Vault v3 & Beta"]
-```
+The Android build identifies this candidate as **0.5.0-rc.2** (version code 5). The web, extension and API have their own package versions. A candidate build does not establish public availability.
 
-Status Legend:
-- `Not started` | `In progress` | `Implemented` | `Verified` | `Requires Device Test`
+| User goal | Available today | Boundary |
+| --- | --- | --- |
+| Review a message | Web, Android and extension phrase checks | Rule coverage varies by client and language |
+| Review a link or QR code | Local structure checks in web and Android | A displayed payee or hostname can still mislead |
+| Review screenshots | OCR and editable text, with up to five images in Android conversation review | Malayalam on Android requires the optional model |
+| Keep a private history | Encrypted web and Android vaults | Independent formats and recovery paths |
+| Ask someone for help | Encrypted text exchange | The user must deliver the key separately |
+| Move a saved record | Manual transfer between signed-in web vaults | Android account sync remains unavailable |
+| Use the app offline | Android tools and a limited web fallback after installation | Web fallback covers messages and links |
+| Manage cloud data | Web export and confirmed application data removal | Sign-in identity and audit history remain |
 
-## Backend & Web Platform (`services/api` + `apps/web`)
+## How to verify the candidate
 
-| Component | Status | Notes |
-|---|---|---|
-| Monorepo, `.gitignore`, `apps/web/Dockerfile`, `docker-compose.yml` | Verified | Multi-stage Next.js standalone build; generated artefacts excluded |
-| Modular Risk Engine (`normalisation`, `language_detector`, `context_analyser`, `rules/*`, `confidence_engine`) | Verified | Backend `pytest` & Frontend `vitest` passing |
-| Confirmed false-positive regressions (`en`, `ml`, `manglish`, `mixed`) | Verified | Protective OTP advice & ordinary job talk do not trigger false critical alerts |
-| Zero-raw-retention `EphemeralAssessmentStore` + WebCrypto Encrypted Vault (`IndexedDB`) | Verified | Crash-safe restoration, auto-lock, recovery kit, and `/history` |
-| Threat Intelligence Adapters (`google_web_risk`, `virustotal`, `urlhaus`) + Privacy Filter | Verified | Honest `NOT_CONFIGURED` / `SKIPPED_FOR_PRIVACY` states |
-| PostgreSQL / Alembic Migrations & Supabase JWT Auth | Verified | `Backend CI`, `Frontend CI`, `E2E CI`, `Security Checks` passing |
+| Evidence | What to inspect |
+| --- | --- |
+| [Actions](https://github.com/AnandBinuArjun/cybersaathi/actions) | Match the revision to each result. Android jobs run on selected paths. |
+| [Feature matrix](docs/FEATURE_PARITY.md) | Compare supported actions before writing cross-platform copy. |
+| [Device protocol](docs/ANDROID_DEVICE_TEST_PLAN.md) | Collect evidence for camera, biometrics, migration and accessibility. |
+| [Detection evaluation](docs/DETECTION_EVALUATION.md) | Separate synthetic regression cases from an independent study. |
 
-## Native Android Platform (`apps/android`)
+## Open release decisions
 
-| Component | Status | Notes |
-|---|---|---|
-| Android CI (`lintDebug`, `testDebugUnitTest`, `assembleDebug`) | Verified | Passing on `9f897dc` (`113,184,236` bytes debug APK + SHA-256) |
-| Typed Navigation (`AppDestination`), Emergency Shortcut & Sharesheet Review | Implemented | Direct Emergency navigation, `shareEventId` deduplication |
-| On-Device Screenshot OCR (`ML Kit` + `Tesseract4Android 4.9.0` Malayalam) | Implemented | User-consented ~4.2 MB `mal.traineddata` download + SHA-256 check |
-| Screenshot Privacy Check (`RedactionCanvas`, `RedactionPreviewCard`, `RedactionExporter`) | Implemented | Blocks empty exports; flattened PNG preview + confirmation before Sharesheet |
-| Keystore AES-256-GCM SQLite v3 Vault + `BiometricPrompt` + `FLAG_SECURE` | Implemented | `resolved`, `risk_level`, `category`, notes encrypted inside payload |
-| Offline Voice (`OfflineVoiceManager`), `IncidentFollowUpScreen`, `BetaFeedbackCard` | Implemented | Simple Mode TTS checks offline voice availability; PII-masked offline feedback |
-| Quick Settings Tile, Home Screen Widget & App Shortcuts | Implemented | `CyberSaathiTileService` (`TileServiceCompat`), `CyberSaathiWidgetProvider`, `shortcuts.xml` |
-| Physical Device Matrix Testing (Samsung, Pixel, OnePlus, Xiaomi) | Requires Device Test | See [ANDROID_DEVICE_TEST_PLAN.md](docs/ANDROID_DEVICE_TEST_PLAN.md) |
+Public distribution depends on a configured identity provider, an account closure process, privacy review, signed builds, hardware trials and a release decision. See the [release checklist](docs/RELEASE_5.md) and [outstanding work](TASKS.md).

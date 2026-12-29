@@ -1,4 +1,8 @@
-# AGENTS.md — CyberSaathi Engineering Guidelines
+# CyberSaathi engineering guidelines
+
+[Project overview](README.md) · [Contributor guide](CONTRIBUTING.md) · [Test commands](docs/TESTING.md)
+
+## Engineering rules
 
 1. **Privacy First:** Never log passwords, OTPs, auth tokens, payment details, or unredacted personal messages. Anonymous scans must not be retained by default.
 2. **Honest Risk Communication:** Never guarantee a message, URL, or entity is "safe". Separate `risk_level` from `confidence`. State missing information and unavailable intelligence sources explicitly.

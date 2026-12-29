@@ -1,17 +1,23 @@
-# CyberSaathi Android Permissions & Privacy Policy
+# Android permissions and entry points
 
-## Permitted & Requested Permissions
-- `android.permission.CAMERA` (runtime, requested only when user opens live QR scanner)
-- `android.permission.USE_BIOMETRIC` (for optional biometric vault unlock)
-- `android.permission.INTERNET` (only for optional opt-in cloud sync / reputation lookup outside Private Mode)
+[CyberSaathi](../README.md) / [Documentation](README.md) / Understand the system
 
-## Explicitly Forbidden Permissions
-CyberSaathi **never** requests:
-- `READ_SMS` / `RECEIVE_SMS`
-- `READ_CALL_LOG`
-- `QUERY_ALL_PACKAGES`
-- `BIND_ACCESSIBILITY_SERVICE`
-- `ACCESS_BACKGROUND_LOCATION`
-- `READ_CONTACTS`
+Read the [source manifest](../apps/android/app/src/main/AndroidManifest.xml) alongside the merged release manifest. Dependencies may add entries during the build.
 
-All incoming `ACTION_SEND` Sharesheet URIs are processed transiently and never retained without explicit user save.
+| Declared permission | Feature | Check on a device |
+| --- | --- | --- |
+| `CAMERA` | Live QR scanner | Deny access and return to manual input. Camera hardware is optional. |
+| `USE_BIOMETRIC` | Device authentication for the local vault | Cancel the prompt and confirm history remains locked. |
+| `INTERNET` | Network operations such as downloading the optional Malayalam model | Try an interrupted download and confirm the prior model still works. |
+| `POST_NOTIFICATIONS` | Optional practice reminders | Deny notifications and verify local checks still work. |
+
+## Incoming and outgoing content
+
+- The launcher accepts a single `text/plain` or `image/*` share. The review screen lets the user edit or cancel it.
+- The file provider is private and supports temporary URI grants for exports.
+- The Quick Settings tile uses the system tile binding permission. A widget and launcher shortcuts provide additional entry points.
+- The manifest disables app backup. Treat uninstall and clearing app storage as potential loss of local history.
+
+The source manifest requests no SMS, call log, contacts, background location or broad package-list access. It queries text-to-speech services. Recheck every release variant before making a store disclosure.
+
+[Manual device plan](ANDROID_DEVICE_TEST_PLAN.md) · [Share handling](SMART_SHARE.md)

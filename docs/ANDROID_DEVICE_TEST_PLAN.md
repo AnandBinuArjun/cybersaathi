@@ -1,8 +1,12 @@
-# CyberSaathi — Android Physical Device Test Plan
+# Android hardware test plan
+
+[CyberSaathi](../README.md) / [Documentation](README.md) / Test and release
 
 Physical-device tests below require execution on real hardware and must not be marked `VERIFIED` based solely on emulator or compilation runs.
 
-## Target Device Matrix
+## Suggested hardware coverage
+
+- Current Android 16 / API 36 target device, including a 16 KiB page-size configuration where available
 - Samsung Galaxy (One UI, Android 13–15)
 - Google Pixel (Stock Android 14–15)
 - OnePlus (OxygenOS, Android 13–15)
@@ -18,3 +22,13 @@ Physical-device tests below require execution on real hardware and must not be m
 6. **Biometric & Device Credential Vault:** Save an encrypted assessment, background the app, reopen, confirm vault is locked, unlock with fingerprint/face/PIN, verify decryption and deletion.
 7. **Simple Mode & TalkBack:** Enable Saathi Simple Mode, test large text scaling, Malayalam wrapping, and local TTS read-aloud.
 8. **Offline Operation:** Enable Airplane Mode and verify message, URL/QR, privacy redaction, assistant, and emergency guides work without network.
+
+## Record each run
+
+| Build and signing variant | OS and device | Language and font scale | Scenario | Result and evidence |
+| --- | --- | --- | --- | --- |
+| Record commit and version | Record model and API | Record locale and scale | Use checklist number | Pass, fail or blocked with a sanitised reference |
+
+Include failed model installation, notification denial, process death and upgrades from each legacy vault schema on disposable profiles. Repeat essential checks with the signed candidate. Emulator screenshots alone cannot close this checklist.
+
+[Permissions](ANDROID_PERMISSIONS.md) · [Vault migration](VAULT_MIGRATION_VERIFICATION.md) · [OCR verification](MALAYALAM_OCR_VERIFICATION.md)

@@ -1,4 +1,8 @@
-# CyberSaathi Phase 3.0 — Native Android Acceptance Report
+# Phase 3.0 · First Android build
+
+[CyberSaathi](../README.md) / [Documentation](README.md) / Historical acceptance reports
+
+> **Historical acceptance record.** Versions, test counts, contact details and outstanding items below belong to this milestone. For current guidance use the [maintained guide](ANDROID_ARCHITECTURE.md) and [candidate status](../IMPLEMENTATION_STATUS.md).
 
 ## Implemented Native Android Modules (`apps/android/`)
 - **Gradle & Version Catalogue:** `gradle/libs.versions.toml`, `build.gradle.kts`, `app/build.gradle.kts` (`com.cybersaathi.app`, `minSdk = 26`, `targetSdk = 35`).

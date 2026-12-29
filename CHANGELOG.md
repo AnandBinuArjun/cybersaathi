@@ -1,5 +1,18 @@
 # Changelog
 
+[CyberSaathi](README.md) / [Documentation](docs/README.md) / Project records
+
+[Current status](IMPLEMENTATION_STATUS.md) · [Release checklist](docs/RELEASE_5.md)
+
+## Android 0.5.0-rc.2 · Internal candidate
+
+- Updated compile and target SDK to 36, Android Gradle Plugin to 8.11.1 and Gradle to 8.13. Added native alignment checks and API 36 instrumentation.
+- Added transactional web restore, previous-vault recovery and an offline English and Malayalam checker.
+- Expanded online application export and deletion. Deletion now requires explicit confirmation and leaves the sign-in identity in place.
+- Included database migrations in the API image and added PostgreSQL container checks.
+
+[RC2 changes](https://github.com/AnandBinuArjun/cybersaathi/pull/3) · [Local setup corrections](https://github.com/AnandBinuArjun/cybersaathi/pull/2)
+
 ## Unreleased · Android 0.5.0-rc.1
 
 - Added synthetic detection diagnostics and a voluntary web usability questionnaire.

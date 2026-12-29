@@ -1,4 +1,8 @@
-# Phase 3.8 consumer evaluation
+# Consumer evaluation protocol
+
+[CyberSaathi](../README.md) / [Documentation](README.md) / Test and release
+
+## First-use tasks
 
 Use consenting testers and fictional messages. Include first-time and older smartphone users. Test the languages participants actually speak. Do not ask for credentials or real scam evidence.
 
@@ -20,3 +24,14 @@ Obtain independently labelled, consented cases before claiming field performance
 ## Follow-up set
 
 A second set of 24 synthetic pairs was first run against 92600a8. It flagged 13 of 24 intended positives and 6 of 24 controls. The sample included English, Malayalam and Manglish rental, delivery, impersonation, job, credential, investment, payment and remote access scenarios. The misses informed further rule changes. The followup-report.json regression output is for development only. Both sets are author-labelled and neither represents a field trial.
+
+## Record outcomes without collecting messages
+
+| Task | Measure | Evidence |
+| --- | --- | --- |
+| Find the payment checklist | Completed independently, prompted or blocked | Aggregate counts |
+| Interpret a warning | Can explain the signal and its limits | Summarised confusion points |
+| Clear a review | Can find the action and confirm the text is gone | Completion count |
+| Exchange a sample | Understands why the key travels separately | Observed outcome without keys or packets |
+
+Report participant counts per language. Keep results separate from [detection tests](DETECTION_EVALUATION.md) and [hardware qualification](ANDROID_DEVICE_TEST_PLAN.md).

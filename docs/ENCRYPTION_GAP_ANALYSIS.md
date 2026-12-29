@@ -1,9 +1,18 @@
-# CyberSaathi Encryption Gap Analysis (Baseline vs E2EE)
+# Encryption coverage and remaining work
 
-| Workflow | Baseline (`34bdbae`) | Gap Identified | Target Remediation |
-|---|---|---|---|
-| Anonymous message/URL/QR check | Server-visible transient processing (`POST /api/v1/analyses/*`) | Raw text transmitted over HTTP to FastAPI | **Phase E2:** Move default execution 100% client-side (`localEngine`); zero network transmission |
-| Saved assessment history | Plaintext columns in `saved_assessments` (`summary_en`, `redacted_preview`) | Database/cloud admins could read saved summaries | **Phase E3/E4:** Encrypt full payload client-side with `AES-256-GCM`; store ciphertext only in `encrypted_assessments` |
-| Key management | No user content keys | No key separation from auth | **Phase E3:** User-controlled passphrase/recovery key (`PBKDF2-SHA-256` + `AES-256-GCM`), never sent to server |
-| Multi-device sync | Not implemented | No device enrolment/revocation | **Phase E4:** `user_devices`, `encrypted_key_envelopes`, `device_revocations`, `/api/v1/sync/*` |
-| Local storage | None (memory only) | No offline encrypted history | **Phase E3:** Encrypted IndexedDB vault (`cs_encrypted_vault`) |
+[CyberSaathi](../README.md) / [Documentation](README.md) / Review privacy and security
+
+Use precise descriptions in support replies and store listings. Protection depends on the action and client.
+
+| Workflow | Current implementation | Remaining work |
+| --- | --- | --- |
+| Default text check | Local client rules | Keep regression coverage for requests that could carry user content |
+| Direct analysis API | Server sees the request and holds a temporary result | Review logs, retention and provider settings |
+| Web history | Browser encryption with two wrapped copies of a content key | Exercise recovery on representative browsers and low-storage devices |
+| Android history | Android Keystore and encrypted local records | Test previous schemas and interrupted upgrades on hardware |
+| Web transfer | Fresh key for each selected encrypted copy | Validate the transfer with separate staging accounts and independent key delivery |
+| Android account transfer | Unavailable | Define interoperability, enrolment and recovery before enabling |
+| Legacy server history | New plaintext entries disabled in staging and production | Inventory and manage existing rows |
+| Account, community and operational metadata | Service-readable fields | Minimise collection and define deletion and retention schedules |
+
+[Encryption design](PRIVACY_ARCHITECTURE.md) · [Data inventory](DATA_FLOW_INVENTORY.md) · [Review scope](SECURITY_LIMITATIONS.md)

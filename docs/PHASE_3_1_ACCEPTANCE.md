@@ -1,4 +1,8 @@
-# CyberSaathi — Phase 3.1 Native Android MVP Acceptance Report
+# Phase 3.1 · Android scanning and review
+
+[CyberSaathi](../README.md) / [Documentation](README.md) / Historical acceptance reports
+
+> **Historical acceptance record.** Versions, test counts, contact details and outstanding items below belong to this milestone. For current guidance use the [maintained guide](SMART_SHARE.md) and [candidate status](../IMPLEMENTATION_STATUS.md).
 
 ## Application Metadata
 - **Application ID:** `com.cybersaathi.app`

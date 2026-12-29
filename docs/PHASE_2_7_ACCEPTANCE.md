@@ -1,4 +1,8 @@
-# CyberSaathi Phase 2.7 — Acceptance & Completion Tracker
+# Phase 2.7 · Privacy and processing controls
+
+[CyberSaathi](../README.md) / [Documentation](README.md) / Historical acceptance reports
+
+> **Historical acceptance record.** Versions, test counts, contact details and outstanding items below belong to this milestone. For current guidance use the [maintained guide](PRIVACY_ARCHITECTURE.md) and [candidate status](../IMPLEMENTATION_STATUS.md).
 
 | Task | Priority | Status | Source Files | Automated Tests & Result | Limitations / Config |
 |---|---|---|---|---|---|

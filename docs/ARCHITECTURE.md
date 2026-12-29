@@ -1,63 +1,54 @@
-# CyberSaathi Architecture
+# How CyberSaathi works
 
-## Overview
-CyberSaathi is structured as a maintainable monorepo combining:
-- **Local-First Consumer Clients:** Next.js App Router PWA (`apps/web`) and Native Kotlin + Jetpack Compose Android App (`apps/android`).
-- **Modular Monolith Backend (`services/api`):** FastAPI + Pydantic v2 + SQLAlchemy 2.0 + Alembic + PostgreSQL.
-- **Shared Contracts & Tokens (`packages/`):** Design tokens, API contracts, localisation dictionaries (`en`, `ml`), and shared TypeScript types.
+[CyberSaathi](../README.md) / [Documentation](README.md) / Understand the system
 
-## System Component Diagram
+The browser, Android app and extension can review user-selected content locally. The API supports separate server-side checks and optional services. A working local checker does not require a running identity provider.
 
 ```mermaid
-flowchart TB
-    subgraph Clients["Consumer Clients (Local-First)"]
-        Web["apps/web (Next.js PWA + WebCrypto Vault + Tesseract.js)"]
-        Android["apps/android (Kotlin Compose + Keystore Vault + ML Kit + Tesseract4Android)"]
-    end
-
-    subgraph Backend["services/api (FastAPI Modular Monolith)"]
-        Routes["API v1 Routes + ZK Vault Routes"]
-        Engine["Deterministic Risk Engine + URL/QR Checkers"]
-        Redactor["PII Redaction & Prompt-Injection Isolation"]
-        Intel["Threat Intel Adapters (Web Risk, VirusTotal, URLhaus)"]
-        Auth["Supabase JWT Verification"]
-    end
-
-    subgraph Storage["Persistence"]
-        IDB["Browser IndexedDB (AES-256-GCM Ciphertext)"]
-        SQLite["Android SQLite v3 (Keystore AES-256-GCM Ciphertext)"]
-        PG["PostgreSQL (ZK Ciphertext + Auth Metadata)"]
-    end
-
-    Web --> IDB
-    Android --> SQLite
-    Web -. "Balanced / Cloud Mode" .-> Routes
-    Routes --> Redactor --> Engine
-    Routes --> Intel
-    Routes --> Auth
-    Routes --> PG
+flowchart TD
+    W["Next.js web app"] --> L["TypeScript rules"]
+    W --> V["IndexedDB vault"]
+    A["Android app"] --> K["Kotlin rules and OCR"]
+    A --> D["SQLite and Android Keystore"]
+    X["Extension popup"] --> P["Local phrase and address checks"]
+    W -.->|Selected online actions| API["FastAPI"]
+    API --> Auth["Supabase token verification"]
+    API --> DB["PostgreSQL"]
+    API --> S["Server rules and optional providers"]
 ```
 
-## Anonymous Scam Check Sequence
+## Follow one check
 
 ```mermaid
 sequenceDiagram
-    actor U as User
-    participant C as Client (Web / Android)
-    participant E as Local Risk Engine
-    participant V as Encrypted Local Vault
-
-    U->>C: Paste message / URL / QR / Screenshot
-    C->>C: Detect & mask PII locally (OTP, Phone, Aadhaar, UPI)
-    C->>E: Evaluate rules & context (Offline / Private Mode)
-    E-->>C: Return risk_level, confidence, indicators, actions
-    C-->>U: Display bilingual explanation (en / ml)
-    opt Explicit User Save
-        U->>C: Tap "Save to Vault"
-        C->>V: Encrypt payload with AES-256-GCM & persist locally
+    actor Person
+    participant Client
+    participant Rules
+    participant Vault
+    Person->>Client: Review a message
+    Client->>Rules: Evaluate text locally
+    Rules-->>Client: Findings and limitations
+    Client-->>Person: Explain risk and confidence
+    opt User chooses to save
+        Person->>Client: Unlock and save
+        Client->>Vault: Persist encrypted record
     end
 ```
 
-## Web Interface Preview
+## Code map
 
-![CyberSaathi Home Interface](screenshots/web-home.png)
+| Concern | Start here | What to trace |
+| --- | --- | --- |
+| Browser | [Routes](../apps/web/src/app) · [local engine](../apps/web/src/lib/localEngine) | Inputs, state changes and result rendering |
+| Offline | [Service worker](../apps/web/public/sw.js) · [fallback](../apps/web/offline) | Public assets, navigation allowlist and cache updates |
+| Android | [Application sources](../apps/android/app/src/main/java/com/cybersaathi/app) | Activity, Compose navigation, local data and settings |
+| Extension | [Popup](../apps/extension/popup.js) · [worker](../apps/extension/worker.js) | Explicit tab inspection and local text checks |
+| API | [Application](../services/api/app/main.py) · [routes](../services/api/app/api/v1) | Authentication, request validation and response policy |
+| Persistence | [Models](../services/api/app/db) · [migrations](../services/api/alembic) | Account ownership, deletion and schema changes |
+| Shared resources | [Localisation](../packages/localisation) · [design tokens](../packages/design-tokens) · [risk contract](../packages/risk-contracts) | Shared vocabulary and fixtures |
+
+## Deployment boundaries
+
+The web build embeds public service configuration. Keep credentials in the API environment. Development can use SQLite. Staging and production use PostgreSQL with explicit migrations. The temporary analysis store is process-local, so an API restart or a request routed to a different worker can lose access to a result.
+
+[Architecture decisions](../DECISIONS.md) · [API reference](API_CONTRACTS.md) · [Data inventory](DATA_FLOW_INVENTORY.md)

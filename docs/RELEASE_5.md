@@ -1,6 +1,19 @@
-# Phase 5 release candidate
+# Release checklist · Android 0.5.0-rc.2
 
-This branch is for internal review. The public launch remains pending. The Android version is 0.5.0-rc.2, version code 5, compile and target API 36. Check the next version code and target SDK against the intended Play account before distribution.
+[CyberSaathi](../README.md) / [Documentation](README.md) / Test and release
+
+This candidate is for internal review. The public launch remains pending. The Android version is 0.5.0-rc.2, version code 5, compile and target API 36. Check the next version code and target SDK against the intended Play account before distribution.
+
+```mermaid
+flowchart TD
+    A["Review the exact revision"] --> B["Verify CI reports and staging"]
+    B --> C["Test development artifacts on disposable profiles"]
+    C --> D["Prepare signed candidate from main"]
+    D --> E["Hardware trials and store review"]
+    E --> F{"Release approved?"}
+    F -->|Yes| G["Internal track and staged rollout"]
+    F -->|No| H["Hold distribution and resolve findings"]
+```
 
 ## Repository checks
 
@@ -21,11 +34,13 @@ The Android job builds debug and beta APKs with development credentials and an u
 
 Family exchange is recipient-assisted text sharing. It does not create accounts for relatives or track their devices. Sync is manual between web vaults. No live public threat feed is inferred from community votes. The regional checker covers a subset of the app. Public release, independent security review, real participant results, production signing and real-device qualification require evidence outside this repository.
 
-## RC2 deployment and recovery
+## Deployment and recovery
 
 The compose file is local development only. Build services/api and apps/web from their own directories. Keep server and signing secrets in the deployment secret manager. Run the API image with the same private DATABASE_URL for a one-off alembic upgrade head before starting workers. Back up the database first and validate restore in staging. Use a PostgreSQL connection with the postgresql+psycopg driver and verified transport. Set APP_ENV=staging or production explicitly. Configure CORS_ORIGINS with comma-separated HTTPS origins without paths or trailing slashes. Set SUPABASE_URL to the project HTTPS origin, SUPABASE_JWKS_URL to that origin followed by /auth/v1/.well-known/jwks.json and COMMUNITY_DEDUP_SECRET as described above. Use asymmetric Supabase signing. Do not configure SUPABASE_JWT_SECRET in these environments.
 
 Pass NEXT_PUBLIC_API_URL, NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY as web Docker build arguments. Values are public and embedded at build time. Do not supply a service role key. Restrict reverse proxy logging, disable caching for private responses, enforce HTTPS and verify rate limits. Check sign-in, sign-out, consent, deletion, isolation between two test accounts and disabled networking with disposable staging data. CI uses synthetic origins and cannot validate a live tenant.
+
+### Browser upgrades
 
 Close older browser tabs before upgrading. Export an encrypted backup first. IndexedDB version 3 imports the legacy key metadata on upgrade. A restore keeps one encrypted previous vault on the device. Recover previous vault requires the previous credentials and confirmation. Clearing all records also clears the rollback copy. A stale preview requires fresh verification. Avoid downgrading the client after migration. A rollback deployment must keep support for v3.
 
@@ -44,3 +59,9 @@ Check messages, links and QR codes for scam warning signs on your phone.
 Review a suspicious message before you send money or share a code. CyberSaathi explains warning signs, offers a payment checklist and lets you practise with examples. Pick a screenshot to read its text, correct any mistakes and review the result. English and Malayalam are available, with selected quick checks in other regional languages. Some features require extra downloads. A check can miss scams or flag legitimate content. Verify requests independently before acting.
 
 Confirm feature descriptions against the signed candidate. Capture screenshots on the actual devices with fictional inputs. Review camera, notifications, biometric access, model downloads and network traffic. Do not claim complete end-to-end encryption, verified fraud detection accuracy or official government affiliation.
+
+## Evidence to attach
+
+Record the source commit, version code, artifact digest, migration rehearsal, hardware results, known limitations and approval owner. Keep signing credentials and personal data out of the release report.
+
+[CI guide](TESTING.md) · [Signing workflow](../.github/workflows/play-candidate.yml) · [Application status](../IMPLEMENTATION_STATUS.md)

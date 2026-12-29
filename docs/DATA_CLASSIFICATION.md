@@ -1,8 +1,18 @@
-# CyberSaathi Data Classification Policy
+# Data classification
 
-| Class | Category | Examples | Required Protection |
-|---|---|---|---|
-| **Class A** | Highly Sensitive Private Content | Submitted messages, screenshots, OCR text, QR payloads, private URLs, scan history, risk details, evidence files, AI conversations, security answers | **Local-only by default**; **Client-side E2EE (`AES-256-GCM`)** before any cloud sync or persistent storage |
-| **Class B** | Private Account Information | Display names, personal preferences, language/accessibility preferences | Minimise; encrypt in client-side encrypted profile envelope where synced |
-| **Class C** | Operational Metadata | Account UUID (`owner_id`), device UUID, request ID, timestamps, ciphertext byte size, sync version, rate-limit counters | Minimise, restrict access, encrypt at rest, never store plaintext Class A content |
-| **Class D** | Public Information | Emergency recovery guides, official helplines (1930, 159, 901), educational articles, public advisories | Transport encryption (TLS), integrity/editorial review |
+[CyberSaathi](../README.md) / [Documentation](README.md) / Review privacy and security
+
+Use this policy when adding a field, choosing where to store it or deciding what belongs in a diagnostic report. These are handling expectations. Check current behaviour against the [data inventory](DATA_FLOW_INVENTORY.md).
+
+| Class | Examples | Handling rule |
+| --- | --- | --- |
+| A · Private content | Messages, screenshots, scan results, notes, private URLs and QR payloads | Process locally by default. Encrypt vault records and transfers. Review any separate online submission. |
+| B · Account information | Profile, language, preferences and progress | Collect only required fields. Restrict access and define deletion behaviour. |
+| C · Operational metadata | Account and device identifiers, times, sizes and request IDs | Limit access and retention. Exclude private content from names and identifiers. |
+| D · Public guidance | Reviewed resources, lessons and published advisories | Track source, scope and review date. Recheck details before release. |
+
+## Never include secrets in evidence
+
+Keep passwords, tokens, recovery keys, signing material and decryption keys out of screenshots, logs and tickets. Use invented examples even when a redaction feature is being demonstrated. A redacted preview can still contain identifying context.
+
+[Metadata reference](METADATA_EXPOSURE.md) · [Threat model](THREAT_MODEL.md)
