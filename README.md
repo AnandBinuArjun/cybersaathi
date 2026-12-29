@@ -1,61 +1,83 @@
-<p align="center">
-  <img src="apps/web/public/brand/apple-touch-icon.png" width="88" alt="CyberSaathi kingfisher">
-</p>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/header-dark.webp">
+  <source media="(prefers-color-scheme: light)" srcset="docs/images/header-light.webp">
+  <img src="docs/images/header-light.webp" width="100%" alt="CyberSaathi — Check the scam. Keep your privacy. Web, Android and browser extension.">
+</picture>
 
 # CyberSaathi
 
-**Check a suspicious request before you click, pay or reply.**
+CyberSaathi is an open-source scam checker for messages, links, QR codes and screenshots. It explains warning signs in English and Malayalam and helps you decide what to do next. **You can check a message on your device without creating an account.**
 
-CyberSaathi helps people spot warning signs in messages, links, QR codes and screenshots. It explains what triggered the warning and what to do next. The default message check runs on your device without an account.
-
-**മലയാളം** · സംശയകരമായ സന്ദേശം പരിശോധിക്കാം. സ്വകാര്യത കാത്തുസൂക്ഷിക്കാം.
-
+[![License: MIT](https://img.shields.io/badge/license-MIT-087F73)](LICENSE)
 [![Web checks](https://github.com/AnandBinuArjun/cybersaathi/actions/workflows/frontend-ci.yml/badge.svg?branch=main)](https://github.com/AnandBinuArjun/cybersaathi/actions/workflows/frontend-ci.yml)
 [![Android checks](https://github.com/AnandBinuArjun/cybersaathi/actions/workflows/android-ci.yml/badge.svg?branch=main)](https://github.com/AnandBinuArjun/cybersaathi/actions/workflows/android-ci.yml)
 [![API tests](https://github.com/AnandBinuArjun/cybersaathi/actions/workflows/backend-ci.yml/badge.svg?branch=main)](https://github.com/AnandBinuArjun/cybersaathi/actions/workflows/backend-ci.yml)
 [![Browser tests](https://github.com/AnandBinuArjun/cybersaathi/actions/workflows/e2e.yml/badge.svg?branch=main)](https://github.com/AnandBinuArjun/cybersaathi/actions/workflows/e2e.yml)
 
-[Try a check](#try-a-check) · [Run locally](#run-locally) · [Screenshots](docs/SCREENSHOTS.md) · [Documentation](docs/README.md) · [Release status](IMPLEMENTATION_STATUS.md)
+**[User guide](docs/USER_GUIDE.md) · [Screenshots](docs/SCREENSHOTS.md) · [Run locally](#run-locally) · [Documentation](docs/README.md) · [Contribute](CONTRIBUTING.md)**
 
-![CyberSaathi desktop checker with message, website, screenshot and QR code options](docs/screenshots/web-home.png)
-
-> **Release candidate** · Android 0.5.0-rc.2 is intended for controlled testing. The [release guide](docs/RELEASE_5.md) explains what remains before public distribution.
+> **Release candidate** · Android `0.5.0-rc.2` is available for controlled testing. See [current capabilities](IMPLEMENTATION_STATUS.md) and [release requirements](docs/RELEASE_5.md).
 
 ## Try a check
 
-1. Open the web app and choose **Message**. Use this fictional example.
+Imagine you receive this message.
 
-   > URGENT! Share your OTP immediately or your account will be blocked.
+> URGENT! Share your OTP immediately or your account will be blocked.
 
-2. Choose **Check for Scam**. Read the reasons and recommended actions. The request for a secret and the threat of losing access are separate clues.
-3. Choose **Explain in Malayalam** to review the result in Malayalam. Use **Delete result** when finished.
+Choose **Message**, paste the example and select **Check for Scam**. CyberSaathi highlights two clues — the request for a secret and the pressure to act immediately. Choose **Explain in Malayalam** to read the same assessment in Malayalam.
 
-| English assessment | Malayalam explanation |
+| English | മലയാളം |
 | --- | --- |
-| [![Critical warning with actions and evidence in English](docs/screenshots/web-assessment.png)](docs/screenshots/web-assessment.png) | [![Malayalam explanation for the same synthetic message](docs/screenshots/web-malayalam.png)](docs/screenshots/web-malayalam.png) |
+| [![English warning with recommended actions, evidence and limitations](docs/screenshots/web-assessment.png)](docs/screenshots/web-assessment.png) | [![Malayalam explanation of the same fictional message](docs/screenshots/web-malayalam.png)](docs/screenshots/web-malayalam.png) |
 
-**Low observed risk cannot establish trust.** CyberSaathi cannot confirm who sent a message or owns a payment address. If you already acted, open **I Need Help** and select what happened.
+Risk describes the warning signs. Confidence describes how much evidence supports that assessment. A low-risk result cannot verify a sender or payment address. [See how the rules work](docs/RISK_ENGINE.md).
 
-## Choose a client
+## What you can do
 
-| Client | Good for | Start here |
+### Review a suspicious request
+
+- **Trace a conversation.** [Review several messages](docs/CONVERSATION_ANALYSIS.md) together to see where urgency or a demand for credentials appears.
+- **Inspect a link or QR code.** Read the destination before deciding whether to open it. [Preview a UPI payment request](docs/PAYMENT_PROTECTION.md) without initiating a payment.
+- **Check a screenshot.** Review the extracted text, correct recognition errors and [mask private details](docs/PRIVACY_CONTROLS.md) before sharing.
+
+### Get help and keep evidence
+
+- **Ask a trusted person.** [Encrypt the text you select](docs/EXCHANGE.md) and deliver the key through a separate confidential channel.
+- **Keep an encrypted history.** Save selected assessments in the local vault. Web users can [export a backup or restore a previous vault](docs/VAULT_RECOVERY.md).
+- **Respond to an incident.** If you already sent money or shared a code, open **I Need Help** and choose what happened.
+
+| Review a payment request | Find incident guidance |
+| --- | --- |
+| [![Payment preview and safety questions](docs/screenshots/web-before-you-pay.png)](docs/screenshots/web-before-you-pay.png) | [![Emergency guide selection by incident type](docs/screenshots/web-emergency.png)](docs/screenshots/web-emergency.png) |
+
+## Choose your platform
+
+| Platform | Best for | Get started |
 | --- | --- | --- |
-| [Web and PWA](apps/web) | Message checks, screenshot review, encrypted history and manual transfers between browsers | [User walkthrough](docs/USER_GUIDE.md) |
-| [Android](apps/android) | Share a message into the app, scan a QR code or review several screenshots | [Android guide](docs/ANDROID_ARCHITECTURE.md) |
-| [Chromium extension](apps/extension/README.md) | Inspect an active tab address on request or review pasted text | [Load unpacked](apps/extension/README.md) |
-| [FastAPI](services/api) | Integrate with the optional service or test server-side analysis | [API reference](docs/API_CONTRACTS.md) |
+| **Web and PWA** | Local checks, privacy tools, encrypted backups and manual transfers between browsers | [Run the web app](#run-locally) |
+| **Android** | Sharing from another app, camera scanning and reviewing up to five screenshots | [Android setup](#android) |
+| **Chromium extension** | Checking the current tab address on demand and reviewing pasted text | [Load the extension](apps/extension/README.md) |
+| **FastAPI** | Integrating server-side analysis, guidance and optional account services | [API reference](docs/API_CONTRACTS.md) |
 
-English and Malayalam are the main interface languages. Hindi, Kannada, Tamil and Telugu have limited quick checks. [Compare features by platform](docs/FEATURE_PARITY.md).
+English and Malayalam are the main interface languages. Hindi, Kannada, Tamil and Telugu have selected quick checks. [Compare platform coverage](docs/FEATURE_PARITY.md).
 
-## Android and offline web
+<details>
+<summary><strong>See Android, mobile web and the offline checker</strong></summary>
 
-| Android · Private Mode | Mobile web · Offline checker |
-| --- | --- |
-| <img src="docs/screenshots/android.webp" width="285" alt="Android home on an API 36 emulator"> | <img src="docs/screenshots/web-offline.png" width="262" alt="Mobile browser after reloading offline"> |
+| Android emulator | Mobile web | Offline web |
+| --- | --- | --- |
+| ![Private Mode on Android](docs/screenshots/android.webp) | ![Mobile web checker](docs/screenshots/web-mobile.png) | ![Offline message and link checker](docs/screenshots/web-offline.png) |
 
-[Full gallery and capture conditions](docs/SCREENSHOTS.md) · [Small-screen findings](docs/ACCESSIBILITY_REPORT.md)
+After a successful online installation, the web fallback can check messages and links offline. See the [capture conditions](docs/SCREENSHOTS.md) and [small-screen findings](docs/ACCESSIBILITY_REPORT.md).
 
-## Where does a message go?
+</details>
+
+## Privacy and security
+
+The default browser checker evaluates messages locally. Direct calls to the analysis API send their input to the service. A manual web transfer sends an encrypted copy and account-linked metadata. Android cloud sync is still pending.
+
+<details>
+<summary><strong>Where does a message go?</strong></summary>
 
 ```mermaid
 flowchart TD
@@ -68,27 +90,29 @@ flowchart TD
     F -.->|Manual web transfer| H["Account-linked encrypted copy"]
 ```
 
-A family message and a web vault transfer use separate keys. Keep each key away from its encrypted message. Online services can see operational metadata. Direct analysis API calls send their input to the service. [Read the privacy guide](docs/PRIVACY_ARCHITECTURE.md) before enabling online features.
+A family message and a browser vault transfer each use a fresh key. Keep that key separate from the encrypted copy. Online app data deletion leaves the sign-in identity and local copies in place.
+
+</details>
+
+[Privacy modes](docs/PRIVACY_ARCHITECTURE.md) · [Data flows](docs/DATA_FLOW_INVENTORY.md) · [Threat model](docs/THREAT_MODEL.md) · [Security limitations](docs/SECURITY_LIMITATIONS.md)
 
 ## Run locally
 
-Use Node.js 22, npm and Python 3.12. Start each block from the repository root. Keep the API and web app running in separate terminals.
+Start with Node.js 22 and npm. The basic web checker works without provider credentials.
 
 ```sh
 git clone https://github.com/AnandBinuArjun/cybersaathi.git
 cd cybersaathi
-```
-
-### Web
-
-```sh
 npm --prefix apps/web ci
 npm --prefix apps/web run dev
 ```
 
-Open [localhost:3000](http://localhost:3000). On Windows, use `npm.cmd` if PowerShell blocks the npm shim. The basic checker works without provider credentials.
+Open [localhost:3000](http://localhost:3000). On Windows, use `npm.cmd` if PowerShell blocks the npm shim. Start the following commands from the repository root in separate terminals.
 
 ### API
+
+<details>
+<summary>Start FastAPI with Python 3.12 on macOS, Linux or Windows</summary>
 
 ```sh
 cd services/api
@@ -97,8 +121,7 @@ python3.12 -m venv .venv
 .venv/bin/python -m uvicorn app.main:app --reload --port 8000
 ```
 
-<details>
-<summary>Windows PowerShell setup</summary>
+**Windows PowerShell**
 
 ```powershell
 cd services/api
@@ -107,11 +130,14 @@ py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8000
 ```
 
-</details>
-
 Check [API health](http://localhost:8000/api/v1/health) and the [interactive contract](http://localhost:8000/docs). Local development uses SQLite. See the [deployment guide](docs/RELEASE_5.md) for PostgreSQL, Supabase and public build variables.
 
+</details>
+
 ### Android
+
+<details>
+<summary>Build a debug APK with Android Studio or Gradle</summary>
 
 Open `apps/android` in Android Studio. Use JDK 17, Gradle 8.13, Android Gradle Plugin 8.11.1 and SDK 36. The minimum API is 26. This checkout includes [wrapper properties](apps/android/gradle/wrapper/gradle-wrapper.properties) without launcher scripts. The command below uses Gradle on your path.
 
@@ -121,7 +147,12 @@ gradle -p apps/android lintDebug testDebugUnitTest assembleDebug
 
 Use the debug APK under `apps/android/app/build/outputs/apk/debug/` on a disposable test profile. For beta packages, review the [Android workflow](https://github.com/AnandBinuArjun/cybersaathi/actions/workflows/android-ci.yml).
 
+</details>
+
 ## Verify a change
+
+<details>
+<summary>Run the backend, web and extension checks</summary>
 
 Run the following from the repository root after setup.
 
@@ -133,8 +164,7 @@ npm --prefix apps/web run build
 npm --prefix apps/extension test
 ```
 
-<details>
-<summary>PowerShell verification</summary>
+**PowerShell verification**
 
 ```powershell
 Push-Location services/api
@@ -152,4 +182,22 @@ gradle -p apps/android lintDebug testDebugUnitTest assembleDebug
 
 </details>
 
-[Browser test setup](docs/TESTING.md) · [Contributing](CONTRIBUTING.md) · [Architecture](docs/ARCHITECTURE.md) · [Limitations](KNOWN_ISSUES.md) · [Changelog](CHANGELOG.md)
+[Browser test setup](docs/TESTING.md) · [Device testing](docs/ANDROID_DEVICE_TEST_PLAN.md) · [Detection evaluation](docs/DETECTION_EVALUATION.md)
+
+## Documentation and deployment
+
+Start with the [documentation hub](docs/README.md) for user guides, architecture diagrams and release evidence. The [deployment checklist](docs/RELEASE_5.md) covers PostgreSQL migrations, Supabase, web build settings and Android signing. The Compose configuration is intended for local development.
+
+[Architecture](docs/ARCHITECTURE.md) · [Known issues](KNOWN_ISSUES.md) · [Roadmap](ROADMAP.md) · [Changelog](CHANGELOG.md)
+
+## Contributing
+
+Help improve a translation, add a fictional scam example alongside a legitimate comparison, or test an accessibility fix. Read the [contribution guide](CONTRIBUTING.md) and [open tasks](TASKS.md) before starting.
+
+Use [GitHub Issues](https://github.com/AnandBinuArjun/cybersaathi/issues) for reproducible, non-sensitive bugs. Leave real messages, personal details, keys and private security reports out of public issues.
+
+## License
+
+CyberSaathi is available under the [MIT License](LICENSE). Copyright © 2026 [Anand Binu Arjun](https://github.com/AnandBinuArjun).
+
+Third-party dependencies and optional models retain their own licenses. See the [Malayalam OCR model details](docs/MALAYALAM_OCR_VERIFICATION.md).
