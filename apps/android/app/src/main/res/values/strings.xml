@@ -23,4 +23,7 @@
     <string name="shortcut_privacy_long">Redact private information</string>
     <string name="shortcut_emergency_short">Emergency</string>
     <string name="shortcut_emergency_long">Cyber emergency helplines</string>
+    <string name="welcome_companion">Your personal digital safety companion.</string>
+    <string name="welcome_check">Check suspicious messages, screenshots, and links on your device. No account required.</string>
+    <string name="welcome_continue">Continue without an account</string>
 </resources>

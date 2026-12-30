@@ -1,6 +1,11 @@
 package com.cybersaathi.app.features.home
 
 import android.net.Uri
+import android.content.res.Configuration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.material3.MaterialTheme
+import com.cybersaathi.app.core.designsystem.ArcticWhite
 import android.speech.tts.TextToSpeech
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
@@ -492,48 +497,60 @@ private fun OnboardingScreen(
     onSelectLanguage: (LanguageCode) -> Unit,
     onComplete: () -> Unit,
 ) {
-    Column(
-        modifier = Modifier.fillMaxSize().padding(24.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally
+    val context = LocalContext.current
+    val config = Configuration(context.resources.configuration).apply {
+        setLocale(java.util.Locale.forLanguageTag(language.code))
+    }
+    val copy = context.createConfigurationContext(config)
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = MaterialTheme.colorScheme.background,
+        contentColor = MaterialTheme.colorScheme.onBackground
     ) {
-        Image(
-            painter = painterResource(id = R.drawable.ic_kingfisher_logo),
-            contentDescription = "CyberSaathi Kingfisher",
-            modifier = Modifier.size(96.dp).clip(RoundedCornerShape(24.dp))
-        )
-        Text(
-            text = "Your personal digital safety companion.",
-            fontWeight = FontWeight.Bold,
-            fontSize = 22.sp,
-            modifier = Modifier.padding(top = 20.dp)
-        )
-        Text(
-            text = "Check suspicious messages, screenshots, and links on your device. No account required.",
-            fontSize = 14.sp,
-            modifier = Modifier.padding(top = 8.dp, bottom = 20.dp)
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            LanguageCode.entries.forEach { lang ->
-                Button(
-                    onClick = { onSelectLanguage(lang) },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = if (language == lang) ElectricBlue else ElevatedSurface
-                    )
-                ) {
-                    Text(lang.label)
+        Column(
+            modifier = Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(20.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Image(
+                painter = painterResource(id = R.drawable.ic_kingfisher_logo),
+                contentDescription = "CyberSaathi Kingfisher",
+                modifier = Modifier.size(96.dp).clip(RoundedCornerShape(24.dp))
+            )
+            Text(
+                text = copy.getString(R.string.welcome_companion),
+                fontWeight = FontWeight.Bold,
+                fontSize = 22.sp,
+                modifier = Modifier.padding(top = 20.dp)
+            )
+            Text(
+                text = copy.getString(R.string.welcome_check),
+                fontSize = 14.sp,
+                modifier = Modifier.padding(top = 8.dp, bottom = 20.dp)
+            )
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                LanguageCode.entries.forEach { lang ->
+                    Button(
+                        onClick = { onSelectLanguage(lang) },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = if (language == lang) ElectricBlue else ElevatedSurface,
+                            contentColor = ArcticWhite
+                        )
+                    ) {
+                        Text((if (language == lang) "✓ " else "") + lang.label)
+                    }
                 }
             }
-        }
-        Button(
-            onClick = onComplete,
-            colors = ButtonDefaults.buttonColors(containerColor = AquaMint, contentColor = MidnightNavy),
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 24.dp)
-                .testTag("onboarding_continue")
-        ) {
-            Text("Continue without an account", fontWeight = FontWeight.Bold)
+            Button(
+                onClick = onComplete,
+                colors = ButtonDefaults.buttonColors(containerColor = AquaMint, contentColor = MidnightNavy),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 24.dp)
+                    .testTag("onboarding_continue")
+            ) {
+                Text(copy.getString(R.string.welcome_continue), fontWeight = FontWeight.Bold)
+            }
         }
     }
 }
@@ -571,6 +588,13 @@ private fun HomeOverviewScreen(
             Text(if (isMl) "തട്ടിപ്പ് പരിശോധിക്കുക" else "Check for Scam", fontWeight = FontWeight.Bold)
         }
 
+        Button(
+            onClick = onOpenEmergency,
+            colors = ButtonDefaults.buttonColors(containerColor = KingfisherOrange, contentColor = MidnightNavy),
+            modifier = Modifier.fillMaxWidth().testTag("home_emergency_button")
+        ) {
+            Text(if (isMl) "സഹായം വേണം (Emergency)" else "I Need Help (Emergency)", fontWeight = FontWeight.Bold)
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
             OutlinedButton(onClick = onOpenScreenshot, modifier = Modifier.weight(1f)) {
                 Text(if (isMl) "സ്ക്രീൻഷോട്ട്" else "Screenshot", fontSize = 12.sp)
@@ -591,13 +615,7 @@ private fun HomeOverviewScreen(
         OutlinedButton(onClick = onOpenVault, modifier = Modifier.fillMaxWidth()) {
             Text(if (isMl) "എൻക്രിപ്റ്റഡ് വോൾട്ട്" else "Open Encrypted Vault", fontSize = 13.sp)
         }
-        Button(
-            onClick = onOpenEmergency,
-            colors = ButtonDefaults.buttonColors(containerColor = KingfisherOrange, contentColor = MidnightNavy),
-            modifier = Modifier.fillMaxWidth().testTag("home_emergency_button")
-        ) {
-            Text(if (isMl) "സഹായം വേണം (Emergency)" else "I Need Help (Emergency)", fontWeight = FontWeight.Bold)
-        }
+
     }
 }
 
@@ -629,6 +647,13 @@ private fun SimpleModeHomeScreen(
             fontWeight = FontWeight.ExtraBold,
             fontSize = 26.sp
         )
+        Button(
+            onClick = onOpenEmergency,
+            colors = ButtonDefaults.buttonColors(containerColor = KingfisherOrange, contentColor = MidnightNavy),
+            modifier = Modifier.fillMaxWidth().testTag("home_emergency_button")
+        ) {
+            Text(if (isMl) "സഹായം വേണം" else "I Need Help", fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(vertical = 8.dp))
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
             OutlinedButton(
                 onClick = {
@@ -680,13 +705,7 @@ private fun SimpleModeHomeScreen(
         ) {
             Text(if (isMl) "3. QR കോഡ് പരിശോധിക്കുക" else "3. Check a QR Code", fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(vertical = 8.dp))
         }
-        Button(
-            onClick = onOpenEmergency,
-            colors = ButtonDefaults.buttonColors(containerColor = KingfisherOrange, contentColor = MidnightNavy),
-            modifier = Modifier.fillMaxWidth().testTag("home_emergency_button")
-        ) {
-            Text(if (isMl) "4. സഹായം വേണം" else "4. I Need Help", fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(vertical = 8.dp))
-        }
+
         com.cybersaathi.app.features.safety.SafetyTools(isMl)
     }
 }

@@ -23,4 +23,7 @@
     <string name="shortcut_privacy_long">സ്വകാര്യ വിവരങ്ങൾ മറയ്ക്കുക</string>
     <string name="shortcut_emergency_short">അടിയന്തര സഹായം</string>
     <string name="shortcut_emergency_long">സൈബർ അടിയന്തര സഹായം</string>
+    <string name="welcome_companion">നിങ്ങളുടെ ഡിജിറ്റൽ സുരക്ഷാ സഹായി.</string>
+    <string name="welcome_check">സംശയകരമായ സന്ദേശങ്ങളും സ്ക്രീൻഷോട്ടുകളും ലിങ്കുകളും ഈ ഉപകരണത്തിൽ പരിശോധിക്കാം. അക്കൗണ്ട് ആവശ്യമില്ല.</string>
+    <string name="welcome_continue">അക്കൗണ്ടില്ലാതെ തുടരുക</string>
 </resources>
