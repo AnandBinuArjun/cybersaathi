@@ -1,4 +1,10 @@
 {
+  "accountBeta": "Free beta · On-device checks. Optional encrypted transfers for verified accounts.",
+  "accountLink": "Account",
+  "modeLink": "Privacy settings",
+  "privateDescription": "Checks stay on this device. Cloud transfers and community reports are off.",
+  "balancedDescription": "Keep checks local. Allow manually selected encrypted transfers and optional category reports.",
+  "emailNotice": "Email delivery is limited during beta. Verification and reset messages may only reach project team members. No account is needed for local checks.",
   "localOnly": "Free beta · Checks run on this device. Sign-in, cloud sync and live lookups are unavailable.",
   "title": "Offline scam check",
   "scope": "This device checks only the text or link you enter. No live lookups. A low risk result cannot prove safety. Remove personal details before checking.",

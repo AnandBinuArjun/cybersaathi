@@ -13,6 +13,7 @@ export function readProcessingMode(): ProcessingMode {
   if (process.env.NEXT_PUBLIC_LOCAL_ONLY === "1" || typeof window === "undefined") return DEFAULT_PROCESSING_MODE;
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (process.env.NEXT_PUBLIC_ACCOUNT_BACKEND === "supabase" && raw === "CLOUD_ASSISTED") return "PRIVATE";
     if (raw === "PRIVATE" || raw === "BALANCED" || raw === "CLOUD_ASSISTED") {
       return raw;
     }
@@ -34,6 +35,8 @@ export function writeProcessingMode(mode: ProcessingMode): void {
 
 export function isActionPermitted(mode: ProcessingMode, action: PrivacyAction): boolean {
   if (process.env.NEXT_PUBLIC_LOCAL_ONLY === "1") return action === "LOCAL_ANALYSIS";
+  if (process.env.NEXT_PUBLIC_ACCOUNT_BACKEND === "supabase")
+    return action === "LOCAL_ANALYSIS" || (action === "CLOUD_SYNC" && mode === "BALANCED");
   const caps = MODE_CAPABILITIES[mode] || MODE_CAPABILITIES.PRIVATE;
   switch (action) {
     case "LOCAL_ANALYSIS":

@@ -58,7 +58,7 @@ export default function LoginPage() {
     }
     setError(null);
     const { error: err } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-      redirectTo: `${window.location.origin}/auth/callback`,
+      redirectTo: `${window.location.origin}/auth/callback?next=/auth/reset-password`,
     });
     if (err) setError(err.message);
     else setMessage("Password reset email sent. Check your inbox.");
@@ -141,13 +141,13 @@ export default function LoginPage() {
               {busy ? "Signing in..." : "Sign In"}
             </button>
 
-            <button
+            {process.env.NEXT_PUBLIC_ACCOUNT_BACKEND !== "supabase" && <button
               type="button"
               onClick={handleGoogleLogin}
               className="w-full min-h-[44px] rounded-xl border border-[var(--border)] bg-[var(--background-secondary)] px-5 py-2.5 text-xs font-bold text-[var(--text-primary)]"
             >
               Continue with Google
-            </button>
+            </button>}
 
             <div className="flex justify-between pt-2 text-xs text-[var(--brand-mint)]">
               <button type="button" onClick={handleResetPassword} className="hover:underline">
