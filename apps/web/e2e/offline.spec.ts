@@ -7,6 +7,12 @@ test("offline navigation runs the local engine without caching private content",
   await context.setOffline(true);
   await page.reload();
   await expect(page.getByRole("heading", { name: "Offline scam check" })).toBeVisible();
+  await page.locator("#category").selectOption("sent-money");
+  await expect(page.locator("#steps")).toContainText("1930");
+  await page.locator("#region").selectOption("GB");
+  await expect(page.locator("#steps")).toContainText("reportfraud.police.uk");
+  await page.locator("#region").selectOption("AE");
+  await expect(page.locator("#steps")).toContainText("800 2626");
   const field = page.locator("textarea");
   await field.fill("Send me your OTP now. Synthetic sample 719.");
   await page.locator("#check").click();

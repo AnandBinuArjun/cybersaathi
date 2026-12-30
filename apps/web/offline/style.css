@@ -1,3 +1,5 @@
+select{max-width:100%}
+#steps{white-space:pre-line;overflow-wrap:anywhere;margin-top:1rem}
 *{box-sizing:border-box}
 body{margin:0;background:#071426;color:#eef6ff;font:1rem/1.65 system-ui,sans-serif}
 main{max-width:42rem;margin:auto;padding:clamp(1rem,5vw,3rem)}
