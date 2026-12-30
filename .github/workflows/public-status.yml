@@ -1,0 +1,25 @@
+name: Public beta checks
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 */6 * * *'
+permissions: {}
+jobs:
+  public-web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Check public beta and offline assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          base=https://cybersaathi.abarjun.online
+          verify() {
+            curl -fsS --retry 2 --max-time 25 "$base$1" -o "$RUNNER_TEMP/page"
+            grep -Fq "$2" "$RUNNER_TEMP/page"
+          }
+          verify / 'Free beta'
+          verify /emergency 'sent-money'
+          verify /offline/check.js 'reportfraud.police.uk'
+          verify /sw.js 'cybersaathi-shell'
+          verify /sitemap.xml '/emergency/sent-money'

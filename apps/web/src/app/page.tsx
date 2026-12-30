@@ -4,6 +4,8 @@ import { CheckCircle2 } from "lucide-react";
 import { ScamChecker } from "@/components/scanner/ScamChecker";
 import { HomepageSections } from "@/components/home/HomepageSections";
 
+export const metadata = { alternates: { canonical: "/" } };
+
 export default async function HomePage() {
   const tHero = await getTranslations("hero");
 

@@ -2,7 +2,7 @@
   "brand": {
     "name": "CyberSaathi",
     "primaryTagline": "Check the scam. Keep your privacy.",
-    "secondaryTagline": "Your messages are yours. Even we can't read your encrypted data."
+    "secondaryTagline": "Check on your device. Choose what to save."
   },
   "nav": {
     "home": "Home",
@@ -117,7 +117,7 @@
     "emergencyDesc": "Find practical steps to protect yourself.",
     "emergencyCta": "Get Help Now",
     "privacyTitle": "Built around your privacy",
-    "privacyDesc": "Your messages are yours. Even we can't read your encrypted data.",
+    "privacyDesc": "Check on your device. Choose what to save.",
     "privacyHighlight1": "On-device scam detection",
     "privacyHighlight2": "End-to-end encrypted storage",
     "privacyHighlight3": "No account required for basic checks",
@@ -145,6 +145,7 @@
     "officialContacts": "Verified Official Contacts"
   },
   "privacyPage": {
+    "localNotice": "This beta runs checks on your device. Saved records stay in this browser. Clearing site data can erase your vault. Each domain has separate storage. Use an encrypted backup before switching domains. The web host receives request metadata. Fonts and OCR downloads can contact third parties. Accounts and cloud sharing are off.",
     "title": "CyberSaathi Privacy & Trust Centre",
     "subtitle": "Clear, honest disclosure of what we process, what we never store, and how you stay in control.",
     "card1Title": "1. Local checks",
@@ -161,6 +162,7 @@
     "card6Desc": "A report sends your category and login token. The server records the category, UTC month and a pseudonymous account tag. It removes older months on the next contribution. Totals require five different accounts. These public categories are not encrypted end to end."
   },
   "footer": {
+    "feedback": "Feedback on GitHub · public, no personal data",
     "disclaimer": "CyberSaathi provides evidence-based risk indicators and educational guidance. It never guarantees that a message, website, or sender is safe.",
     "copyright": "CyberSaathi — Consumer Digital Safety Platform"
   },
@@ -563,7 +565,7 @@
   },
   "account": {
     "title": "Manage online app data",
-    "info": "Sign in and enable cloud sync to use these controls. An export contains private account details and encrypted transfers. Store the file securely.",
+    "info": "Sign in to request an export or deletion. Sync can stay off. Exports contain private account details and encrypted transfers. Store the file securely.",
     "download": "Download my app data",
     "remove": "Delete online app data",
     "scope": "Delete my cloud transfers, key envelopes, devices, history, preferences and current community reports. This cannot be undone. Local vaults, downloaded files, the sign-in account and audit records remain.",

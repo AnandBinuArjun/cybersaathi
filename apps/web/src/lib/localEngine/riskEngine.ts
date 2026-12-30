@@ -21,7 +21,7 @@ const OFFICIAL_RESOURCES: Record<RegionCode, OfficialResource[]> = {
     { name: "Chakshu / Sanchar Saathi", contact: "sancharsaathi.gov.in", url: "https://sancharsaathi.gov.in", region: "IN" },
   ],
   GB: [
-    { name: "Action Fraud (UK)", contact: "0300 123 2040", url: "https://www.actionfraud.police.uk", region: "GB" },
+    { name: "Report Fraud (England, Wales, Northern Ireland)", contact: "0300 123 2040 · Scotland: Police Scotland 101", url: "https://www.reportfraud.police.uk", region: "GB" },
     { name: "NCSC UK Phishing Report", contact: "report@phishing.gov.uk", url: "https://www.ncsc.gov.uk/collection/phishing-scams", region: "GB" },
     { name: "Stop Scams UK", contact: "159 / 999 emergency", url: "https://stopscamsuk.org.uk/159", region: "GB" },
   ],

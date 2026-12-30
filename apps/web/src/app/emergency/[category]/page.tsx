@@ -4,6 +4,15 @@ import { ArrowLeft, ExternalLink, Phone } from "lucide-react";
 import { fetchEmergencyGuide } from "@/lib/api";
 import type { EmergencyGuide, LanguageCode, RegionCode } from "@/lib/types";
 
+export async function generateMetadata({ params }: { params: Promise<{ category: string }> }) {
+  const { category } = await params;
+  const lang = await getLocale() === "ml" ? "ml" : "en";
+  const guide = await fetchEmergencyGuide(category, "IN", lang).catch(() => null);
+  if (!guide) return { robots: { index: false } };
+  return { title: guide.title + " | CyberSaathi", description: guide.summary,
+    alternates: { canonical: "/emergency/" + guide.slug } };
+}
+
 export const dynamic = "force-dynamic";
 
 export default async function EmergencyGuidePage({

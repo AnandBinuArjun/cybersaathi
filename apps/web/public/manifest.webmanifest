@@ -1,7 +1,7 @@
 {
   "name": "CyberSaathi",
   "short_name": "CyberSaathi",
-  "description": "Check the scam. Keep your privacy. On-device scam detection and E2EE safety vault.",
+  "description": "Check the scam. Keep your privacy. On-device scam detection and encrypted local vault.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#050D20",
@@ -9,12 +9,12 @@
   "icons": [
     {
       "src": "/brand/favicon.png",
-      "sizes": "192x192",
+      "sizes": "1254x1254",
       "type": "image/png"
     },
     {
-      "src": "/brand/apple-touch-icon.png",
-      "sizes": "512x512",
+      "src": "/brand/cybersaathi-dark.jpg",
+      "sizes": "1254x1254",
       "type": "image/jpeg"
     }
   ]

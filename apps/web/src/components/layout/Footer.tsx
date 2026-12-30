@@ -23,6 +23,7 @@ export function Footer() {
             <Link href="/" className="hover:text-[var(--text-primary)]">{tNav("home")}</Link>
             <Link href="/emergency" className="hover:text-[var(--text-primary)]">{tNav("emergency")}</Link>
             <Link href="/assistant" className="hover:text-[var(--text-primary)]">{tNav("assistant")}</Link>
+            <a href="https://github.com/AnandBinuArjun/cybersaathi/issues" rel="noreferrer" className="hover:text-[var(--text-primary)]">{t("feedback")}</a>
             <Link href="/privacy" className="hover:text-[var(--text-primary)]">{tNav("privacy")}</Link>
           </div>
         </div>

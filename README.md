@@ -6,6 +6,8 @@
 
 # CyberSaathi
 
+[Open the free web beta](https://cybersaathi.abarjun.online) · [Emergency help](https://cybersaathi.abarjun.online/emergency) · [Public checks](https://github.com/AnandBinuArjun/cybersaathi/actions/workflows/public-status.yml) · [Report a security concern](SECURITY.md)
+
 CyberSaathi is an open-source scam checker for messages, links, QR codes and screenshots. It explains warning signs in English and Malayalam and helps you decide what to do next. **You can check a message on your device without creating an account.**
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-087F73)](LICENSE)
