@@ -4,6 +4,11 @@ import { ArrowRight, LifeBuoy } from "lucide-react";
 import { fetchEmergencyCategories } from "@/lib/api";
 import type { EmergencyCategory, LanguageCode } from "@/lib/types";
 
+export async function generateMetadata() {
+  const t = await getTranslations("emergency");
+  return { title: t("title") + " | CyberSaathi", alternates: { canonical: "/emergency" } };
+}
+
 export const dynamic = "force-dynamic";
 
 export default async function EmergencyPage() {

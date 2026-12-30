@@ -8,12 +8,14 @@ export async function request<T>(path: string, method = "GET", body?: unknown, a
   const url = new URL((process.env.NEXT_PUBLIC_API_URL || "/api/v1") + path, location.origin);
   if (url.protocol !== "https:" && !["localhost","127.0.0.1"].includes(url.hostname)) throw new Error("HTTPS required");
   const headers = new Headers();
+  const accountControl = method === "POST" && (path === "/privacy/export" || path === "/privacy/delete");
+  if (accountControl && !auth) throw new Error("Sign in required");
   if (auth) {
-    assertActionPermitted(readProcessingMode(), "CLOUD_SYNC");
+    if (!accountControl) assertActionPermitted(readProcessingMode(), "CLOUD_SYNC");
     const session = (await getSupabaseClient()?.auth.getSession())?.data.session;
     if (!session) throw new Error("Sign in required");
     headers.set("Authorization", "Bearer " + session.access_token);
-    assertActionPermitted(readProcessingMode(), "CLOUD_SYNC");
+    if (!accountControl) assertActionPermitted(readProcessingMode(), "CLOUD_SYNC");
   }
   if (body) headers.set("Content-Type","application/json");
   const res = await fetch(url, {method, headers, body: body ? JSON.stringify(body) : undefined,

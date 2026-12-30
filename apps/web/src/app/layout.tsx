@@ -13,10 +13,17 @@ export const metadata: Metadata = {
   title: "CyberSaathi — Check the scam. Keep your privacy.",
   description:
     "Check suspicious messages, links, screenshots and QR codes before you act. Get clear answers in your own language.",
+  metadataBase: new URL("https://cybersaathi.abarjun.online"),
+  openGraph: {
+    siteName: "CyberSaathi",
+    type: "website",
+    images: [{ url: "/brand/cybersaathi-dark.jpg", width: 1254, height: 1254, alt: "CyberSaathi" }],
+  },
+  twitter: { card: "summary", images: ["/brand/cybersaathi-dark.jpg"] },
   manifest: "/manifest.webmanifest",
   icons: {
     icon: "/brand/favicon.png",
-    apple: "/brand/apple-touch-icon.png",
+    apple: "/brand/favicon.png",
   },
 };
 

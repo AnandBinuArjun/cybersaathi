@@ -6,6 +6,7 @@ export default async function PrivacyPage() {
   const t = await getTranslations("privacyPage");
   const tFooter = await getTranslations("footer");
 
+  const local = process.env.NEXT_PUBLIC_LOCAL_ONLY === "1";
   const cards = [
     { title: t("card1Title"), desc: t("card1Desc") },
     { title: t("card2Title"), desc: t("card2Desc") },
@@ -31,7 +32,7 @@ export default async function PrivacyPage() {
         </p>
 
         <div className="mt-8 space-y-4">
-          {cards.map((c) => (
+          {(local ? cards.slice(0, 2) : cards).map((c) => (
             <div
               key={c.title}
               className="rounded-[18px] border border-[var(--border)] bg-[var(--background-secondary)] p-5"
@@ -46,7 +47,7 @@ export default async function PrivacyPage() {
           ))}
         </div>
 
-        <AccountData />
+        {local ? <p className="mt-6 text-sm leading-relaxed">{t("localNotice")}</p> : <AccountData />}
         <p className="mt-8 border-t border-[var(--border)] pt-5 text-xs leading-relaxed text-[var(--text-muted)]">
           {tFooter("disclaimer")}
         </p>
