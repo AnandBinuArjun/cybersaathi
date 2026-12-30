@@ -34,7 +34,7 @@ export default function AuthCallbackPage() {
       if (type === "recovery" || nextPath === "/auth/reset-password") {
         router.replace("/auth/reset-password");
       } else {
-        router.replace(nextPath && nextPath.startsWith("/") ? nextPath : "/dashboard");
+        router.replace("/dashboard");
       }
     });
   }, [router]);
