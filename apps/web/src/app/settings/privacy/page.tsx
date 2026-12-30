@@ -66,7 +66,7 @@ export default function PrivacyControlCentrePage() {
             <ShieldCheck className="h-4 w-4 text-[var(--brand-mint)]" aria-hidden="true" />
             Central Processing Policy
           </h2>
-          {modes.map((m) => {
+          {modes.filter(m => process.env.NEXT_PUBLIC_LOCAL_ONLY !== "1" || m.id === "PRIVATE").map((m) => {
             const active = mode === m.id;
             return (
               <button

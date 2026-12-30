@@ -23,9 +23,9 @@ OFFICIAL_RESOURCES: dict[RegionCode, list[OfficialResource]] = {
     ],
     "GB": [
         OfficialResource(
-            name="Action Fraud (UK)",
-            contact="0300 123 2040",
-            url="https://www.actionfraud.police.uk",
+            name="Report Fraud (England, Wales, Northern Ireland)",
+            contact="0300 123 2040 · Scotland: Police Scotland 101",
+            url="https://www.reportfraud.police.uk",
             region="GB",
         ),
         OfficialResource(

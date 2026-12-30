@@ -10,6 +10,11 @@ import type {
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1";
 
+async function apiFetch(url: string, options: RequestInit) {
+  if (process.env.NEXT_PUBLIC_LOCAL_ONLY === "1") throw new Error("Online service disabled");
+  return fetch(url, options);
+}
+
 async function handleJson<T>(res: Response): Promise<T> {
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
@@ -23,7 +28,7 @@ export async function analyzeMessage(
   language: LanguageCode,
   region: RegionCode
 ): Promise<AssessmentResponse> {
-  const res = await fetch(`${API_BASE}/analyses/message`, {
+  const res = await apiFetch(`${API_BASE}/analyses/message`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ text, language, region }),
@@ -36,7 +41,7 @@ export async function analyzeUrl(
   language: LanguageCode,
   region: RegionCode
 ): Promise<AssessmentResponse> {
-  const res = await fetch(`${API_BASE}/analyses/url`, {
+  const res = await apiFetch(`${API_BASE}/analyses/url`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ url, language, region }),
@@ -49,7 +54,7 @@ export async function analyzeQr(
   language: LanguageCode,
   region: RegionCode
 ): Promise<AssessmentResponse> {
-  const res = await fetch(`${API_BASE}/analyses/qr`, {
+  const res = await apiFetch(`${API_BASE}/analyses/qr`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ payload, language, region }),
@@ -62,7 +67,7 @@ export async function fetchAssessment(
   accessToken: string,
   language: LanguageCode
 ): Promise<AssessmentResponse> {
-  const res = await fetch(`${API_BASE}/analyses/${assessmentId}?language=${language}`, {
+  const res = await apiFetch(`${API_BASE}/analyses/${assessmentId}?language=${language}`, {
     headers: { "X-Assessment-Token": accessToken },
   });
   return handleJson<AssessmentResponse>(res);
@@ -72,7 +77,7 @@ export async function deleteAssessment(
   assessmentId: string,
   accessToken: string
 ): Promise<{ deleted: boolean }> {
-  const res = await fetch(`${API_BASE}/analyses/${assessmentId}`, {
+  const res = await apiFetch(`${API_BASE}/analyses/${assessmentId}`, {
     method: "DELETE",
     headers: { "X-Assessment-Token": accessToken },
   });
@@ -82,11 +87,10 @@ export async function deleteAssessment(
 export async function fetchEmergencyCategories(
   language: LanguageCode
 ): Promise<EmergencyCategory[]> {
-  const res = await fetch(`${API_BASE}/emergency/categories?language=${language}`, {
-    cache: "no-store",
-  });
-  const data = await handleJson<{ categories: EmergencyCategory[] }>(res);
-  return data.categories;
+  const { default: data } = await import("./guides.json");
+  return data.languages[language].map(({ slug, title, summary, urgency }) => ({
+    slug, title, summary, urgency: urgency as EmergencyCategory["urgency"],
+  }));
 }
 
 export async function fetchEmergencyGuide(
@@ -94,11 +98,12 @@ export async function fetchEmergencyGuide(
   region: RegionCode,
   language: LanguageCode
 ): Promise<EmergencyGuide> {
-  const res = await fetch(
-    `${API_BASE}/emergency/guides/${slug}?region=${region}&language=${language}`,
-    { cache: "no-store" }
-  );
-  return handleJson<EmergencyGuide>(res);
+  const { default: data } = await import("./guides.json");
+  const category = data.languages[language].find(item => item.slug === slug);
+  if (!category) throw new Error("Unknown guide");
+  const { checklists, ...details } = category;
+  return { ...details, language, region, sections: data.sections[checklists[region]],
+    official_resources: data.contacts[region] as EmergencyGuide["official_resources"] };
 }
 
 export async function extractOcrText(file: File): Promise<{
@@ -109,7 +114,7 @@ export async function extractOcrText(file: File): Promise<{
 }> {
   const form = new FormData();
   form.append("file", file);
-  const res = await fetch(`${API_BASE}/ocr/extract`, { method: "POST", body: form });
+  const res = await apiFetch(`${API_BASE}/ocr/extract`, { method: "POST", body: form });
   return handleJson(res);
 }
 
@@ -122,7 +127,7 @@ export async function analyzeImageText(
   form.append("extracted_text", extractedText);
   form.append("language", language);
   form.append("region", region);
-  const res = await fetch(`${API_BASE}/analyses/image`, { method: "POST", body: form });
+  const res = await apiFetch(`${API_BASE}/analyses/image`, { method: "POST", body: form });
   return handleJson<AssessmentResponse>(res);
 }
 
@@ -141,7 +146,7 @@ export async function sendAssistantMessage(
   citations: { id: string; title: string; organisation: string; official_url: string; verified_at: string }[];
 }> {
   assertActionPermitted(privacyMode, "CLOUD_AI");
-  const res = await fetch(`${API_BASE}/assistant/messages`, {
+  const res = await apiFetch(`${API_BASE}/assistant/messages`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ message, mode, language, region, conversation_id: conversationId }),
@@ -166,7 +171,7 @@ export async function checkExternalUrlReputation(
   disclaimer: string;
 }> {
   assertActionPermitted(privacyMode, "EXTERNAL_REPUTATION");
-  const res = await fetch(`${API_BASE}/reputation/url`, {
+  const res = await apiFetch(`${API_BASE}/reputation/url`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ url, language, region }),

@@ -6,8 +6,8 @@ const output = "public/offline";
 mkdirSync(output, { recursive: true });
 const copy = {};
 for (const lang of ["en", "ml"]) {
-  const { offline, results } = JSON.parse(readFileSync("messages/" + lang + ".json", "utf8"));
-  copy[lang] = { ...offline, results };
+  const { offline, results, emergency } = JSON.parse(readFileSync("messages/" + lang + ".json", "utf8"));
+  copy[lang] = { ...offline, results, emergency };
 }
 await build({
   configFile: false, publicDir: false, define: { OFFLINE_COPY: JSON.stringify(copy) },

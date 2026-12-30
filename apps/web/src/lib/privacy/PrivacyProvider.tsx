@@ -36,6 +36,7 @@ export function PrivacyProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const setMode = (next: ProcessingMode) => {
+    if (process.env.NEXT_PUBLIC_LOCAL_ONLY === "1") return;
     setModeState(next);
     writeProcessingMode(next);
   };

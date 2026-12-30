@@ -10,7 +10,7 @@ export type PrivacyAction =
 const STORAGE_KEY = "cs_processing_mode";
 
 export function readProcessingMode(): ProcessingMode {
-  if (typeof window === "undefined") return DEFAULT_PROCESSING_MODE;
+  if (process.env.NEXT_PUBLIC_LOCAL_ONLY === "1" || typeof window === "undefined") return DEFAULT_PROCESSING_MODE;
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (raw === "PRIVATE" || raw === "BALANCED" || raw === "CLOUD_ASSISTED") {
@@ -33,6 +33,7 @@ export function writeProcessingMode(mode: ProcessingMode): void {
 }
 
 export function isActionPermitted(mode: ProcessingMode, action: PrivacyAction): boolean {
+  if (process.env.NEXT_PUBLIC_LOCAL_ONLY === "1") return action === "LOCAL_ANALYSIS";
   const caps = MODE_CAPABILITIES[mode] || MODE_CAPABILITIES.PRIVATE;
   switch (action) {
     case "LOCAL_ANALYSIS":

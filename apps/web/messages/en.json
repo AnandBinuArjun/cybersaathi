@@ -545,6 +545,7 @@
     "download": "Download feedback JSON"
   },
   "offline": {
+    "localOnly": "Free beta · Checks run on this device. Sign-in, cloud sync and live lookups are unavailable.",
     "title": "Offline scam check",
     "scope": "This device checks only the text or link you enter. No live lookups. A low risk result cannot prove safety. Remove personal details before checking.",
     "message": "Message",

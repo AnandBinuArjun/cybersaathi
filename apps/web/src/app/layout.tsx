@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { NextIntlClientProvider } from "next-intl";
-import { getLocale, getMessages } from "next-intl/server";
+import { getLocale, getMessages, getTranslations } from "next-intl/server";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import { SwRegistrar } from "@/components/layout/SwRegistrar";
@@ -38,6 +38,7 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   const locale = await getLocale();
+  const t = await getTranslations("offline");
   const messages = await getMessages();
 
   return (
@@ -58,6 +59,11 @@ export default async function RootLayout({
               <NextIntlClientProvider locale={locale} messages={messages}>
                 <SwRegistrar />
                 <Navbar />
+                {process.env.NEXT_PUBLIC_LOCAL_ONLY === "1" && (
+                  <p className="bg-[var(--background-secondary)] px-4 py-2 text-center text-sm text-[var(--text-secondary)]">
+                    {t("localOnly")}
+                  </p>
+                )}
                 <main className="flex-1">{children}</main>
                 <Footer />
               </NextIntlClientProvider>
