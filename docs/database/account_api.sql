@@ -210,4 +210,7 @@ REVOKE ALL ON FUNCTION public.cs_account(text,jsonb)
   FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.cs_account(text,jsonb) TO authenticated;
 
+-- Refresh PostgREST's schema cache so the new public RPC is discoverable after commit.
+NOTIFY pgrst, 'reload schema';
+
 COMMIT;
