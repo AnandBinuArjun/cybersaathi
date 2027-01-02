@@ -13,9 +13,9 @@
 - The only intended PostgREST-facing function is `public.cs_account(text,jsonb)`.
 - The wrapper is SECURITY DEFINER but owned by a dedicated `cs_transfer_api` role with NOLOGIN, NOINHERIT and NOBYPASSRLS.
 - The wrapper calls an internal SECURITY INVOKER function in the unexposed `cybersaathi` schema.
-- The internal role has narrowly scoped table grants and role-specific RLS policies.
+- The internal role has narrowly scoped table grants and role-specific RLS policies. It reads PostgREST's trusted transaction-local JWT claims directly, so it does not need USAGE or EXECUTE privileges on Supabase's protected `auth` schema.
 - Authenticated users receive EXECUTE only on the public wrapper. They do not receive USAGE on `cybersaathi`, direct table grants, or EXECUTE on the internal function.
-- The function body uses an empty search path and fully qualified application objects.
+- The function body uses an empty search path and fully qualified application objects; ownership checks in RLS use the same PostgREST JWT subject setting as `auth.uid()`.
 - A unique owner/object index and conflict-safe insert make repeated pushes idempotent.
 - Account deletion is scoped to the transfer-v1 objects and the caller's anonymous community contribution tag; it does not erase unrelated application records.
 - The wrapper rejects missing subjects and anonymous Auth identities.
