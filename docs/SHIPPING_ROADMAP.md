@@ -11,11 +11,11 @@ This roadmap is evidence-driven. A task is not complete because code exists or a
 
 ## Phase 0 — Stabilise the release candidate
 
-Start with the [PR #35 account API security review](ACCOUNT_API_SECURITY_REVIEW.md). It records the static review and the live staging evidence still required; it is not approval to enable hosted accounts.
+The [PR #35 account API security review](ACCOUNT_API_SECURITY_REVIEW.md) records the merged, feature-flagged implementation and the live integration evidence still required; merge is not approval to enable hosted accounts.
 
 | Priority | Task | Status | Completion evidence |
 | --- | --- | --- | --- |
-| P0 | Review PR #35 diff and its database/runtime assumptions | In progress | Static security review and rollback-only DB test recorded; CI/review still required |
+| P0 | Review PR #35 diff and its database/runtime assumptions | Completed | PR #35 merged as feature-flagged code; static review, rollback-only DB test and required GitHub Actions checks passed |
 | P0 | Verify runtime DB role and scoped policies | Blocked | Staging role configuration and permission tests |
 | P0 | Verify two-account isolation, export and deletion | Blocked | Automated and manual staging evidence |
 | P0 | Verify email delivery and recovery | Blocked | Staging delivery and recovery test report |
@@ -25,7 +25,7 @@ Start with the [PR #35 account API security review](ACCOUNT_API_SECURITY_REVIEW.
 
 | Priority | Task | Status | Completion evidence |
 | --- | --- | --- | --- |
-| P0 | Make dependency audit failures visible to CI | In progress | Security workflow passes without swallowed failures |
+| P0 | Make dependency audit failures visible to CI | Completed | Security workflow enforces failures; npm and Python audits report zero known vulnerabilities on the merged PR #35 commit |
 | P0 | Review API authorization and IDOR boundaries | Pending | Tests for unauthenticated, unauthorized and cross-account requests |
 | P0 | Review rate limits, sessions, secrets and sensitive logging | Pending | Security review and regression tests |
 | P1 | Review CORS, TLS, headers, uploads and storage access | Pending | Staging configuration evidence |
