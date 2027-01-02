@@ -12,9 +12,17 @@ DECLARE
   sample jsonb;
   result jsonb;
 BEGIN
-  IF has_table_privilege('authenticated','cybersaathi.encrypted_assessments','SELECT')
+  IF EXISTS (
+       SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+       WHERE n.nspname='cybersaathi' AND c.relname='encrypted_assessments'
+         AND has_table_privilege('authenticated',c.oid,'SELECT')
+     )
      OR has_function_privilege('anon','public.cs_account(text,jsonb)','EXECUTE')
-     OR has_function_privilege('authenticated','cybersaathi.account_action(text,jsonb)','EXECUTE')
+     OR EXISTS (
+       SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
+       WHERE n.nspname='cybersaathi' AND p.proname='account_action'
+         AND has_function_privilege('authenticated',p.oid,'EXECUTE')
+     )
      OR has_schema_privilege('authenticated','cybersaathi','USAGE') THEN
     RAISE EXCEPTION 'Unexpected direct privilege or exposed internal API';
   END IF;
