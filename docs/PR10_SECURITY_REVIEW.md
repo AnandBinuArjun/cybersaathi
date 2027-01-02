@@ -1,7 +1,7 @@
-# PR #10 — account API security review
+# Account API security review
 
 **Reviewed:** 2027-01-02  
-**Pull request:** [#10](https://github.com/AnandBinuArjun/cybersaathi/pull/10)  
+**Pull request:** [#35](https://github.com/AnandBinuArjun/cybersaathi/pull/35)  
 **Review scope:** proposed web account client, privacy-mode enforcement, SQL migration and transactional SQL test.
 
 ## Decision
@@ -22,7 +22,7 @@
 
 ## Automated verification
 
-The repository workflow `.github/workflows/account-db-security.yml` provisions a disposable PostgreSQL 17 container, installs a test-only Auth shim, applies the schema bootstrap and account API SQL, and runs transactional authorization tests. It covers:
+The repository workflow `.github/workflows/account-db-security.yml` provisions a disposable PostgreSQL 17 container, creates test-only API roles and JWT claim settings, applies the schema bootstrap and account API SQL, and runs transactional authorization tests. It covers:
 
 - direct table/schema/internal-function access is denied to `authenticated`;
 - only the intended RPC is executable by authenticated users;
@@ -69,4 +69,4 @@ CI does not verify actual Supabase Auth JWT issuance, SMTP delivery, production 
 - Production backup/restore and rollback rehearsal.
 - Independent review of deployed Auth and Data API configuration.
 
-The staging branch quote available on 2 January 2027 was USD $0.01344/hour, so it was not created under the user's zero-cost constraint. Until a genuinely free isolated environment is available and all P0 evidence is recorded, keep hosted accounts disabled.
+The SQL and synthetic-identity test also passed against the live Supabase schema inside a transaction that was rolled back. The staging branch quote available on 2 January 2027 was USD $0.01344/hour, so it was not created under the user's zero-cost constraint. Until a genuinely free isolated environment is available and all P0 evidence is recorded, keep hosted accounts disabled.
