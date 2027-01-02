@@ -10,6 +10,8 @@ vi.mock("@/lib/supabase/client", () => ({
 beforeEach(() => {
   vi.stubEnv("NEXT_PUBLIC_ACCOUNT_BACKEND","supabase");
   vi.stubEnv("NEXT_PUBLIC_LOCAL_ONLY","0");
+  vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL","https://project.supabase.co");
+  vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY","sb_publishable_test");
   session.mockResolvedValue({data:{session:{}}});
   rpc.mockResolvedValue({data:{accepted:true},error:null});
 });
