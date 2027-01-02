@@ -15,7 +15,7 @@ Start with the [PR #35 account API security review](ACCOUNT_API_SECURITY_REVIEW.
 
 | Priority | Task | Status | Completion evidence |
 | --- | --- | --- | --- |
-| P0 | Review PR #35 diff and its database/runtime assumptions | Pending | Review findings and accepted changes recorded |
+| P0 | Review PR #35 diff and its database/runtime assumptions | In progress | Static security review and rollback-only DB test recorded; CI/review still required |
 | P0 | Verify runtime DB role and scoped policies | Blocked | Staging role configuration and permission tests |
 | P0 | Verify two-account isolation, export and deletion | Blocked | Automated and manual staging evidence |
 | P0 | Verify email delivery and recovery | Blocked | Staging delivery and recovery test report |
