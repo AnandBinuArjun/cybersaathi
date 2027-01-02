@@ -6,7 +6,7 @@
 
 ## Decision
 
-**Do not merge or enable hosted account functionality until a real Supabase staging rehearsal and two-account Auth test are complete.** The proposed SQL can now be tested in CI against PostgreSQL for syntax, role boundaries, RLS, cross-account isolation, idempotency, export and deletion. That is not equivalent to a Supabase Auth integration test.
+**PR #35 is merged as feature-flagged code; do not enable hosted account functionality until a real Supabase Auth/PostgREST rehearsal and two-account isolation test are complete.** The SQL is tested in CI against PostgreSQL for syntax, role boundaries, RLS, cross-account isolation, idempotency, export and deletion. That is not equivalent to a Supabase Auth integration test.
 
 ## Revised database security architecture
 
@@ -24,7 +24,7 @@
 
 ## Automated verification
 
-The repository workflow `.github/workflows/account-db-security.yml` provisions a disposable PostgreSQL 17 container, creates test-only API roles and JWT claim settings, applies the schema bootstrap and account API SQL, and runs transactional authorization tests. It covers:
+The repository workflow `.github/workflows/account-db-security.yml` provisions a disposable PostgreSQL 17 container, creates test-only API roles and JWT claim settings, applies the schema bootstrap and account API SQL, and runs transactional authorization tests. PR #35 is merged to `main` as `8e3de66bf8151a110cb3d9d0b3e6966d81822e60`; the required GitHub Actions checks passed on the merge commit. The workflow covers:
 
 - direct table/schema/internal-function access is denied to `authenticated`;
 - only the intended RPC is executable by authenticated users;
