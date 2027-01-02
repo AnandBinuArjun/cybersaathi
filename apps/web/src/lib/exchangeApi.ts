@@ -7,7 +7,9 @@ import type { SavedVaultEntry } from "./vault/vaultService";
 export async function request<T>(path: string, method = "GET", body?: unknown, auth = true): Promise<T> {
   if (process.env.NEXT_PUBLIC_LOCAL_ONLY === "1") throw new Error("Online service disabled");
   if (hostedAccounts) return accountRequest<T>(path, method, body);
-  const url = new URL((process.env.NEXT_PUBLIC_API_URL || "/api/v1") + path, location.origin);
+  const apiBase = process.env.NEXT_PUBLIC_API_URL;
+  if (!apiBase) throw new Error("Online service is not configured for this build");
+  const url = new URL(apiBase + path, location.origin);
   if (url.protocol !== "https:" && !["localhost","127.0.0.1"].includes(url.hostname)) throw new Error("HTTPS required");
   const headers = new Headers();
   const accountControl = method === "POST" && (path === "/privacy/export" || path === "/privacy/delete");
