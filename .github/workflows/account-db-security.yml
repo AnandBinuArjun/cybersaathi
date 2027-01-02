@@ -53,7 +53,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y postgresql-client
-      - name: Create disposable Supabase Auth shim
+      - name: Create disposable API roles and JWT claim context
         run: psql -v ON_ERROR_STOP=1 -f docs/database/test_support.sql
       - name: Apply private schema bootstrap
         run: psql -v ON_ERROR_STOP=1 -f docs/database/bootstrap.sql
