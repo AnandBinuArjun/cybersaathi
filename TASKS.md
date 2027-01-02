@@ -8,6 +8,7 @@ Use this list to record deliverables. Link test reports to a commit and keep per
 
 - [x] Add the evidence-based [project audit](docs/PROJECT_AUDIT.md).
 - [x] Add the dependency-ordered [shipping roadmap](docs/SHIPPING_ROADMAP.md).
+- [x] Add the [PR #10 account API security review](docs/PR10_SECURITY_REVIEW.md).
 - [ ] Review the audit branch and run its CI checks before merging.
 - [ ] Resolve all P0 release gates in the shipping roadmap.
 
