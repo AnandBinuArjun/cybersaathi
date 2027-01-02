@@ -71,6 +71,13 @@ export default async function RootLayout({
                     {t("localOnly")}
                   </p>
                 )}
+                {process.env.NEXT_PUBLIC_ACCOUNT_BACKEND === "supabase" && process.env.NEXT_PUBLIC_LOCAL_ONLY !== "1" && (
+                  <p className="px-4 py-2 text-center text-sm">
+                    {t("accountBeta")}{" "}
+                    <a className="underline" href="/auth/login">{t("accountLink")}</a>{" · "}
+                    <a className="underline" href="/settings/privacy">{t("modeLink")}</a>
+                  </p>
+                )}
                 <main className="flex-1">{children}</main>
                 <Footer />
               </NextIntlClientProvider>
