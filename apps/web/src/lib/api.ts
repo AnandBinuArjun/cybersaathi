@@ -1,4 +1,4 @@
-import { assertActionPermitted } from "@/lib/privacy/privacyPolicy";
+import { assertActionPermitted, isHostedAccountBackendConfigured, isLocalOnlyBuild } from "@/lib/privacy/privacyPolicy";
 import type { ProcessingMode } from "@/lib/privacy/processingModes";
 import type {
   AssessmentResponse,
@@ -11,7 +11,9 @@ import type {
 const API_BASE = process.env.NEXT_PUBLIC_API_URL;
 
 async function apiFetch(url: string, options: RequestInit) {
-  if (!API_BASE || process.env.NEXT_PUBLIC_LOCAL_ONLY === "1" || process.env.NEXT_PUBLIC_ACCOUNT_BACKEND === "supabase") throw new Error("Online service is not configured for this build");
+  if (!API_BASE || isLocalOnlyBuild() || isHostedAccountBackendConfigured()) throw new Error("Online service is not configured for this build");
+  const target = new URL(url, window.location.origin);
+  if (target.protocol !== "https:" && !["localhost", "127.0.0.1"].includes(target.hostname)) throw new Error("HTTPS required");
   return fetch(url, options);
 }
 
