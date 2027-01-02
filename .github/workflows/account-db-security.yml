@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - codex/optional-supabase-accounts
+      - main
     paths:
       - "docs/database/account_api.sql"
       - "docs/database/bootstrap.sql"
