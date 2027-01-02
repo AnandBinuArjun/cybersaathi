@@ -145,6 +145,7 @@
     "officialContacts": "Verified Official Contacts"
   },
   "privacyPage": {
+    "hostedNotice": "Accounts use Supabase in Ireland. Email and sign-in records are separate from the vault. In Balanced mode, only records you send are encrypted on this device and uploaded with identifiers, sizes and dates. Keep each key separately. Limit of 50 records or 1 MiB of encoded ciphertext per account. Optional community reports store a category, month and pseudonymous tag. Counts appear after five accounts report the same category. Checks stay local. Hosting, fonts and OCR downloads may share request metadata.",
     "localNotice": "This beta runs checks on your device. Saved records stay in this browser. Clearing site data can erase your vault. Each domain has separate storage. Use an encrypted backup before switching domains. The web host receives request metadata. Fonts and OCR downloads can contact third parties. Accounts and cloud sharing are off.",
     "title": "CyberSaathi Privacy & Trust Centre",
     "subtitle": "Clear, honest disclosure of what we process, what we never store, and how you stay in control.",
@@ -547,6 +548,12 @@
     "download": "Download feedback JSON"
   },
   "offline": {
+    "accountBeta": "Free beta · On-device checks. Optional encrypted transfers for verified accounts.",
+    "accountLink": "Account",
+    "modeLink": "Privacy settings",
+    "privateDescription": "Checks stay on this device. Cloud transfers and community reports are off.",
+    "balancedDescription": "Keep checks local. Allow manually selected encrypted transfers and optional category reports.",
+    "emailNotice": "Email delivery is limited during beta. Verification and reset messages may only reach project team members. No account is needed for local checks.",
     "localOnly": "Free beta · Checks run on this device. Sign-in, cloud sync and live lookups are unavailable.",
     "title": "Offline scam check",
     "scope": "This device checks only the text or link you enter. No live lookups. A low risk result cannot prove safety. Remove personal details before checking.",
@@ -565,11 +572,11 @@
   },
   "account": {
     "title": "Manage online app data",
-    "info": "Sign in to request an export or deletion. Sync can stay off. Exports contain private account details and encrypted transfers. Store the file securely.",
+    "info": "Sign in to export encrypted transfers and current reports. Keep the download secure.",
     "download": "Download my app data",
     "remove": "Delete online app data",
-    "scope": "Delete my cloud transfers, key envelopes, devices, history, preferences and current community reports. This cannot be undone. Local vaults, downloaded files, the sign-in account and audit records remain.",
-    "done": "Online app data deleted. Your sign-in account remains active.",
+    "scope": "Delete my online app data. My sign-in account, local vaults and downloads remain.",
+    "done": "App data deleted. My sign-in account remains.",
     "error": "Request failed. Check your connection, sign-in and privacy mode before trying again.",
     "confirm": "Permanently delete online app data?",
     "saved": "Export prepared. Check your browser downloads."
