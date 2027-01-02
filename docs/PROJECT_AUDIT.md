@@ -17,7 +17,7 @@ The repository already contains substantial web, Android, extension, API, privac
 | Product scope | README documents web/PWA, Android, Chromium extension and FastAPI capabilities. | Existing features need qualification, not wholesale rebuilding. |
 | Release queue | `TASKS.md` still lists Android contrast/small-screen fixes, staging two-account tests, identity closure/retention, hardware checks, language review, consented detection evaluation and restore/rollback. | Open release work. |
 | Database | `docs/database/README.md` says the initial schema is closed, browser roles are unprivileged, and authenticated traffic requires a separate scoped runtime role and two-account isolation tests. | **P0** before enabling authenticated traffic. |
-| PR #35 | PR #35 adds optional encrypted transfers/export/deletion and community/localization changes. The feature remains disabled; SQL role/RLS tests pass in a rollback-only production-schema transaction and in PostgreSQL CI, but real Supabase Auth and SMTP tests remain outstanding. | Do not merge or enable cloud features until these checks pass. |
+| PR #35 | PR #35 adds optional encrypted transfers/export/deletion and community/localization changes. The feature-flagged implementation is merged in PR #35. It remains disabled in production; SQL role/RLS tests pass in PostgreSQL CI and a rollback-only production-schema transaction, but real Supabase Auth/PostgREST and SMTP tests remain outstanding. | Code is merged; do not enable cloud features until these checks pass. |
 | Security CI | PR #11 removes the failure-swallowing behaviour. The security workflow now fails closed; npm audit and pip-audit both report zero known vulnerabilities after PR #32. | **P0**: resolve the reported dependency advisories; do not weaken the gate. |
 | Consumer validation | `docs/CONSUMER_TESTS.md` explicitly says no participant study has been conducted by CI. | Do not claim user validation. |
 | Detection evidence | The consumer protocol describes author-labelled synthetic sets and explicitly warns they are not population accuracy. | Publish no real-world accuracy claim from these results. |
@@ -36,11 +36,11 @@ The repository already contains substantial web, Android, extension, API, privac
 - The `public.rls_auto_enable()` event-trigger function's EXECUTE privilege is restricted to the database owner; a transactional probe confirmed the event trigger still enables RLS on newly created public tables.
 - Default privileges for future `public` tables, sequences and functions were hardened: no automatic API-role grants and no default `PUBLIC EXECUTE`. A transactional table/sequence/function probe confirmed zero grants for `anon`, `authenticated` and `service_role`, RLS auto-enabled, and all probe objects were rolled back.
 - The account API SQL and synthetic two-identity authorization tests passed inside one explicit transaction against the actual Supabase schema. The transaction was rolled back; no account role, policy, table or function was persisted. This is not a real Auth-session or PostgREST HTTP test.
-- A separate PostgreSQL 17 CI workflow passed on the source branch; the rebased PR #35 workflow run is being rechecked.
+- PR #35 is merged to `main` as `8e3de66bf8151a110cb3d9d0b3e6966d81822e60`. Its PostgreSQL 17 account database security workflow and the other required GitHub Actions checks passed on the merge commit.
 
 ## Production environment verification (2027-01-02)
 
-- The existing Vercel production deployment is **READY** on `main` and `cybersaathi.abarjun.online` remains assigned. PR #35's Vercel preview check is currently blocked by the project's build-rate limit; no production rollback or environment change was made.
+- The latest Vercel production deployment is **READY** on the previous `main` commit `cb16790239a9aa2a6e59989e6e66668cdff81b44`; `cybersaathi.abarjun.online` remains assigned. The PR #35 merge commit has not been deployed. The earlier Vercel check was blocked by the Hobby build-rate limit; no paid upgrade or production rollback was made.
 - Vercel project environment-variable listing returned no variables. The deployed web app therefore has no configured `NEXT_PUBLIC_API_URL`, Supabase URL or publishable key through that project environment. Keep the public beta local-first; do not advertise hosted accounts or cloud sync as live.
 - A Render service named `cybersaathi-guidance` is live on the free plan at `https://cybersaathi-guidance.onrender.com`. It runs from branch `codex/guidance-android`, has auto-deploy disabled and currently exposes only the `APP_ENV` variable name. Its startup logs show Uvicorn ready; that is not proof of endpoint-level functional or load testing.
 - The web production deployment is configured in Vercel region `iad1`; the guidance API runs in Render Singapore. Revisit region alignment only after measuring actual API use and latency.
@@ -51,7 +51,7 @@ The repository already contains substantial web, Android, extension, API, privac
 
 ## P0 — release blockers
 
-1. Review and complete [PR #35](https://github.com/AnandBinuArjun/cybersaathi/pull/35) only after its checks pass; keep the hosted account feature flag disabled until the remaining real Auth and delivery checks pass.
+1. [PR #35](https://github.com/AnandBinuArjun/cybersaathi/pull/35) is merged as feature-flagged code and its CI checks passed. Keep hosted accounts disabled until real Auth/PostgREST, SMTP and operational checks pass.
 2. Rehearse the constrained `cs_transfer_api` role and RPC migration in a genuinely free isolated Supabase environment. The SQL was rollback-tested against production schema, not installed.
 3. Test two real disposable Supabase Auth accounts for read/write isolation, export, deletion, transfer access and attempted cross-account access. Synthetic-identity tests are not a substitute.
 4. Configure an approved SMTP provider and verify email delivery, verification and recovery flows with test recipients.
