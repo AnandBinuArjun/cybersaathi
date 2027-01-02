@@ -4,6 +4,13 @@
 
 Use this list to record deliverables. Link test reports to a commit and keep personal data out of evidence.
 
+## Shipping audit
+
+- [x] Add the evidence-based [project audit](docs/PROJECT_AUDIT.md).
+- [x] Add the dependency-ordered [shipping roadmap](docs/SHIPPING_ROADMAP.md).
+- [ ] Review the audit branch and run its CI checks before merging.
+- [ ] Resolve all P0 release gates in the shipping roadmap.
+
 ## Implemented in the candidate
 
 - [x] Local text, URL and QR checks with explanations.
@@ -29,4 +36,4 @@ Use this list to record deliverables. Link test reports to a commit and keep per
 - [ ] Scope Android transfer interoperability using synthetic fixtures.
 - [ ] Assess full translations for the four quick-check languages.
 
-See [known limitations](KNOWN_ISSUES.md) and [release instructions](docs/RELEASE_5.md).
+See [known limitations](KNOWN_ISSUES.md), [release instructions](docs/RELEASE_5.md), [project audit](docs/PROJECT_AUDIT.md) and [shipping roadmap](docs/SHIPPING_ROADMAP.md).
