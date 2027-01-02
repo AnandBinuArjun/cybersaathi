@@ -11,7 +11,7 @@ import type {
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1";
 
 async function apiFetch(url: string, options: RequestInit) {
-  if (process.env.NEXT_PUBLIC_LOCAL_ONLY === "1") throw new Error("Online service disabled");
+  if (process.env.NEXT_PUBLIC_LOCAL_ONLY === "1" || process.env.NEXT_PUBLIC_ACCOUNT_BACKEND === "supabase") throw new Error("Online service disabled");
   return fetch(url, options);
 }
 
