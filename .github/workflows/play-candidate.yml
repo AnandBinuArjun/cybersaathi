@@ -44,7 +44,7 @@ jobs:
           jarsigner -verify -verbose app-release.aab | grep 'jar verified'
           sha256sum app-release.aab > app-release.aab.sha256
           echo "$GITHUB_SHA" > revision.txt
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: CyberSaathi-Play-Candidate
           path: apps/android/app/build/outputs/bundle/release/
