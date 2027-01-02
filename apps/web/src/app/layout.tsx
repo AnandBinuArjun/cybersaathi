@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getMessages, getTranslations } from "next-intl/server";
+import { Analytics } from "@vercel/analytics/next";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import { SwRegistrar } from "@/components/layout/SwRegistrar";
@@ -84,6 +85,7 @@ export default async function RootLayout({
             </VaultProvider>
           </PrivacyProvider>
         </ThemeProvider>
+        <Analytics />
       </body>
     </html>
   );
