@@ -1,11 +1,11 @@
 import { accountRequest, hostedAccounts } from "./supabase/account";
 import { getSupabaseClient } from "./supabase/client";
-import { assertActionPermitted, readProcessingMode } from "./privacy/privacyPolicy";
+import { assertActionPermitted, isLocalOnlyBuild, readProcessingMode } from "./privacy/privacyPolicy";
 import { openTransfer, sealTransfer } from "./crypto/exchange";
 import type { SavedVaultEntry } from "./vault/vaultService";
 
 export async function request<T>(path: string, method = "GET", body?: unknown, auth = true): Promise<T> {
-  if (process.env.NEXT_PUBLIC_LOCAL_ONLY === "1") throw new Error("Online service disabled");
+  if (isLocalOnlyBuild()) throw new Error("Online service disabled");
   if (hostedAccounts) return accountRequest<T>(path, method, body);
   const apiBase = process.env.NEXT_PUBLIC_API_URL;
   if (!apiBase) throw new Error("Online service is not configured for this build");
