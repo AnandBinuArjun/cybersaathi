@@ -32,11 +32,11 @@ The repository already contains substantial web, Android, extension, API, privac
 - The web production deployment is configured in Vercel region `iad1`; the guidance API runs in Render Singapore. Revisit region alignment only after measuring actual API use and latency.
 
 - Dependabot configuration PR #12 was merged to `main` at `5f5bee8c5d66172928c52c3a409205760cedd471`. Weekly updates are configured for npm, pip, Docker and GitHub Actions.
-- PR #11's latest observed checks: Frontend CI, Backend CI, E2E CI, browser-extension CI, container smoke and Vercel preview passed; its strict security workflow failed on the known npm and Python advisories.
+- PR #11's earlier checks passed for frontend, backend, E2E, browser extension, container smoke and Vercel preview; its strict security workflow exposed the baseline advisories. The consolidated PR #32 now passes frontend CI, backend CI (34 tests), E2E, browser extension, both dependency audits and the container smoke test. Android build/emulator jobs are pending completion.
 - PR #13 runs an isolated dependency-remediation trial. It may perform major dependency upgrades only on its own branch, records the resulting dependency files and test/audit results, and must not be merged unless the validation report and follow-up checks are clean.
 
 - No GitHub Releases are published. The Android package remains `0.5.0-rc.2`; the repository release guide says public launch is pending.
-- The npm audit on PR #11 reports **15 advisories: 8 moderate, 3 high and 4 critical**. The affected dependency tree includes Vitest/Vite/Tinypool, Next/Next-intl/PostCSS, jsdom/parse5, glob and minimatch. The Python audit reports **50 vulnerability records across four packages** (`pytest`, `PyJWT`, `python-multipart`, and transitive `starlette`). A dedicated isolated remediation trial is running in PR #13; its force upgrades are not approved for release until the full test suite and both audits pass.
+- The baseline npm audit reported **15 advisories: 8 moderate, 3 high and 4 critical**. The isolated web upgrade in PR #32 now reports zero npm vulnerabilities, with TypeScript, Vitest and the Next production build passing. The baseline Python audit reported **50 vulnerability records across four packages** (`pytest`, `PyJWT`, `python-multipart`, and transitive `starlette`). The PR #32 candidate now reports zero pip-audit findings; the backend CI passed 34 tests and the disposable SQLite migration cycle passed. Android build and emulator instrumentation are still running at the time of this update.
 
 ## P0 — release blockers
 
