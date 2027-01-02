@@ -6,6 +6,8 @@
 - npm audit: 0
 - npm audit fix: 0
 - pip-audit fix: 1
-- Python dependency install: 1
-- Backend tests: 1
-- pip-audit: 1
+- Python framework upgrade: 0
+- Python dependency install: 0
+- Backend tests: 2
+- pip-audit: 0
+- Android lint/unit/APK/AAB qualification: 0
