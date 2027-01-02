@@ -1,0 +1,60 @@
+name: Python and Android qualification
+
+on:
+  push:
+    branches:
+      - security/python-dependency-remediation
+
+permissions:
+  contents: read
+
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install and audit API dependencies
+        run: |
+          python -m pip install --disable-pip-version-check -r services/api/requirements.txt pip-audit
+          pip-audit -r services/api/requirements.txt
+      - name: Run backend tests from service root
+        working-directory: services/api
+        run: python -m pytest tests -q
+      - name: Run Alembic migrations against disposable SQLite
+        working-directory: services/api
+        env:
+          DATABASE_URL: sqlite:///./cybersaathi_ci.db
+        run: |
+          alembic upgrade head
+          test -f cybersaathi_ci.db
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;35.0.0'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.13"
+      - name: Run Android lint, unit tests, APK and unsigned AAB builds
+        working-directory: apps/android
+        run: |
+          if [ ! -f "./gradlew" ]; then
+            gradle wrapper --gradle-version 8.13 --distribution-type bin --no-daemon
+          fi
+          chmod +x ./gradlew
+          ./gradlew lintDebug lintBeta testDebugUnitTest testBetaUnitTest assembleDebug assembleBeta testReleaseUnitTest bundleRelease --no-daemon
+      - name: Upload Android qualification artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: CyberSaathi-Android-Qualification
+          path: |
+            apps/android/app/build/outputs/apk/debug/
+            apps/android/app/build/outputs/apk/beta/
+            apps/android/app/build/outputs/bundle/release/
+            apps/android/app/build/reports/
+          if-no-files-found: error
