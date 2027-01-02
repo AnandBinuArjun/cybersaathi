@@ -17,8 +17,7 @@ $preflight$;
 CREATE ROLE cs_transfer_api NOLOGIN NOINHERIT NOBYPASSRLS;
 -- Allow the managed postgres operator to assign ownership to this constrained role.
 GRANT cs_transfer_api TO postgres;
-GRANT USAGE ON SCHEMA auth, cybersaathi TO cs_transfer_api;
-GRANT EXECUTE ON FUNCTION auth.uid(), auth.jwt() TO cs_transfer_api;
+GRANT USAGE ON SCHEMA cybersaathi TO cs_transfer_api;
 GRANT SELECT, INSERT, DELETE ON TABLE cybersaathi.encrypted_assessments TO cs_transfer_api;
 
 -- Prevent replayed pushes from creating duplicate copies for one account/object.
@@ -28,8 +27,20 @@ CREATE UNIQUE INDEX ux_cs_transfer_owner_object
 
 CREATE POLICY cs_own_transfers ON cybersaathi.encrypted_assessments
   FOR ALL TO cs_transfer_api
-  USING (owner_id = (SELECT auth.uid())::text AND encryption_format_version = 'transfer-v1')
-  WITH CHECK (owner_id = (SELECT auth.uid())::text AND encryption_format_version = 'transfer-v1');
+  USING (
+    owner_id = (SELECT coalesce(
+      nullif(current_setting('request.jwt.claim.sub', true), ''),
+      nullif(current_setting('request.jwt.claims', true), '')::jsonb->>'sub'
+    ))
+    AND encryption_format_version = 'transfer-v1'
+  )
+  WITH CHECK (
+    owner_id = (SELECT coalesce(
+      nullif(current_setting('request.jwt.claim.sub', true), ''),
+      nullif(current_setting('request.jwt.claims', true), '')::jsonb->>'sub'
+    ))
+    AND encryption_format_version = 'transfer-v1'
+  );
 
 -- Random per-install pepper prevents monthly report tags from exposing account identifiers.
 CREATE TABLE cybersaathi.report_key (
@@ -56,7 +67,14 @@ SECURITY INVOKER
 SET search_path = ''
 AS $$
 DECLARE
-  uid_text text := auth.uid()::text;
+  claims jsonb := coalesce(
+    nullif(current_setting('request.jwt.claim', true), ''),
+    nullif(current_setting('request.jwt.claims', true), '')
+  )::jsonb;
+  uid_text text := coalesce(
+    nullif(current_setting('request.jwt.claim.sub', true), ''),
+    claims->>'sub'
+  );
   period text := to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM');
   topic text := payload->>'category';
   topics text[] := ARRAY['banking','jobs','impersonation','investments','delivery'];
@@ -67,8 +85,8 @@ DECLARE
   cipher text := payload->>'encrypted_payload';
 BEGIN
   IF uid_text IS NULL
-     OR (auth.jwt()->>'role') IS DISTINCT FROM 'authenticated'
-     OR coalesce((auth.jwt()->>'is_anonymous')::boolean, false) THEN
+     OR (claims->>'role') IS DISTINCT FROM 'authenticated'
+     OR coalesce((claims->>'is_anonymous')::boolean, false) THEN
     RAISE insufficient_privilege;
   END IF;
   IF jsonb_typeof(payload) IS DISTINCT FROM 'object' THEN
