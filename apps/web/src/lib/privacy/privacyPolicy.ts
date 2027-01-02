@@ -9,8 +9,15 @@ export type PrivacyAction =
 
 const STORAGE_KEY = "cs_processing_mode";
 
+export function isLocalOnlyBuild(): boolean {
+  const accountBackend = process.env.NEXT_PUBLIC_ACCOUNT_BACKEND === "supabase"
+    && process.env.NEXT_PUBLIC_LOCAL_ONLY !== "1";
+  return process.env.NEXT_PUBLIC_LOCAL_ONLY === "1"
+    || (!process.env.NEXT_PUBLIC_API_URL && !accountBackend);
+}
+
 export function readProcessingMode(): ProcessingMode {
-  if (process.env.NEXT_PUBLIC_LOCAL_ONLY === "1" || typeof window === "undefined") return DEFAULT_PROCESSING_MODE;
+  if (isLocalOnlyBuild() || typeof window === "undefined") return DEFAULT_PROCESSING_MODE;
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (process.env.NEXT_PUBLIC_ACCOUNT_BACKEND === "supabase" && raw === "CLOUD_ASSISTED") return "PRIVATE";
@@ -24,7 +31,7 @@ export function readProcessingMode(): ProcessingMode {
 }
 
 export function writeProcessingMode(mode: ProcessingMode): void {
-  if (typeof window === "undefined") return;
+  if (typeof window === "undefined" || isLocalOnlyBuild()) return;
   try {
     window.localStorage.setItem(STORAGE_KEY, mode);
     window.localStorage.setItem("cs_private_mode", String(mode === "PRIVATE"));
@@ -34,7 +41,7 @@ export function writeProcessingMode(mode: ProcessingMode): void {
 }
 
 export function isActionPermitted(mode: ProcessingMode, action: PrivacyAction): boolean {
-  if (process.env.NEXT_PUBLIC_LOCAL_ONLY === "1") return action === "LOCAL_ANALYSIS";
+  if (isLocalOnlyBuild()) return action === "LOCAL_ANALYSIS";
   if (process.env.NEXT_PUBLIC_ACCOUNT_BACKEND === "supabase")
     return action === "LOCAL_ANALYSIS" || (action === "CLOUD_SYNC" && mode === "BALANCED");
   const caps = MODE_CAPABILITIES[mode] || MODE_CAPABILITIES.PRIVATE;
