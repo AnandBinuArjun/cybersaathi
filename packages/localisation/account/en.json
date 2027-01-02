@@ -1,10 +1,10 @@
 {
   "title": "Manage online app data",
-  "info": "Sign in to request an export or deletion. Sync can stay off. Exports contain private account details and encrypted transfers. Store the file securely.",
+  "info": "Sign in to export encrypted transfers and current reports. Keep the download secure.",
   "download": "Download my app data",
   "remove": "Delete online app data",
-  "scope": "Delete my cloud transfers, key envelopes, devices, history, preferences and current community reports. This cannot be undone. Local vaults, downloaded files, the sign-in account and audit records remain.",
-  "done": "Online app data deleted. Your sign-in account remains active.",
+  "scope": "Delete my online app data. My sign-in account, local vaults and downloads remain.",
+  "done": "App data deleted. My sign-in account remains.",
   "error": "Request failed. Check your connection, sign-in and privacy mode before trying again.",
   "confirm": "Permanently delete online app data?",
   "saved": "Export prepared. Check your browser downloads."
