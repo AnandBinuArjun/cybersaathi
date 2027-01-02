@@ -10,7 +10,8 @@ permissions:
   contents: read
 
 jobs:
-  audit:
+  npm-audit:
+    name: Frontend dependency audit
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -22,6 +23,21 @@ jobs:
       - name: Install frontend dependencies
         working-directory: apps/web
         run: npm ci
-      - name: Frontend dependency audit
+      - name: Audit frontend dependencies
         working-directory: apps/web
         run: npm audit --audit-level=high
+
+  python-audit:
+    name: Backend dependency audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: services/api/requirements.txt
+      - name: Install pip-audit
+        run: python -m pip install --disable-pip-version-check pip-audit
+      - name: Audit backend dependencies
+        run: pip-audit -r services/api/requirements.txt
