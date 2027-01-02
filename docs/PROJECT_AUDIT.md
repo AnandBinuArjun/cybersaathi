@@ -17,7 +17,7 @@ The repository already contains substantial web, Android, extension, API, privac
 | Product scope | README documents web/PWA, Android, Chromium extension and FastAPI capabilities. | Existing features need qualification, not wholesale rebuilding. |
 | Release queue | `TASKS.md` still lists Android contrast/small-screen fixes, staging two-account tests, identity closure/retention, hardware checks, language review, consented detection evaluation and restore/rollback. | Open release work. |
 | Database | `docs/database/README.md` says the initial schema is closed, browser roles are unprivileged, and authenticated traffic requires a separate scoped runtime role and two-account isolation tests. | **P0** before enabling authenticated traffic. |
-| PR #10 | PR #35 adds optional encrypted transfers/export/deletion and community/localization changes. The feature remains disabled; SQL role/RLS tests pass in a rollback-only production-schema transaction and in PostgreSQL CI, but real Supabase Auth and SMTP tests remain outstanding. | Do not merge or enable cloud features until these checks pass. |
+| PR #35 | PR #35 adds optional encrypted transfers/export/deletion and community/localization changes. The feature remains disabled; SQL role/RLS tests pass in a rollback-only production-schema transaction and in PostgreSQL CI, but real Supabase Auth and SMTP tests remain outstanding. | Do not merge or enable cloud features until these checks pass. |
 | Security CI | PR #11 removes the failure-swallowing behaviour. The security workflow now fails closed; npm audit and pip-audit both report zero known vulnerabilities after PR #32. | **P0**: resolve the reported dependency advisories; do not weaken the gate. |
 | Consumer validation | `docs/CONSUMER_TESTS.md` explicitly says no participant study has been conducted by CI. | Do not claim user validation. |
 | Detection evidence | The consumer protocol describes author-labelled synthetic sets and explicitly warns they are not population accuracy. | Publish no real-world accuracy claim from these results. |
@@ -99,4 +99,4 @@ This is a repository/documentation and configuration audit, not a penetration te
 - [Threat model](THREAT_MODEL.md)
 - [Release instructions](RELEASE_5.md)
 - [Security workflow](../.github/workflows/security.yml)
-- [Draft PR #10](https://github.com/AnandBinuArjun/cybersaathi/pull/10)
+- [PR #35](https://github.com/AnandBinuArjun/cybersaathi/pull/35)
