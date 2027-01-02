@@ -15,6 +15,8 @@ END
 $preflight$;
 
 CREATE ROLE cs_transfer_api NOLOGIN NOINHERIT NOBYPASSRLS;
+-- Allow the managed postgres operator to assign ownership to this constrained role.
+GRANT cs_transfer_api TO postgres;
 GRANT USAGE ON SCHEMA auth, cybersaathi TO cs_transfer_api;
 GRANT EXECUTE ON FUNCTION auth.uid(), auth.jwt() TO cs_transfer_api;
 GRANT SELECT, INSERT, DELETE ON TABLE cybersaathi.encrypted_assessments TO cs_transfer_api;
