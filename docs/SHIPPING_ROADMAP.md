@@ -11,11 +11,11 @@ This roadmap is evidence-driven. A task is not complete because code exists or a
 
 ## Phase 0 — Stabilise the release candidate
 
-Start with the [PR #10 account API security review](PR10_SECURITY_REVIEW.md). It records the static review and the live staging evidence still required; it is not approval to enable hosted accounts.
+Start with the [PR #35 account API security review](ACCOUNT_API_SECURITY_REVIEW.md). It records the static review and the live staging evidence still required; it is not approval to enable hosted accounts.
 
 | Priority | Task | Status | Completion evidence |
 | --- | --- | --- | --- |
-| P0 | Review PR #10 diff and its database/runtime assumptions | Pending | Review findings and accepted changes recorded |
+| P0 | Review PR #35 diff and its database/runtime assumptions | Pending | Review findings and accepted changes recorded |
 | P0 | Verify runtime DB role and scoped policies | Blocked | Staging role configuration and permission tests |
 | P0 | Verify two-account isolation, export and deletion | Blocked | Automated and manual staging evidence |
 | P0 | Verify email delivery and recovery | Blocked | Staging delivery and recovery test report |
