@@ -6,59 +6,67 @@
 
 ## Decision
 
-**Do not merge or enable hosted account functionality yet.** The code is designed around a local-first web beta and a narrow authenticated PostgREST RPC. The proposed SQL and its test are useful review artefacts, but they do not prove the target Supabase project has been configured correctly or that real authentication/email flows work.
+**Do not merge or enable hosted account functionality until a real Supabase staging rehearsal and two-account Auth test are complete.** The proposed SQL can now be tested in CI against PostgreSQL for syntax, role boundaries, RLS, cross-account isolation, idempotency, export and deletion. That is not equivalent to a Supabase Auth integration test.
 
-This is a static code review, not a live database penetration test.
+## Revised database security architecture
 
-## Positive design properties observed
+- The only intended PostgREST-facing function is `public.cs_account(text,jsonb)`.
+- The wrapper is SECURITY DEFINER but owned by a dedicated `cs_transfer_api` role with NOLOGIN, NOINHERIT and NOBYPASSRLS.
+- The wrapper calls an internal SECURITY INVOKER function in the unexposed `cybersaathi` schema.
+- The internal role has narrowly scoped table grants and role-specific RLS policies. It reads PostgREST's trusted transaction-local JWT claims directly, so it does not need USAGE or EXECUTE privileges on Supabase's protected `auth` schema.
+- Authenticated users receive EXECUTE only on the public wrapper. They do not receive USAGE on `cybersaathi`, direct table grants, or EXECUTE on the internal function.
+- The function body uses an empty search path and fully qualified application objects; ownership checks in RLS use the same PostgREST JWT subject setting as `auth.uid()`.
+- A unique owner/object index and conflict-safe insert make repeated pushes idempotent.
+- Account deletion is scoped to the transfer-v1 objects and the caller's anonymous community contribution tag; it does not erase unrelated application records.
+- The wrapper rejects missing subjects and anonymous Auth identities.
 
-- The browser client uses the Supabase publishable/anon key path; no service-role secret is intended for the browser.
-- The web account client maps a small allowlist of routes to named RPC actions instead of exposing arbitrary table access.
-- The account client requires a session and checks the local privacy mode before cloud-sync operations.
-- The SQL wrapper is security-invoker and intended to be the only PostgREST-visible function; the internal account routine is security-definer with an empty search path.
-- The proposed function owner is a no-login, no-inherit, no-bypass-RLS role. The SQL grants that role narrowly scoped table privileges and owner-filtered transfer policies.
-- The SQL test checks direct table access, anonymous RPC execution, two synthetic identities, export and deletion inside a transaction.
-- Analysis API calls are disabled when the Supabase account backend is selected, keeping the hosted account path separate from remote analysis.
+## Automated verification
 
-## Required verification before merge/enablement
+The repository workflow `.github/workflows/account-db-security.yml` provisions a disposable PostgreSQL 17 container, installs a test-only Auth shim, applies the schema bootstrap and account API SQL, and runs transactional authorization tests. It covers:
 
-### P0 — database execution and permissions
+- direct table/schema/internal-function access is denied to `authenticated`;
+- only the intended RPC is executable by authenticated users;
+- the RPC owner is non-login, non-inheriting and cannot bypass RLS;
+- anonymous tokens and missing subjects are rejected;
+- user B cannot read, export or delete user A's records;
+- duplicate pushes do not create duplicate records;
+- export and user-scoped deletion behave as expected.
 
-1. Rehearse bootstrap.sql and account_api.sql against a disposable Supabase project matching the intended production version and extensions.
-2. Run test_account_api.sql in that project and retain the exact output.
-3. Inspect pg_roles, function owners, grants, policies and RLS flags after migration. Confirm cs_transfer_api is NOLOGIN, NOINHERIT, NOBYPASSRLS; authenticated users have no direct table privileges; anon has no RPC execution; and the security-definer function owner cannot bypass RLS.
-4. Verify the wrapper and internal function have no unintended PUBLIC execute grants after creation and that only the intended authenticated RPC is exposed through PostgREST.
-5. Test with two real disposable Supabase accounts and separate sessions: push, pull, remove, export, report, counts and erase. Attempt cross-account reads, deletes and forged object IDs.
-6. Test concurrent pushes and quota boundaries. Confirm retries cannot create duplicate or unbounded objects.
-7. Confirm the monthly report tag cannot be used to retrieve account identity and that category counts reveal only categories meeting the threshold.
-8. Verify migration rollback and recovery from a failed/partial migration. Do not run on production as a test.
+CI does not verify actual Supabase Auth JWT issuance, SMTP delivery, production PostgREST exposed-schema settings, or real two-account isolation.
 
-### P0 — authentication and email
+## Required verification before enablement
 
-1. Verify signup, email confirmation, password reset and recovery redirect URLs using approved staging recipients.
-2. Confirm email provider configuration, rate limits, deliverability and abuse controls.
-3. Confirm identity deletion requirements and whether app-data deletion must also close the Supabase Auth identity. The current UI/docs say the sign-in identity remains.
-4. Verify expired/revoked sessions and account deletion behaviour.
+### P0 — database and identity
 
-### P1 — client and privacy behaviour
+1. Rehearse `bootstrap.sql` and `account_api.sql` against an isolated Supabase project matching the production version and extensions.
+2. Run `test_account_api.sql` in that environment and retain the exact output.
+3. Inspect `pg_roles`, function owners, grants, policies and RLS flags after migration.
+4. Confirm `cybersaathi` is not in the PostgREST exposed schemas and only `public.cs_account` is callable by authenticated users.
+5. Test with two real disposable Supabase accounts and separate sessions: push, pull, remove, export and erase. Attempt cross-account reads, deletes and forged object IDs.
+6. Test concurrent pushes and quota boundaries, including retries and oversized payloads.
+7. Verify expired/revoked sessions and account deletion semantics.
 
-1. Verify every account operation is blocked in PRIVATE mode and only allowed after explicit BALANCED opt-in, except user-requested export/deletion.
-2. Verify the local-only build cannot initialise Supabase or issue network calls.
-3. Verify no plaintext assessment, transfer key, access token or personal message is sent to the RPC or written to logs.
-4. Verify malformed and oversized payloads are rejected by both client and server.
-5. Verify the transfer key is never stored with the ciphertext and recovery guidance makes the loss consequence clear.
+### P0 — email and recovery
 
-## Documentation consistency item
+1. Configure an approved SMTP provider and sender domain; Supabase's default email service is development-only and heavily rate-limited.
+2. Verify signup confirmation, password reset and redirect URLs with approved test recipients.
+3. Verify rate limits, deliverability, recovery links and session invalidation.
+4. Confirm whether account deletion should also close the Supabase Auth identity. The current API explicitly leaves the sign-in identity intact.
 
-The database setup document's original paragraph refers to a separate runtime role and session-pooler connection, while the new account API section describes a PostgREST invoker wrapper and an internal no-login security-definer owner role. Clarify that architecture so operators do not create an unnecessary or overprivileged direct database connection.
+### P1 — privacy and operations
+
+1. Verify PRIVATE mode blocks all cloud calls and BALANCED mode requires explicit opt-in.
+2. Verify the local-only build makes no Supabase/network calls.
+3. Verify no plaintext assessment, transfer key, access token or personal message reaches the RPC or logs.
+4. Verify malformed and oversized payloads are rejected.
+5. Rehearse backup, restore, migration rollback and recovery from a failed/partial deployment.
 
 ## Evidence still missing
 
-- Live staging migration result.
-- Actual catalog/grant/RLS inspection output.
-- Two-account tests using real Supabase sessions.
-- Email confirmation and password recovery evidence.
-- Backup/restore and rollback rehearsal.
-- Independent security review of the deployed configuration.
+- A live Supabase staging migration and test run.
+- Actual Supabase Auth sessions for two separate users.
+- SMTP confirmation and password recovery delivery.
+- Production backup/restore and rollback rehearsal.
+- Independent review of deployed Auth and Data API configuration.
 
-Until these exist, PR #10 should remain unmerged and hosted accounts should remain disabled for public users.
+The staging branch quote available on 2 January 2027 was USD $0.01344/hour, so it was not created under the user's zero-cost constraint. Until a genuinely free isolated environment is available and all P0 evidence is recorded, keep hosted accounts disabled.
