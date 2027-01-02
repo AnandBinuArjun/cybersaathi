@@ -4,6 +4,16 @@
 
 Use this list to record deliverables. Link test reports to a commit and keep personal data out of evidence.
 
+## Shipping audit
+
+- [x] Evidence-based [project audit](docs/PROJECT_AUDIT.md).
+- [x] Dependency-ordered [shipping roadmap](docs/SHIPPING_ROADMAP.md).
+- [x] [PR #10 account API security review](docs/PR10_SECURITY_REVIEW.md).
+- [x] [Supabase security baseline](docs/SUPABASE_SECURITY_BASELINE.md) and function privilege hardening.
+- [x] Fail-closed npm and Python dependency audit gates; current audits pass.
+- [ ] Complete live staging DB isolation, email, backup/restore and rollback evidence.
+- [ ] Complete physical-device/accessibility and consented detection evaluation.
+
 ## Implemented in the candidate
 
 - [x] Local text, URL and QR checks with explanations.
@@ -29,4 +39,4 @@ Use this list to record deliverables. Link test reports to a commit and keep per
 - [ ] Scope Android transfer interoperability using synthetic fixtures.
 - [ ] Assess full translations for the four quick-check languages.
 
-See [known limitations](KNOWN_ISSUES.md) and [release instructions](docs/RELEASE_5.md).
+See [known limitations](KNOWN_ISSUES.md), [release instructions](docs/RELEASE_5.md), [project audit](docs/PROJECT_AUDIT.md) and [shipping roadmap](docs/SHIPPING_ROADMAP.md).
