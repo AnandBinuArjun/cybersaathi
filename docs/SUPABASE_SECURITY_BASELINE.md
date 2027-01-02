@@ -20,6 +20,7 @@ A follow-up catalog query confirmed:
 - `authenticated_can_execute = false`.
 - `service_role_can_execute = false`.
 - `postgres_can_execute = true`.
+- A transactional probe table created in `public` automatically had RLS enabled (`relrowsecurity = true`); the transaction was rolled back.
 - Supabase security checks at warning severity returned no findings after the change.
 
 ## Database exposure baseline
