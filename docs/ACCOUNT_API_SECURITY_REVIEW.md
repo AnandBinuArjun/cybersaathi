@@ -19,6 +19,8 @@
 - A unique owner/object index and conflict-safe insert make repeated pushes idempotent.
 - Account deletion is scoped to the transfer-v1 objects and the caller's anonymous community contribution tag; it does not erase unrelated application records.
 - The wrapper rejects missing subjects and anonymous Auth identities.
+- The web build fails closed to local-only when no valid API URL or complete Supabase account configuration is supplied. A Supabase backend flag without its URL and publishable key does not enable cloud features.
+- Supabase browser sessions use PKCE; password recovery and confirmation redirect handling are included but still require live email tests.
 
 ## Automated verification
 
@@ -63,7 +65,7 @@ CI does not verify actual Supabase Auth JWT issuance, SMTP delivery, production 
 
 ## Evidence still missing
 
-- A live Supabase staging migration and test run.
+- A live Supabase staging migration and test run; the production-schema transaction test was rolled back and did not deploy the RPC.
 - Actual Supabase Auth sessions for two separate users.
 - SMTP confirmation and password recovery delivery.
 - Production backup/restore and rollback rehearsal.
