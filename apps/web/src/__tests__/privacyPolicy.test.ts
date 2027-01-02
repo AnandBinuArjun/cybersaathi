@@ -40,10 +40,23 @@ describe("Central Privacy Policy enforcement", () => {
     expect(isActionPermitted("CLOUD_ASSISTED", "CLOUD_AI")).toBe(true);
   });
 
+  it("fails closed when the Supabase backend flag is set without client configuration", () => {
+    vi.stubEnv("NEXT_PUBLIC_LOCAL_ONLY", "0");
+    vi.stubEnv("NEXT_PUBLIC_API_URL", "https://api.example.test");
+    vi.stubEnv("NEXT_PUBLIC_ACCOUNT_BACKEND", "supabase");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "");
+    expect(isLocalOnlyBuild()).toBe(true);
+    expect(isActionPermitted("BALANCED", "CLOUD_SYNC")).toBe(false);
+    expect(isActionPermitted("BALANCED", "EXTERNAL_REPUTATION")).toBe(false);
+  });
+
   it("allows only encrypted sync in BALANCED mode for the Supabase account backend", () => {
     vi.stubEnv("NEXT_PUBLIC_LOCAL_ONLY", "0");
     vi.stubEnv("NEXT_PUBLIC_API_URL", "");
     vi.stubEnv("NEXT_PUBLIC_ACCOUNT_BACKEND", "supabase");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://project.supabase.co");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "sb_publishable_test");
     expect(isLocalOnlyBuild()).toBe(false);
     expect(isActionPermitted("BALANCED", "CLOUD_SYNC")).toBe(true);
     expect(isActionPermitted("BALANCED", "EXTERNAL_REPUTATION")).toBe(false);
