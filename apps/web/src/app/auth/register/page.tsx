@@ -1,10 +1,12 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useState } from "react";
 import { getSupabaseClient } from "@/lib/supabase/client";
 
 export default function RegisterPage() {
+  const t = useTranslations("offline");
   const supabase = getSupabaseClient();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -42,6 +44,7 @@ export default function RegisterPage() {
           Optional account for encrypted cloud sync. Basic scam checks never require registration.
         </p>
 
+        {process.env.NEXT_PUBLIC_ACCOUNT_BACKEND === "supabase" && <p className="my-3 text-sm">{t("emailNotice")}</p>}
         {!supabase ? (
           <p className="mt-4 text-sm text-[var(--text-secondary)]">
             Supabase Auth is not configured in this environment.

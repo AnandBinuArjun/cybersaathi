@@ -17,8 +17,8 @@ The repository already contains substantial web, Android, extension, API, privac
 | Product scope | README documents web/PWA, Android, Chromium extension and FastAPI capabilities. | Existing features need qualification, not wholesale rebuilding. |
 | Release queue | `TASKS.md` still lists Android contrast/small-screen fixes, staging two-account tests, identity closure/retention, hardware checks, language review, consented detection evaluation and restore/rollback. | Open release work. |
 | Database | `docs/database/README.md` says the initial schema is closed, browser roles are unprivileged, and authenticated traffic requires a separate scoped runtime role and two-account isolation tests. | **P0** before enabling authenticated traffic. |
-| PR #10 | Draft PR describes encrypted transfers/export/deletion and community/localization changes; its description explicitly leaves database role permissions, live two-user isolation and mail delivery unverified. | Do not merge or enable cloud features until these checks pass. |
-| Security CI | PR #11 removes the failure-swallowing behaviour. The latest dependency audit now fails the workflow when high-severity advisories are present. | **P0**: resolve the reported dependency advisories; do not weaken the gate. |
+| PR #35 | PR #35 adds optional encrypted transfers/export/deletion and community/localization changes. The feature remains disabled; SQL role/RLS tests pass in a rollback-only production-schema transaction and in PostgreSQL CI, but real Supabase Auth and SMTP tests remain outstanding. | Do not merge or enable cloud features until these checks pass. |
+| Security CI | PR #11 removes the failure-swallowing behaviour. The security workflow now fails closed; npm audit and pip-audit both report zero known vulnerabilities after PR #32. | **P0**: resolve the reported dependency advisories; do not weaken the gate. |
 | Consumer validation | `docs/CONSUMER_TESTS.md` explicitly says no participant study has been conducted by CI. | Do not claim user validation. |
 | Detection evidence | The consumer protocol describes author-labelled synthetic sets and explicitly warns they are not population accuracy. | Publish no real-world accuracy claim from these results. |
 | Android qualification | The consumer protocol calls for Android 8/current/low-memory device testing, accessibility, offline, notification, OCR and vault migration checks. | Real-device evidence remains necessary. |
@@ -31,13 +31,16 @@ The repository already contains substantial web, Android, extension, API, privac
 - On the final PR #32 head, frontend CI, backend CI, E2E CI, browser extension CI, container smoke, strict npm and Python dependency audits, Android lint/unit/APK/AAB build, and Android emulator instrumentation on API 33 and 36 all passed.
 - npm audit and pip-audit both reported zero known vulnerabilities after remediation. The backend suite passed 34 tests.
 - The public API test was changed to assert observable HTTP behaviour rather than FastAPI's internal route representation.
-- The connected Supabase project reports no registered migration records. Treat this as a migration-history gap until reconciled with the repository schema/bootstrap process; do not infer that the database has no schema.
-- Supabase's security advisor reported 23 informational RLS-enabled/no-policy findings in the `cybersaathi` schema. The tables had RLS enabled and no direct grants to `anon`, `authenticated` or `service_role`; keep them closed unless an explicitly reviewed feature requires access.
-- The `public.rls_auto_enable()` event-trigger function's EXECUTE privilege was restricted to the database owner; a transactional probe confirmed the event trigger still enables RLS on newly created public tables.
+- The connected Supabase project uses the application's Alembic migration history: `cybersaathi.alembic_version` records `b194ac810612`, and the schema contains 23 tables. Supabase's own `list_migrations` API is empty because this project is not using Supabase CLI migration tracking; this is not evidence of missing schema migrations.
+- Supabase reports 23 informational RLS-enabled/no-policy notices in the private `cybersaathi` schema. All 23 tables have RLS enabled, and `anon`, `authenticated` and `service_role` have no schema USAGE or direct table grants. Keep this schema closed unless a reviewed API explicitly requires access.
+- The `public.rls_auto_enable()` event-trigger function's EXECUTE privilege is restricted to the database owner; a transactional probe confirmed the event trigger still enables RLS on newly created public tables.
+- Default privileges for future `public` tables, sequences and functions were hardened: no automatic API-role grants and no default `PUBLIC EXECUTE`. A transactional table/sequence/function probe confirmed zero grants for `anon`, `authenticated` and `service_role`, RLS auto-enabled, and all probe objects were rolled back.
+- The account API SQL and synthetic two-identity authorization tests passed inside one explicit transaction against the actual Supabase schema. The transaction was rolled back; no account role, policy, table or function was persisted. This is not a real Auth-session or PostgREST HTTP test.
+- A separate PostgreSQL 17 CI workflow passed on the source branch; the rebased PR #35 workflow run is being rechecked.
 
 ## Production environment verification (2027-01-02)
 
-- The existing Vercel production deployment is **READY** on `main` and `cybersaathi.abarjun.online` remains assigned. PR #32's preview build also completed READY; production rollout follows the merge.
+- The existing Vercel production deployment is **READY** on `main` and `cybersaathi.abarjun.online` remains assigned. PR #35's Vercel preview check is currently blocked by the project's build-rate limit; no production rollback or environment change was made.
 - Vercel project environment-variable listing returned no variables. The deployed web app therefore has no configured `NEXT_PUBLIC_API_URL`, Supabase URL or publishable key through that project environment. Keep the public beta local-first; do not advertise hosted accounts or cloud sync as live.
 - A Render service named `cybersaathi-guidance` is live on the free plan at `https://cybersaathi-guidance.onrender.com`. It runs from branch `codex/guidance-android`, has auto-deploy disabled and currently exposes only the `APP_ENV` variable name. Its startup logs show Uvicorn ready; that is not proof of endpoint-level functional or load testing.
 - The web production deployment is configured in Vercel region `iad1`; the guidance API runs in Render Singapore. Revisit region alignment only after measuring actual API use and latency.
@@ -48,12 +51,12 @@ The repository already contains substantial web, Android, extension, API, privac
 
 ## P0 — release blockers
 
-1. Review and complete PR #10 only after its database and delivery dependencies are independently verified.
-2. Configure a dedicated server-side database runtime role with least privilege and scoped policies. Never use an owner/admin key as the application runtime identity.
-3. Test two disposable accounts for read/write isolation, export, deletion, transfer access and attempted cross-account access.
-4. Verify email delivery, verification and recovery flows in staging.
+1. Review and complete [PR #35](https://github.com/AnandBinuArjun/cybersaathi/pull/35) only after its checks pass; keep the hosted account feature flag disabled until the remaining real Auth and delivery checks pass.
+2. Rehearse the constrained `cs_transfer_api` role and RPC migration in a genuinely free isolated Supabase environment. The SQL was rollback-tested against production schema, not installed.
+3. Test two real disposable Supabase Auth accounts for read/write isolation, export, deletion, transfer access and attempted cross-account access. Synthetic-identity tests are not a substitute.
+4. Configure an approved SMTP provider and verify email delivery, verification and recovery flows with test recipients.
 5. Confirm backup, restore, migration and rollback on disposable/staging data.
-6. Keep dependency audit failures enforced by CI; this gate is now fail-closed and both dependency audits passed.
+6. Keep dependency audit failures enforced by CI; npm and Python audits currently pass with zero known vulnerabilities.
 7. Complete an application/API authorization review, including IDOR, rate limiting, session revocation, secrets, upload handling and sensitive-data logging.
 
 ## P1 — product and platform qualification
@@ -86,7 +89,7 @@ The repository already contains substantial web, Android, extension, API, privac
 
 ## Scope and evidence limitations
 
-This is a repository/documentation and configuration audit, not a penetration test or a live production database assessment. No real-user study, physical retail-device validation, live two-account isolation test, email-delivery proof or production restore drill is claimed here. Emulator tests passed but do not replace device qualification. These items require controlled environments, evidence and (where applicable) explicit owner authorization.
+This is a repository/documentation and configuration audit, not a penetration test or a live production database assessment. Synthetic two-identity database tests passed inside a rollback-only transaction, but no real-user study, physical retail-device validation, real Supabase two-account session test, email-delivery proof or production restore drill is claimed here. Emulator tests passed but do not replace device qualification. These items require controlled environments, evidence and (where applicable) explicit owner authorization.
 
 ## Source records
 
@@ -96,4 +99,4 @@ This is a repository/documentation and configuration audit, not a penetration te
 - [Threat model](THREAT_MODEL.md)
 - [Release instructions](RELEASE_5.md)
 - [Security workflow](../.github/workflows/security.yml)
-- [Draft PR #10](https://github.com/AnandBinuArjun/cybersaathi/pull/10)
+- [PR #35](https://github.com/AnandBinuArjun/cybersaathi/pull/35)

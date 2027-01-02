@@ -1,4 +1,4 @@
-import { assertActionPermitted } from "@/lib/privacy/privacyPolicy";
+import { assertActionPermitted, isHostedAccountBackendConfigured, isLocalOnlyBuild } from "@/lib/privacy/privacyPolicy";
 import type { ProcessingMode } from "@/lib/privacy/processingModes";
 import type {
   AssessmentResponse,
@@ -8,10 +8,13 @@ import type {
   RegionCode,
 } from "./types";
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1";
+const API_BASE = process.env.NEXT_PUBLIC_API_URL;
 
 async function apiFetch(url: string, options: RequestInit) {
-  if (process.env.NEXT_PUBLIC_LOCAL_ONLY === "1") throw new Error("Online service disabled");
+  if (!API_BASE || isLocalOnlyBuild() || isHostedAccountBackendConfigured()) throw new Error("Online service is not configured for this build");
+  const origin = typeof window === "undefined" ? "https://localhost" : window.location.origin;
+  const target = new URL(url, origin);
+  if (target.protocol !== "https:" && !["localhost", "127.0.0.1"].includes(target.hostname)) throw new Error("HTTPS required");
   return fetch(url, options);
 }
 

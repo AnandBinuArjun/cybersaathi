@@ -1,14 +1,18 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+import { hostedAccounts } from "@/lib/supabase/account";
 import Link from "next/link";
 import { useState } from "react";
 import { KeyRound, Lock, ShieldCheck, Trash2 } from "lucide-react";
 import { usePrivacy } from "@/lib/privacy/PrivacyProvider";
 import type { ProcessingMode } from "@/lib/privacy/processingModes";
+import { isLocalOnlyBuild } from "@/lib/privacy/privacyPolicy";
 import { useVault } from "@/lib/vault/VaultProvider";
 import type { AutoLockSeconds } from "@/lib/vault/vaultService";
 
 export default function PrivacyControlCentrePage() {
+  const copy = useTranslations("offline");
   const { mode, setMode } = usePrivacy();
   const {
     status: vaultStatus,
@@ -24,12 +28,12 @@ export default function PrivacyControlCentrePage() {
     {
       id: "PRIVATE",
       title: "PRIVATE MODE (Default)",
-      desc: "All scam analysis, QR decoding, and assistant guidance stay on your device. Zero external calls.",
+      desc: hostedAccounts ? copy("privateDescription") : "All scam analysis, QR decoding, and assistant guidance stay on your device. Zero external calls.",
     },
     {
       id: "BALANCED",
       title: "BALANCED MODE",
-      desc: "Local analysis by default, plus optional external URL reputation lookup and encrypted sync when authorised.",
+      desc: hostedAccounts ? copy("balancedDescription") : "Local analysis by default, plus optional external URL reputation lookup and encrypted sync when authorised.",
     },
     {
       id: "CLOUD_ASSISTED",
@@ -66,7 +70,7 @@ export default function PrivacyControlCentrePage() {
             <ShieldCheck className="h-4 w-4 text-[var(--brand-mint)]" aria-hidden="true" />
             Central Processing Policy
           </h2>
-          {modes.filter(m => process.env.NEXT_PUBLIC_LOCAL_ONLY !== "1" || m.id === "PRIVATE").map((m) => {
+          {modes.filter(m => hostedAccounts ? m.id !== "CLOUD_ASSISTED" : !isLocalOnlyBuild() || m.id === "PRIVATE").map((m) => {
             const active = mode === m.id;
             return (
               <button
