@@ -11,7 +11,7 @@ export function getSupabaseClient(): SupabaseClient | null {
 
   if (!url || !key) return null;
   if (!cachedClient) {
-    cachedClient = createClient(url, key);
+    cachedClient = createClient(url, key, { auth: { flowType: "pkce", detectSessionInUrl: true, persistSession: true, autoRefreshToken: true } });
   }
   return cachedClient;
 }
