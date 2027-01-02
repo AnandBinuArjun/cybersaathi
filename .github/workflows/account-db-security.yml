@@ -1,5 +1,14 @@
 name: Account API database security
 on:
+  push:
+    branches:
+      - codex/optional-supabase-accounts
+    paths:
+      - "docs/database/account_api.sql"
+      - "docs/database/bootstrap.sql"
+      - "docs/database/test_account_api.sql"
+      - "docs/database/test_support.sql"
+      - ".github/workflows/account-db-security.yml"
   pull_request:
     paths:
       - "docs/database/account_api.sql"
