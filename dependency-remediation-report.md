@@ -1,0 +1,11 @@
+## Dependency remediation validation
+- npm ci: 0
+- TypeScript: 0
+- Vitest: 0
+- Next production build: 0
+- npm audit: 0
+- npm audit fix: 0
+- pip-audit fix: 1
+- Python dependency install: 1
+- Backend tests: 1
+- pip-audit: 1
