@@ -7,7 +7,7 @@ import {
   type ModeCapabilities,
   type ProcessingMode,
 } from "./processingModes";
-import { readProcessingMode, writeProcessingMode } from "./privacyPolicy";
+import { isLocalOnlyBuild, readProcessingMode, writeProcessingMode } from "./privacyPolicy";
 
 interface PrivacyContextValue {
   mode: ProcessingMode;
@@ -36,7 +36,7 @@ export function PrivacyProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const setMode = (next: ProcessingMode) => {
-    if (process.env.NEXT_PUBLIC_LOCAL_ONLY === "1") return;
+    if (isLocalOnlyBuild() || (process.env.NEXT_PUBLIC_ACCOUNT_BACKEND === "supabase" && next === "CLOUD_ASSISTED")) return;
     setModeState(next);
     writeProcessingMode(next);
   };
@@ -47,7 +47,7 @@ export function PrivacyProvider({ children }: { children: React.ReactNode }) {
         mode,
         capabilities: process.env.NEXT_PUBLIC_ACCOUNT_BACKEND === "supabase"
           ? { ...MODE_CAPABILITIES.PRIVATE, cloudSync: mode === "BALANCED" }
-          : MODE_CAPABILITIES[mode],
+          : isLocalOnlyBuild() ? MODE_CAPABILITIES.PRIVATE : MODE_CAPABILITIES[mode],
         setMode,
       }}
     >
