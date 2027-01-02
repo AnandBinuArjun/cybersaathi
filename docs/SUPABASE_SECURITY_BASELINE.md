@@ -1,34 +1,55 @@
 # Supabase security baseline
 
 **Checked:** 2027-01-02  
-**Scope:** connected CyberSaathi Supabase project; read-only catalog inspection plus one function-privilege hardening change.
+**Scope:** connected CyberSaathi Supabase project; read-only catalog inspection plus transactional hardening and rollback-only integration tests.
 
-## Finding and remediation
+## Project and migration state
 
-The Supabase security checks reported that `public.rls_auto_enable()` was a `SECURITY DEFINER` event-trigger function with `EXECUTE` granted to `PUBLIC`, `anon`, `authenticated` and `service_role`.
+- Organization: Cybersaathi, Free plan.
+- Project: `awyeivekxzescnbzqjuo`, PostgreSQL 17.12, EU West.
+- The application schema is managed by Alembic. `cybersaathi.alembic_version` records `b194ac810612`; 23 tables exist in the private schema. The Supabase MCP migration listing is empty because the project does not use Supabase CLI migration tracking.
+- All 23 tables in `cybersaathi` have RLS enabled.
+- The `cybersaathi` schema has no USAGE grants for `anon`, `authenticated` or `service_role`; no direct table grants to those roles were observed.
 
-The function is attached to the enabled `ensure_rls` `ddl_command_end` event trigger. Its definition only enables row-level security on newly created tables in the `public` schema. It is owned by `postgres` and uses a restricted `pg_catalog, pg_temp` search path.
+## Existing function hardening
 
-**Remediation applied:** revoked `EXECUTE` from `PUBLIC`, `anon`, `authenticated` and `service_role`. The function owner (`postgres`) retains execution permission so the event trigger can continue to operate.
+The Supabase security checks identified `public.rls_auto_enable()` as a SECURITY DEFINER event-trigger function. It is owned by `postgres`, uses a restricted `pg_catalog, pg_temp` search path, and is called by the enabled `ensure_rls` `ddl_command_end` event trigger.
 
-## Verification
+**Remediation applied:** revoked EXECUTE from `PUBLIC`, `anon`, `authenticated` and `service_role`. The function owner retains execution permission.
 
-A follow-up catalog query confirmed:
+A transactional probe confirmed the event trigger still enables RLS on new public tables. The probe was rolled back.
 
-- `ensure_rls` event trigger remains enabled.
-- `anon_can_execute = false`.
-- `authenticated_can_execute = false`.
-- `service_role_can_execute = false`.
-- `postgres_can_execute = true`.
-- A transactional probe table created in `public` automatically had RLS enabled (`relrowsecurity = true`); the transaction was rolled back.
-- Supabase security checks at warning severity returned no findings after the change.
+## Default privilege lockdown
 
-## Database exposure baseline
+The connected project previously had default privileges that granted future `public` tables, sequences and functions to Data API roles, and future functions to `PUBLIC`.
 
-- The `cybersaathi` schema contains 23 tables and all were reported with RLS enabled.
-- Catalog inspection of table grants showed only `postgres` as a grantee for those tables; no direct table grants to `anon`, `authenticated` or `service_role` were observed.
-- The schema's RLS-enabled tables currently have no policies in the baseline. With no direct grants to API roles, they are not directly available through those roles. Add only narrowly scoped policies if a future feature explicitly requires direct table access.
+**Remediation applied on 2 January 2027:** `docs/database/production-default-privileges.sql` revokes automatic table, sequence and function grants from `anon`, `authenticated` and `service_role` for future objects created by `postgres`, and revokes default function EXECUTE from `PUBLIC`.
 
-## Limitations
+**Verification:** a transaction created a public table, sequence and function. The table had RLS enabled automatically; none of the three API roles had table, sequence or function privileges. The transaction was rolled back, and all probe objects were confirmed absent.
 
-This check does not prove the proposed PR #10 account RPC is deployed or safe. It does not validate live two-account isolation, authentication email delivery, restore/rollback, or a full penetration test. Those remain release gates in [PR10_SECURITY_REVIEW.md](PR10_SECURITY_REVIEW.md).
+This affects future objects only. Existing object grants must be inspected separately.
+
+## Optional account API
+
+PR #35 proposes one PostgREST-facing function: `public.cs_account(text,jsonb)`. Its SECURITY DEFINER owner is the dedicated `cs_transfer_api` role with NOLOGIN, NOINHERIT and NOBYPASSRLS. The internal `cybersaathi.account_action` function is SECURITY INVOKER. Authenticated clients receive no USAGE on the private schema and no EXECUTE on the internal function.
+
+The SQL reads PostgREST's trusted transaction-local JWT claim settings; it does not grant the constrained role access to Supabase's protected `auth` schema. Table permissions are narrow and paired with role-specific RLS policies. Pushes are idempotent.
+
+The account SQL and two-synthetic-identity authorization test passed in a single explicit transaction against the connected Supabase database; the transaction was rolled back. No account role, policy, table, index or function was persisted. A PostgreSQL 17 CI workflow also passed on the source branch.
+
+**This is not a production deployment or full Supabase Auth integration test.** It does not establish that a real JWT from Auth can call the RPC through PostgREST, that two real accounts are isolated, or that email delivery works.
+
+## Current advisor status
+
+The Supabase warning/critical security issue query returned no findings. Twenty-three informational `RLS enabled no policy` notices remain on the private schema. They are intentional closed-by-default tables; do not add permissive policies merely to silence informational lints.
+
+## Remaining release gates
+
+- Rehearse the account migration in an isolated staging environment.
+- Confirm `cybersaathi` is not in PostgREST's exposed schemas; only `public.cs_account` should be exposed.
+- Verify two real Supabase Auth accounts and cross-account denial through the actual Data API.
+- Configure an approved SMTP provider and test signup confirmation, password reset and recovery.
+- Test expired/revoked sessions, backup/restore, migration rollback and incident recovery.
+- Keep hosted accounts disabled until these checks are evidenced.
+
+The available Supabase branch quote was USD $0.01344/hour. No staging branch was created because it is not zero cost.
