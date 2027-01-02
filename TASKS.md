@@ -8,7 +8,7 @@ Use this list to record deliverables. Link test reports to a commit and keep per
 
 - [x] Evidence-based [project audit](docs/PROJECT_AUDIT.md).
 - [x] Dependency-ordered [shipping roadmap](docs/SHIPPING_ROADMAP.md).
-- [x] [PR #10 account API security review](docs/PR10_SECURITY_REVIEW.md).
+- [x] [PR #35 account API security review](docs/ACCOUNT_API_SECURITY_REVIEW.md).
 - [x] [Supabase security baseline](docs/SUPABASE_SECURITY_BASELINE.md) and function privilege hardening.
 - [x] Fail-closed npm and Python dependency audit gates; current audits pass.
 - [ ] Complete live staging DB isolation, email, backup/restore and rollback evidence.
@@ -25,7 +25,7 @@ Use this list to record deliverables. Link test reports to a commit and keep per
 ## Before wider distribution
 
 - [ ] Correct Android welcome contrast and emergency action clearance on small screens. Recheck both languages.
-- [ ] Test two disposable accounts against staging, including export, deletion and isolation.
+- [ ] Test two real disposable Supabase Auth accounts through PostgREST, including export, deletion and cross-account isolation.
 - [ ] Establish identity closure, retention periods and support procedures.
 - [ ] Check the signed build on the [hardware matrix](docs/ANDROID_DEVICE_TEST_PLAN.md).
 - [ ] Review Malayalam and other regional text with speakers. Record accessibility findings.
