@@ -1,8 +1,7 @@
 import { getSupabaseClient } from "./client";
-import { assertActionPermitted, readProcessingMode } from "../privacy/privacyPolicy";
+import { assertActionPermitted, isHostedAccountBackendConfigured, readProcessingMode } from "../privacy/privacyPolicy";
 
-export const hostedAccounts = process.env.NEXT_PUBLIC_ACCOUNT_BACKEND === "supabase"
-  && process.env.NEXT_PUBLIC_LOCAL_ONLY !== "1";
+export const hostedAccounts = isHostedAccountBackendConfigured();
 
 function operation(path: string, method: string, body: unknown): [string, unknown] {
   if (path === "/sync/push" && method === "POST" && Array.isArray(body) && body.length === 1)
