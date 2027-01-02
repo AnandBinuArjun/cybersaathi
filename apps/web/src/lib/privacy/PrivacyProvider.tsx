@@ -45,7 +45,9 @@ export function PrivacyProvider({ children }: { children: React.ReactNode }) {
     <PrivacyContext.Provider
       value={{
         mode,
-        capabilities: MODE_CAPABILITIES[mode],
+        capabilities: process.env.NEXT_PUBLIC_ACCOUNT_BACKEND === "supabase"
+          ? { ...MODE_CAPABILITIES.PRIVATE, cloudSync: mode === "BALANCED" }
+          : MODE_CAPABILITIES[mode],
         setMode,
       }}
     >
