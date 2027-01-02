@@ -31,13 +31,35 @@ jobs:
           set +e
           npm audit fix --force
           echo "npm_audit_fix_exit=$?" >> "$GITHUB_ENV"
-      - name: Attempt Python security remediation
+      - name: Remediate Python dependencies with compatible framework pins
         shell: bash
         run: |
           set +e
           python -m pip install --disable-pip-version-check pip-audit
           pip-audit --fix -r services/api/requirements.txt
-          echo "pip_audit_fix_exit=$?" >> "$GITHUB_ENV"
+          pipfix=$?
+          python -m pip install --upgrade "fastapi" "PyJWT[crypto]"
+          framework_upgrade=$?
+          python - <<'PY'
+          from importlib.metadata import version
+          from pathlib import Path
+          path = Path("services/api/requirements.txt")
+          lines = path.read_text().splitlines()
+          out = []
+          for line in lines:
+              stripped = line.strip().lower()
+              if stripped.startswith("starlette=="):
+                  continue
+              if stripped.startswith("fastapi=="):
+                  out.append(f"fastapi=={version('fastapi')}")
+              elif stripped.startswith("pyjwt[crypto]==") or stripped.startswith("pyjwt=="):
+                  out.append(f"pyjwt[crypto]=={version('PyJWT')}")
+              else:
+                  out.append(line)
+          path.write_text("\n".join(out).rstrip() + "\n")
+          PY
+          echo "pip_audit_fix_exit=$pipfix" >> "$GITHUB_ENV"
+          echo "python_framework_upgrade_exit=$framework_upgrade" >> "$GITHUB_ENV"
       - name: Validate frontend
         working-directory: apps/web
         shell: bash
@@ -62,6 +84,7 @@ jobs:
             echo "- npm audit: $audit"
             echo "- npm audit fix: ${npm_audit_fix_exit:-unknown}"
             echo "- pip-audit fix: ${pip_audit_fix_exit:-unknown}"
+            echo "- Python framework upgrade: ${python_framework_upgrade_exit:-unknown}"
           } > ../../dependency-remediation-report.md
           printf "frontend_ci=%s\nfrontend_typecheck=%s\nfrontend_tests=%s\nfrontend_build=%s\nnpm_audit=%s\n" "$ci" "$typecheck" "$tests" "$build" "$audit" >> "$GITHUB_OUTPUT"
       - name: Validate backend
@@ -80,7 +103,32 @@ jobs:
             echo "- pip-audit: $audit"
           } >> dependency-remediation-report.md
           printf "backend_install=%s\nbackend_tests=%s\npython_audit=%s\n" "$install" "$tests" "$audit" >> "$GITHUB_OUTPUT"
+      - name: Set up Android build tools
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;35.0.0'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.13"
+      - name: Build and test Android variants
+        working-directory: apps/android
+        shell: bash
+        run: |
+          set +e
+          if [ ! -f "./gradlew" ]; then
+            gradle wrapper --gradle-version 8.13 --distribution-type bin --no-daemon
+          fi
+          chmod +x ./gradlew
+          ./gradlew lintDebug lintBeta testDebugUnitTest testBetaUnitTest assembleDebug assembleBeta testReleaseUnitTest bundleRelease --no-daemon
+          android=$?
+          echo "- Android lint/unit/APK/AAB qualification: $android" >> ../../dependency-remediation-report.md
+          exit "$android"
       - name: Commit remediation attempt and validation report
+        if: always()
         shell: bash
         run: |
           git config user.name "github-actions[bot]"
