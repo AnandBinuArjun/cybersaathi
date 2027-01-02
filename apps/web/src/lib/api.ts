@@ -12,7 +12,8 @@ const API_BASE = process.env.NEXT_PUBLIC_API_URL;
 
 async function apiFetch(url: string, options: RequestInit) {
   if (!API_BASE || isLocalOnlyBuild() || isHostedAccountBackendConfigured()) throw new Error("Online service is not configured for this build");
-  const target = new URL(url, window.location.origin);
+  const origin = typeof window === "undefined" ? "https://localhost" : window.location.origin;
+  const target = new URL(url, origin);
   if (target.protocol !== "https:" && !["localhost", "127.0.0.1"].includes(target.hostname)) throw new Error("HTTPS required");
   return fetch(url, options);
 }
